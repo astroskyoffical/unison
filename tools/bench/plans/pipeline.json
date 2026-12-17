@@ -1,0 +1,6 @@
+[
+  { "name": "clipped 25% SYNC (old present)",   "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true, "sync": true } },
+  { "name": "clipped 25% pipelined lag2",       "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true } },
+  { "name": "clipped 25% pipelined lag1",       "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true, "twin_lag": 1 } },
+  { "name": "clipped 25% SYNC again",           "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true, "sync": true } }
+]

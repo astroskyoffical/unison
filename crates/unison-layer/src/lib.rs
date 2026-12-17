@@ -386,7 +386,27 @@ struct Settings {
     /// Diagnostic (at launch, with validate): GPU-assisted validation.
     #[serde(default)]
     gpu_av: bool,
+    /// Live: the old fully synchronous present (both GPUs drained every
+    /// frame). Off = pipelined: the band copy is queued and a helper thread
+    /// releases the game GPU's stitch when the twin's band is ready.
+    #[serde(default)]
+    sync: bool,
+    /// At launch: host-visible memory is one block of RAM both GPUs import
+    /// (VK_EXT_external_memory_host): no write watching, no copies.
+    #[serde(default)]
+    shared_host: bool,
+    /// Live: presents the twin may trail the game by (0 = wait for it to be
+    /// idle at every present, the old behaviour). Default 2.
+    #[serde(default)]
+    twin_lag: Option<u32>,
 }
+
+pub fn shared_host() -> bool {
+    settings().shared_host && twin_mode().is_some()
+}
+
+/// The game's device has VK_EXT_external_memory_host (added by us).
+pub static GAME_HOST_IMPORT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn twin_gpu_av() -> bool {
     settings().gpu_av
@@ -424,6 +444,8 @@ pub struct Live {
     pub quad_only_w: u32,
     pub quad_max_pass: u32,
     pub log_passes: bool,
+    pub sync: bool,
+    pub lag: u32,
 }
 
 fn settings_path() -> Option<PathBuf> {
@@ -448,6 +470,8 @@ fn live_from(s: &Settings) -> Live {
         quad_only_w: s.quad_only_w,
         quad_max_pass: s.quad_max_pass,
         log_passes: s.log_passes,
+        sync: s.sync,
+        lag: if s.sync { 0 } else { s.twin_lag.unwrap_or(2) },
     }
 }
 
@@ -946,7 +970,30 @@ unsafe extern "system" fn create_device(
         return vk::Result::ERROR_INITIALIZATION_FAILED;
     };
     let mut extra = vk::PhysicalDeviceHostQueryResetFeatures::default();
-    let patched = enable_host_query_reset(&*info, &mut extra);
+    let mut patched = enable_host_query_reset(&*info, &mut extra);
+    // Shared host memory: the game's device imports host allocations too.
+    let mut game_exts: Vec<*const c_char> = (0..patched.enabled_extension_count as usize).map(|i| *patched.pp_enabled_extension_names.add(i)).collect();
+    if shared_host() {
+        let have = game_exts.iter().any(|&e| CStr::from_ptr(e).to_bytes() == b"VK_EXT_external_memory_host");
+        let enum_ext: Option<vk::PFN_vkEnumerateDeviceExtensionProperties> = load(gipa(inst_handle, c"vkEnumerateDeviceExtensionProperties".as_ptr()));
+        let supported = enum_ext.is_some_and(|f| {
+            let mut n = 0u32;
+            f(pd, std::ptr::null(), &mut n, std::ptr::null_mut());
+            let mut v = vec![vk::ExtensionProperties::default(); n as usize];
+            f(pd, std::ptr::null(), &mut n, v.as_mut_ptr());
+            v.iter().any(|e| e.extension_name_as_c_str().is_ok_and(|c| c.to_bytes() == b"VK_EXT_external_memory_host"))
+        });
+        if supported {
+            if !have {
+                game_exts.push(c"VK_EXT_external_memory_host".as_ptr());
+            }
+            patched.enabled_extension_count = game_exts.len() as u32;
+            patched.pp_enabled_extension_names = game_exts.as_ptr();
+            GAME_HOST_IMPORT.store(true, std::sync::atomic::Ordering::Relaxed);
+        } else {
+            log_line("Shared host memory: the game GPU lacks VK_EXT_external_memory_host".into());
+        }
+    }
     let r = next_create(pd, &patched, alloc, out);
     if r != vk::Result::SUCCESS {
         return r;
@@ -1086,6 +1133,7 @@ unsafe extern "system" fn create_image(dev: vk::Device, info: *const vk::ImageCr
     let r = match tw::<vk::PFN_vkCreateImage, _>(dev, b"vkCreateImage") { Some(h) => h(dev, info, a, out), None => (f.create_image)(dev, info, a, out) };
     if r == vk::Result::SUCCESS {
         let i = &*info;
+        twin::note_image(*out, i.format);
         let mut g = global();
         if let Some(d) = g.devices.get_mut(&key(dev)) {
             d.images.insert(
@@ -1828,11 +1876,15 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
     // Split frame: the second GPU's strip is stitched in before the image is
     // shown. That submission waited on the present's semaphores already.
     let mut stitched = *info;
+    let lv = live();
+    // The stitch's own semaphore: the present waits for it alone.
+    let mut done = vk::Semaphore::null();
     if let Some(ctx) = twin::lookup_ctx(key(q)) {
         if let Some(t) = ctx.twin.as_ref() {
-            if split::before_present(t, &ctx.a, q, &*info, live()) {
-                stitched.wait_semaphore_count = 0;
-                stitched.p_wait_semaphores = std::ptr::null();
+            if let Some(sem) = split::before_present(t, &ctx.a, q, &*info, lv) {
+                done = sem;
+                stitched.wait_semaphore_count = (done.as_raw() != 0) as u32;
+                stitched.p_wait_semaphores = if done.as_raw() != 0 { &done } else { std::ptr::null() };
             }
         }
     }
@@ -1842,7 +1894,7 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
         None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
     };
     let t1 = Instant::now();
-    let twin_frame = twin::lookup_ctx(key(q)).and_then(|c| c.twin.as_ref()).map(|t| twin::after_present(t));
+    let twin_frame = twin::lookup_ctx(key(q)).and_then(|c| c.twin.as_ref()).map(|t| twin::after_present(t, lv.lag));
     {
         let mut guard = global();
         if let Some(n) = twin_frame {

@@ -60,6 +60,8 @@ foreach ($c in (Get-Content $Plan -Raw | ConvertFrom-Json)) {
         band = [Math]::Round(100 * (Median ($samples | ForEach-Object { $_.frac })), 1)
         exchange_ms = [Math]::Round((Median ($samples | ForEach-Object { $_.exchange_ms })), 2)
         psnr = [Math]::Round((Median ($samples | Where-Object { $_.psnr } | ForEach-Object { $_.psnr })), 1)
+        sync_ms = [Math]::Round((Median ($samples | ForEach-Object { $_.sync_ms })), 2)
+        submit_ms = [Math]::Round((Median ($samples | ForEach-Object { $_.submit_ms })), 2)
         res = "$($samples[-1].width)x$($samples[-1].height)"
         samples = $samples.Count
     }
@@ -67,5 +69,5 @@ foreach ($c in (Get-Content $Plan -Raw | ConvertFrom-Json)) {
     $results += $r
 }
 Write-Host "==== summary"
-$results | Format-Table name, res, fps, late_ms, band, exchange_ms, psnr, samples -AutoSize | Out-String | Write-Host
+$results | Format-Table name, res, fps, late_ms, band, exchange_ms, sync_ms, submit_ms, psnr, samples -AutoSize | Out-String | Write-Host
 if ($Out) { $results | ConvertTo-Json | Out-File -Encoding utf8 $Out }

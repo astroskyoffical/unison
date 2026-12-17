@@ -234,6 +234,10 @@ pub struct MemInfo {
     /// Write-watched shadow of the whole allocation that the game writes
     /// instead of the driver's mapping (write-combined memory only).
     pub shadow: *mut u8,
+    /// Shared host memory: the RAM block both GPUs imported (null if not).
+    pub host: *mut u8,
+    /// The twin's import of `host`.
+    pub twin_mem: vk::DeviceMemory,
 }
 unsafe impl Send for MemInfo {}
 
@@ -246,6 +250,10 @@ pub struct TwinState {
     pub mem_props: vk::PhysicalDeviceMemoryProperties,
     pub game_mem_props: vk::PhysicalDeviceMemoryProperties,
     pub has_bda: bool,
+    /// Both devices import host allocations (shared host memory is on).
+    pub host_import: bool,
+    /// The twin's memory is system RAM (it may read shadows in place).
+    pub integrated: bool,
     pub mems: Mutex<HashMap<u64, MemInfo>>,
     pub swap_format: Mutex<(vk::Format, vk::Extent2D, vk::ImageUsageFlags)>,
     pub frames: std::sync::atomic::AtomicU64,
@@ -280,7 +288,7 @@ pub unsafe fn create(
         let p = instance.get_physical_device_properties(pd);
         (p.device_type, p.device_name_as_c_str().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default())
     };
-    let (_, name) = name_of(pd);
+    let (twin_type, name) = name_of(pd);
 
     // Extensions: the game's, where the twin supports them.
     let supported: Vec<String> = instance
@@ -304,6 +312,10 @@ pub unsafe fn create(
     let want_fault = supported.iter().any(|e| e == "VK_EXT_device_fault") && !exts.iter().any(|&e| CStr::from_ptr(e).to_bytes() == b"VK_EXT_device_fault");
     if want_fault {
         exts.push(c"VK_EXT_device_fault".as_ptr());
+    }
+    let host_import = crate::shared_host() && supported.iter().any(|e| e == "VK_EXT_external_memory_host");
+    if host_import && !exts.iter().any(|&e| CStr::from_ptr(e).to_bytes() == b"VK_EXT_external_memory_host") {
+        exts.push(c"VK_EXT_external_memory_host".as_ptr());
     }
     let mut fault_feat = vk::PhysicalDeviceFaultFeaturesEXT::default().device_fault(true);
     // Features: the game's pNext chain, copied (loader structs dropped) and
@@ -376,6 +388,8 @@ pub unsafe fn create(
         name: name.clone(),
         game_mem_props,
         has_bda,
+        host_import,
+        integrated: twin_type == vk::PhysicalDeviceType::INTEGRATED_GPU,
         mems: Mutex::new(HashMap::new()),
         swap_format: Mutex::new((vk::Format::B8G8R8A8_UNORM, vk::Extent2D::default(), vk::ImageUsageFlags::empty())),
         frames: Default::default(),
@@ -527,13 +541,186 @@ pub unsafe extern "system" fn cmd_execute_commands(cb: vk::CommandBuffer, n: u32
 
 // ---- Memory ----------------------------------------------------------------
 
+pub static SHARED_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static SHARED_FALLBACK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// pNext structs that rule out importing host memory instead.
+unsafe fn plain_alloc(info: &vk::MemoryAllocateInfo) -> bool {
+    let mut p = info.p_next as *const vk::BaseInStructure;
+    while !p.is_null() {
+        match (*p).s_type {
+            vk::StructureType::MEMORY_ALLOCATE_FLAGS_INFO | vk::StructureType::MEMORY_PRIORITY_ALLOCATE_INFO_EXT => {}
+            _ => return false,
+        }
+        p = (*p).p_next;
+    }
+    true
+}
+
+/// Shared host memory: one RAM block imported by both GPUs. Returns the
+/// game's allocation result, or None to allocate the ordinary way.
+unsafe fn allocate_shared(
+    tw: &Twin,
+    a: &DeviceFns,
+    dev: vk::Device,
+    info: &vk::MemoryAllocateInfo,
+    alloc: *const vk::AllocationCallbacks,
+    out: *mut vk::DeviceMemory,
+) -> Option<(vk::Result, *mut u8, vk::DeviceMemory, u64)> {
+    let st = state(tw);
+    let ty = info.memory_type_index as usize;
+    let flags = st.game_mem_props.memory_types[ty].property_flags;
+    if !st.host_import
+        || !crate::GAME_HOST_IMPORT.load(std::sync::atomic::Ordering::Relaxed)
+        || !flags.contains(vk::MemoryPropertyFlags::HOST_VISIBLE)
+        || flags.contains(vk::MemoryPropertyFlags::DEVICE_LOCAL)
+        || !plain_alloc(info)
+    {
+        return None;
+    }
+    let size = info.allocation_size.div_ceil(65536) * 65536;
+    // Like the driver's own mapping: write-combined unless the game asked
+    // for cached memory (it reads that back). Cacheable RAM makes every GPU
+    // read snoop the CPU caches (measured: twin ~20 ms/frame).
+    let cached = flags.contains(vk::MemoryPropertyFlags::HOST_CACHED);
+    let protect = if cached || std::env::var("UNISON_SHARED_WB").is_ok() { PAGE_READWRITE } else { PAGE_READWRITE | PAGE_WRITECOMBINE };
+    let host = VirtualAlloc(std::ptr::null_mut(), size as usize, MEM_RESERVE | MEM_COMMIT, protect);
+    if host.is_null() {
+        return None;
+    }
+    let ht = vk::ExternalMemoryHandleTypeFlags::HOST_ALLOCATION_EXT;
+    let coherent = vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
+    // Twin first: if it cannot import, nothing changes for the game.
+    let mut tp = vk::MemoryHostPointerPropertiesEXT::default();
+    if (tw.fns.vkGetMemoryHostPointerPropertiesEXT?)(tw.device, ht, host, &mut tp) != vk::Result::SUCCESS {
+        VirtualFree(host, 0, MEM_RELEASE);
+        return None;
+    }
+    // Uncached first: a GPU reads cached (snooped) system memory slowly
+    // (measured: twin 20 ms/frame on HOST_CACHED vs the game's ~3 ms).
+    let uncached = (0..st.mem_props.memory_type_count).find(|&i| {
+        let f = st.mem_props.memory_types[i as usize].property_flags;
+        tp.memory_type_bits & (1 << i) != 0 && f.contains(coherent) && !f.contains(vk::MemoryPropertyFlags::HOST_CACHED)
+    });
+    let Some(tty) = uncached.or_else(|| find_type(&st.mem_props, tp.memory_type_bits, coherent)) else {
+        VirtualFree(host, 0, MEM_RELEASE);
+        return None;
+    };
+    let mut timp = vk::ImportMemoryHostPointerInfoEXT::default().handle_type(ht).host_pointer(host);
+    let mut tflags = vk::MemoryAllocateFlagsInfo::default().flags(vk::MemoryAllocateFlags::DEVICE_ADDRESS);
+    let mut tai = vk::MemoryAllocateInfo::default().allocation_size(size).memory_type_index(tty).push_next(&mut timp);
+    if st.has_bda {
+        tai = tai.push_next(&mut tflags);
+    }
+    let mut tmem = vk::DeviceMemory::null();
+    if (tw.fns.vkAllocateMemory.unwrap())(tw.device, &tai, std::ptr::null(), &mut tmem) != vk::Result::SUCCESS {
+        VirtualFree(host, 0, MEM_RELEASE);
+        return None;
+    }
+    // The game: same block, the type it asked for if allowed.
+    let mut gp = vk::MemoryHostPointerPropertiesEXT::default();
+    let ok = a.vkGetMemoryHostPointerPropertiesEXT.is_some_and(|f| f(dev, ht, host, &mut gp) == vk::Result::SUCCESS);
+    // Only where the game asked for system RAM anyway: moving its VRAM
+    // (ReBAR) allocations to RAM made both GPUs ~7x slower (measured).
+    let gty = (ok && gp.memory_type_bits & (1 << ty) != 0).then_some(ty as u32);
+    let Some(gty) = gty else {
+        (tw.fns.vkFreeMemory.unwrap())(tw.device, tmem, std::ptr::null());
+        VirtualFree(host, 0, MEM_RELEASE);
+        return None;
+    };
+    let mut gimp = vk::ImportMemoryHostPointerInfoEXT::default().handle_type(ht).host_pointer(host);
+    gimp.p_next = info.p_next;
+    let mut gai = *info;
+    gai.allocation_size = size;
+    gai.memory_type_index = gty;
+    gai.p_next = &gimp as *const _ as *const c_void;
+    let r = (a.vkAllocateMemory.unwrap())(dev, &gai, alloc, out);
+    if r != vk::Result::SUCCESS {
+        (tw.fns.vkFreeMemory.unwrap())(tw.device, tmem, std::ptr::null());
+        VirtualFree(host, 0, MEM_RELEASE);
+        return None;
+    }
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| crate::log_line(format!("Shared host memory on: game type {ty} -> {gty}, twin type {tty}")));
+    SHARED_BYTES.fetch_add(size, std::sync::atomic::Ordering::Relaxed);
+    Some((r, host as *mut u8, tmem, size))
+}
+
+/// Integrated twin, VRAM-backed (ReBAR) game memory: the write-watched
+/// shadow is created now and imported by the twin, which reads it in place
+/// (its memory is system RAM anyway). Only the copy to the game's VRAM stays.
+unsafe fn twin_reads_shadow(tw: &Twin, size: u64) -> Option<(*mut u8, vk::DeviceMemory)> {
+    let st = state(tw);
+    if !st.host_import || !st.integrated || std::env::var("UNISON_NO_SHADOW").is_ok() {
+        return None;
+    }
+    let size = size.div_ceil(65536) * 65536;
+    let p = VirtualAlloc(std::ptr::null_mut(), size as usize, MEM_RESERVE | MEM_COMMIT | MEM_WRITE_WATCH, PAGE_READWRITE);
+    if p.is_null() {
+        return None;
+    }
+    let ht = vk::ExternalMemoryHandleTypeFlags::HOST_ALLOCATION_EXT;
+    let coherent = vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
+    let mut tp = vk::MemoryHostPointerPropertiesEXT::default();
+    let ok = tw.fns.vkGetMemoryHostPointerPropertiesEXT.is_some_and(|f| f(tw.device, ht, p, &mut tp) == vk::Result::SUCCESS);
+    let tty = ok.then(|| {
+        (0..st.mem_props.memory_type_count).find(|&i| {
+            let f = st.mem_props.memory_types[i as usize].property_flags;
+            tp.memory_type_bits & (1 << i) != 0 && f.contains(coherent) && !f.contains(vk::MemoryPropertyFlags::HOST_CACHED)
+        }).or_else(|| find_type(&st.mem_props, tp.memory_type_bits, coherent))
+    }).flatten();
+    let Some(tty) = tty else {
+        VirtualFree(p, 0, MEM_RELEASE);
+        return None;
+    };
+    let mut timp = vk::ImportMemoryHostPointerInfoEXT::default().handle_type(ht).host_pointer(p);
+    let mut tflags = vk::MemoryAllocateFlagsInfo::default().flags(vk::MemoryAllocateFlags::DEVICE_ADDRESS);
+    let mut tai = vk::MemoryAllocateInfo::default().allocation_size(size).memory_type_index(tty).push_next(&mut timp);
+    if st.has_bda {
+        tai = tai.push_next(&mut tflags);
+    }
+    let mut tmem = vk::DeviceMemory::null();
+    if (tw.fns.vkAllocateMemory.unwrap())(tw.device, &tai, std::ptr::null(), &mut tmem) != vk::Result::SUCCESS {
+        VirtualFree(p, 0, MEM_RELEASE);
+        return None;
+    }
+    ResetWriteWatch(p, size as usize);
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| crate::log_line(format!("Shared shadows on: the twin reads the game's VRAM-backed mappings in place (type {tty})")));
+    SHARED_BYTES.fetch_add(size, std::sync::atomic::Ordering::Relaxed);
+    Some((p as *mut u8, tmem))
+}
+
 pub unsafe extern "system" fn allocate_memory(dev: vk::Device, info: *const vk::MemoryAllocateInfo, alloc: *const vk::AllocationCallbacks, out: *mut vk::DeviceMemory) -> vk::Result {
     let (a, tw) = ctx!(dev);
+    if let Some(tw) = tw {
+        if let Some((r, host, twin_mem, size)) = allocate_shared(tw, a, dev, &*info, alloc, out) {
+            let st = state(tw);
+            st.mems.lock().unwrap().insert((*out).as_raw(), MemInfo {
+                size,
+                host_visible: true,
+                mapped: None,
+                bound: Vec::new(),
+                max_bound: 0,
+                cached: false,
+                shadow: std::ptr::null_mut(),
+                host,
+                twin_mem,
+            });
+            return r;
+        }
+    }
     let r = (a.vkAllocateMemory.unwrap())(dev, info, alloc, out);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
         let st = state(tw);
         let ty = (*info).memory_type_index as usize;
         let host_visible = st.game_mem_props.memory_types[ty].property_flags.contains(vk::MemoryPropertyFlags::HOST_VISIBLE);
+        let cached = st.game_mem_props.memory_types[ty].property_flags.contains(vk::MemoryPropertyFlags::HOST_CACHED);
+        let (shadow, twin_mem) = if host_visible && !cached && plain_alloc(&*info) {
+            twin_reads_shadow(tw, (*info).allocation_size).unwrap_or((std::ptr::null_mut(), vk::DeviceMemory::null()))
+        } else {
+            (std::ptr::null_mut(), vk::DeviceMemory::null())
+        };
         st.mems
             .lock()
             .unwrap()
@@ -543,8 +730,10 @@ pub unsafe extern "system" fn allocate_memory(dev: vk::Device, info: *const vk::
                 mapped: None,
                 bound: Vec::new(),
                 max_bound: 0,
-                cached: st.game_mem_props.memory_types[ty].property_flags.contains(vk::MemoryPropertyFlags::HOST_CACHED),
-                shadow: std::ptr::null_mut(),
+                cached,
+                shadow,
+                host: std::ptr::null_mut(),
+                twin_mem,
             });
     }
     r
@@ -552,14 +741,25 @@ pub unsafe extern "system" fn allocate_memory(dev: vk::Device, info: *const vk::
 
 pub unsafe extern "system" fn free_memory(dev: vk::Device, mem: vk::DeviceMemory, alloc: *const vk::AllocationCallbacks) {
     let (a, tw) = ctx!(dev);
+    let mut release: *mut u8 = std::ptr::null_mut();
     if let Some(tw) = tw {
         if let Some(m) = state(tw).mems.lock().unwrap().remove(&mem.as_raw()) {
+            if m.twin_mem.as_raw() != 0 {
+                (tw.fns.vkFreeMemory.unwrap())(tw.device, m.twin_mem, std::ptr::null());
+            }
             if !m.shadow.is_null() {
                 VirtualFree(m.shadow as *mut c_void, 0, MEM_RELEASE);
+            }
+            if !m.host.is_null() {
+                release = m.host;
             }
         }
     }
     (a.vkFreeMemory.unwrap())(dev, mem, alloc);
+    // The RAM goes only after both imports of it are gone.
+    if !release.is_null() {
+        VirtualFree(release as *mut c_void, 0, MEM_RELEASE);
+    }
 }
 
 pub unsafe extern "system" fn map_memory(dev: vk::Device, mem: vk::DeviceMemory, off: u64, size: u64, flags: vk::MemoryMapFlags, pp: *mut *mut c_void) -> vk::Result {
@@ -605,6 +805,7 @@ const MEM_RESERVE: u32 = 0x2000;
 const MEM_WRITE_WATCH: u32 = 0x20_0000;
 const MEM_RELEASE: u32 = 0x8000;
 const PAGE_READWRITE: u32 = 0x04;
+const PAGE_WRITECOMBINE: u32 = 0x400;
 const WRITE_WATCH_FLAG_RESET: u32 = 1;
 
 #[link(name = "kernel32")]
@@ -618,6 +819,12 @@ extern "system" {
 unsafe fn shadow_map(tw: &Twin, mem: vk::DeviceMemory, off: u64, pp: *mut *mut c_void) {
     let mut mems = state(tw).mems.lock().unwrap();
     let Some(m) = mems.get_mut(&mem.as_raw()) else { return };
+    if !m.host.is_null() {
+        // Shared: the game writes the block both GPUs read.
+        m.mapped = Some(m.host);
+        *pp = m.host.add(off as usize) as *mut c_void;
+        return;
+    }
     m.mapped = Some(((*pp) as *mut u8).wrapping_sub(off as usize));
     if !m.host_visible || std::env::var("UNISON_NO_SHADOW").is_ok() {
         return;
@@ -715,6 +922,16 @@ pub unsafe fn sync_mapped(tw: &Twin, only: Option<u64>) {
             continue;
         }
         let Some(base) = m.mapped else { continue };
+        if !m.host.is_null() {
+            // Shared: nothing to copy, except twin resources that could not
+            // be placed in the block (whole range each time).
+            for &(off, size, b) in &m.bound {
+                let size = size.min(m.size.saturating_sub(off));
+                CACHED_BYTES.fetch_add(size, std::sync::atomic::Ordering::Relaxed);
+                std::ptr::copy_nonoverlapping(m.host.add(off as usize), b, size as usize);
+            }
+            continue;
+        }
         if !m.shadow.is_null() {
             sync_shadow(m, base, &mut scratch);
             continue;
@@ -783,6 +1000,14 @@ unsafe fn bind_buffer_twin(tw: &Twin, buf: vk::Buffer, mem: vk::DeviceMemory, of
     }
     let mut req = vk::MemoryRequirements::default();
     (tw.fns.vkGetBufferMemoryRequirements.unwrap())(tw.device, tb, &mut req);
+    // Shared: the twin's buffer sits at the same place in the same RAM.
+    let shared = state(tw).mems.lock().unwrap().get(&mem.as_raw()).filter(|m| m.twin_mem.as_raw() != 0).map(|m| (m.twin_mem, m.size.div_ceil(65536) * 65536));
+    if let Some((tmem, msize)) = shared {
+        if off % req.alignment.max(1) == 0 && off + req.size <= msize && (tw.fns.vkBindBufferMemory.unwrap())(tw.device, tb, tmem, off) == vk::Result::SUCCESS {
+            return;
+        }
+        SHARED_FALLBACK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
     let host_visible = state(tw).mems.lock().unwrap().get(&mem.as_raw()).is_some_and(|m| m.host_visible);
     if let Some((bm, ptr)) = twin_memory(tw, req, host_visible, true) {
         (tw.fns.vkBindBufferMemory.unwrap())(tw.device, tb, bm, 0);
@@ -792,9 +1017,10 @@ unsafe fn bind_buffer_twin(tw: &Twin, buf: vk::Buffer, mem: vk::DeviceMemory, of
                 m.bound.insert(i, (off, a_size, ptr));
                 m.max_bound = m.max_bound.max(a_size);
                 // Already written by the game: the twin copy starts equal.
-                if let (false, Some(_)) = (m.shadow.is_null(), m.mapped) {
+                let src = if !m.host.is_null() { m.host } else { m.shadow };
+                if !src.is_null() && (m.mapped.is_some() || !m.host.is_null()) {
                     let len = a_size.min(m.size.saturating_sub(off));
-                    std::ptr::copy_nonoverlapping(m.shadow.add(off as usize), ptr, len as usize);
+                    std::ptr::copy_nonoverlapping(src.add(off as usize), ptr, len as usize);
                 }
             }
         }
@@ -1148,9 +1374,34 @@ pub unsafe extern "system" fn device_wait_idle(dev: vk::Device) -> vk::Result {
     r
 }
 
-/// After the game presents: keep the twin in step (stage 1: wait for it).
-pub unsafe fn after_present(tw: &Twin) -> u64 {
-    wait_twin(tw, "after present");
+/// The twin's latest submission number.
+pub fn last_serial(tw: &Twin) -> u64 {
+    lockstep().lock().unwrap().get(&tw.device.as_raw()).map(|e| e.last).unwrap_or(0)
+}
+
+/// After the game presents: keep the twin in step. `lag` 0 waits for it to
+/// be idle (the old way); otherwise it may trail by `lag` presents, so the
+/// CPU and both GPUs overlap.
+pub unsafe fn after_present(tw: &Twin, lag: u32) -> u64 {
+    static RING: OnceLock<Mutex<std::collections::VecDeque<u64>>> = OnceLock::new();
+    let ring = RING.get_or_init(Default::default);
+    if lag == 0 {
+        ring.lock().unwrap().clear();
+        wait_twin(tw, "after present");
+    } else {
+        let due: Vec<u64> = {
+            let mut r = ring.lock().unwrap();
+            r.push_back(last_serial(tw));
+            let mut v = Vec::new();
+            while r.len() > lag as usize {
+                v.push(r.pop_front().unwrap());
+            }
+            v
+        };
+        if let Some(&s) = due.last() {
+            wait_serial(tw, s, "after present (twin lag)");
+        }
+    }
     save_cache(tw, false);
     state(tw).frames.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
 }
@@ -2003,6 +2254,65 @@ fn in_flight() -> &'static Mutex<Vec<(u64, u64, u64, u64)>> {
 
 pub static READBACK_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+/// Image formats, for the exact byte range of image-to-buffer copies.
+fn image_formats() -> &'static Mutex<HashMap<u64, vk::Format>> {
+    static F: OnceLock<Mutex<HashMap<u64, vk::Format>>> = OnceLock::new();
+    F.get_or_init(Default::default)
+}
+
+pub fn note_image(img: vk::Image, format: vk::Format) {
+    image_formats().lock().unwrap().insert(img.as_raw(), format);
+}
+
+/// (bytes per texel block, block width/height) of the copied aspect; None
+/// for formats not listed (the whole buffer is then assumed written).
+fn block(f: vk::Format, aspect: vk::ImageAspectFlags) -> Option<(u64, u32)> {
+    use vk::Format as F;
+    if aspect == vk::ImageAspectFlags::STENCIL {
+        return Some((1, 1));
+    }
+    Some(match f {
+        F::R8_UNORM | F::R8_SNORM | F::R8_UINT | F::R8_SINT | F::S8_UINT => (1, 1),
+        F::R8G8_UNORM | F::R8G8_SNORM | F::R8G8_UINT | F::R16_UNORM | F::R16_SFLOAT | F::R16_UINT | F::R16_SINT | F::D16_UNORM | F::B5G6R5_UNORM_PACK16 => (2, 1),
+        F::D16_UNORM_S8_UINT => (2, 1),
+        F::R8G8B8A8_UNORM | F::R8G8B8A8_SRGB | F::B8G8R8A8_UNORM | F::B8G8R8A8_SRGB | F::R8G8B8A8_SNORM | F::R8G8B8A8_UINT | F::A2B10G10R10_UNORM_PACK32
+        | F::A2R10G10B10_UNORM_PACK32 | F::B10G11R11_UFLOAT_PACK32 | F::E5B9G9R9_UFLOAT_PACK32 | F::R16G16_SFLOAT | F::R16G16_UNORM | F::R16G16_UINT
+        | F::R32_SFLOAT | F::R32_UINT | F::R32_SINT | F::D32_SFLOAT | F::X8_D24_UNORM_PACK32 | F::D24_UNORM_S8_UINT | F::D32_SFLOAT_S8_UINT => (4, 1),
+        F::R16G16B16A16_SFLOAT | F::R16G16B16A16_UNORM | F::R16G16B16A16_UINT | F::R32G32_SFLOAT | F::R32G32_UINT => (8, 1),
+        F::R32G32B32A32_SFLOAT | F::R32G32B32A32_UINT | F::R32G32B32A32_SINT => (16, 1),
+        F::BC1_RGB_UNORM_BLOCK | F::BC1_RGB_SRGB_BLOCK | F::BC1_RGBA_UNORM_BLOCK | F::BC1_RGBA_SRGB_BLOCK | F::BC4_UNORM_BLOCK | F::BC4_SNORM_BLOCK => (8, 4),
+        F::BC2_UNORM_BLOCK | F::BC2_SRGB_BLOCK | F::BC3_UNORM_BLOCK | F::BC3_SRGB_BLOCK | F::BC5_UNORM_BLOCK | F::BC5_SNORM_BLOCK | F::BC6H_UFLOAT_BLOCK
+        | F::BC6H_SFLOAT_BLOCK | F::BC7_UNORM_BLOCK | F::BC7_SRGB_BLOCK => (16, 4),
+        _ => return None,
+    })
+}
+
+/// The buffer bytes [start, end) an image-to-buffer copy writes.
+fn copy_extent(f: vk::Format, r: &vk::BufferImageCopy) -> Option<(u64, u64)> {
+    let (bs, bw) = block(f, r.image_subresource.aspect_mask)?;
+    let w = r.image_extent.width.div_ceil(bw) as u64;
+    let h = r.image_extent.height.div_ceil(bw) as u64;
+    let row = if r.buffer_row_length == 0 { w } else { (r.buffer_row_length.div_ceil(bw)) as u64 };
+    let img_h = if r.buffer_image_height == 0 { h } else { (r.buffer_image_height.div_ceil(bw)) as u64 };
+    let slices = r.image_extent.depth.max(1) as u64 * r.image_subresource.layer_count.max(1) as u64;
+    if w == 0 || h == 0 {
+        return Some((r.buffer_offset, r.buffer_offset));
+    }
+    let blocks = (slices - 1) * img_h * row + (h - 1) * row + w;
+    Some((r.buffer_offset, r.buffer_offset + blocks * bs))
+}
+
+/// Notes what an image-to-buffer copy writes (whole buffer if unknown).
+unsafe fn note_image_copy(cb: vk::CommandBuffer, img: vk::Image, dst: vk::Buffer, regions: &[vk::BufferImageCopy]) {
+    let f = image_formats().lock().unwrap().get(&img.as_raw()).copied();
+    for r in regions {
+        match f.and_then(|f| copy_extent(f, r)) {
+            Some((a, b)) => note_gpu_write_range(cb, dst, a, b - a),
+            None => return note_gpu_write(cb, dst),
+        }
+    }
+}
+
 fn note_gpu_write(cb: vk::CommandBuffer, buf: vk::Buffer) {
     note_gpu_write_range(cb, buf, 0, vk::WHOLE_SIZE);
 }
@@ -2045,7 +2355,26 @@ unsafe fn read_back(tw: &Twin, upto: u64) {
     }
 }
 
+/// Shared host memory: a GPU write into the shared block is done by the game
+/// GPU alone (the twin's copy would land in the same RAM, possibly with
+/// different values such as clipped query counts). Returns the game's
+/// functions when the twin must skip the command.
+unsafe fn twin_skips(cb: vk::CommandBuffer, buf: vk::Buffer) -> Option<&'static DeviceFns> {
+    let (a, tw) = context(cb);
+    let tw = tw?;
+    let mem = buffer_memory().lock().unwrap().get(&buf.as_raw())?.0;
+    state(tw).mems.lock().unwrap().get(&mem).filter(|m| m.twin_mem.as_raw() != 0)?;
+    Some(a)
+}
+
 pub unsafe extern "system" fn cmd_copy_buffer(cb: vk::CommandBuffer, src: vk::Buffer, dst: vk::Buffer, n: u32, r: *const vk::BufferCopy) {
+    if let Some(a) = twin_skips(cb, dst) {
+        (a.vkCmdCopyBuffer.unwrap())(cb, src, dst, n, r);
+        for c in std::slice::from_raw_parts(r, n as usize) {
+            note_gpu_write_range(cb, dst, c.dst_offset, c.size);
+        }
+        return;
+    }
     crate::gen::hooks::hook_vkCmdCopyBuffer(cb, src, dst, n, r);
     for c in std::slice::from_raw_parts(r, n as usize) {
         note_gpu_write_range(cb, dst, c.dst_offset, c.size);
@@ -2053,6 +2382,14 @@ pub unsafe extern "system" fn cmd_copy_buffer(cb: vk::CommandBuffer, src: vk::Bu
 }
 
 pub unsafe extern "system" fn cmd_copy_buffer2(cb: vk::CommandBuffer, info: *const vk::CopyBufferInfo2) {
+    if let Some(a) = twin_skips(cb, (*info).dst_buffer) {
+        (a.vkCmdCopyBuffer2.unwrap())(cb, info);
+        let i = &*info;
+        for c in std::slice::from_raw_parts(i.p_regions, i.region_count as usize) {
+            note_gpu_write_range(cb, i.dst_buffer, c.dst_offset, c.size);
+        }
+        return;
+    }
     crate::gen::hooks::hook_vkCmdCopyBuffer2(cb, info);
     let i = &*info;
     for c in std::slice::from_raw_parts(i.p_regions, i.region_count as usize) {
@@ -2061,11 +2398,21 @@ pub unsafe extern "system" fn cmd_copy_buffer2(cb: vk::CommandBuffer, info: *con
 }
 
 pub unsafe extern "system" fn cmd_copy_image_to_buffer(cb: vk::CommandBuffer, img: vk::Image, layout: vk::ImageLayout, dst: vk::Buffer, n: u32, r: *const vk::BufferImageCopy) {
+    if let Some(a) = twin_skips(cb, dst) {
+        (a.vkCmdCopyImageToBuffer.unwrap())(cb, img, layout, dst, n, r);
+        note_image_copy(cb, img, dst, std::slice::from_raw_parts(r, n as usize));
+        return;
+    }
     crate::gen::hooks::hook_vkCmdCopyImageToBuffer(cb, img, layout, dst, n, r);
-    note_gpu_write(cb, dst);
+    note_image_copy(cb, img, dst, std::slice::from_raw_parts(r, n as usize));
 }
 
 pub unsafe extern "system" fn cmd_copy_image_to_buffer2(cb: vk::CommandBuffer, info: *const vk::CopyImageToBufferInfo2) {
+    if let Some(a) = twin_skips(cb, (*info).dst_buffer) {
+        (a.vkCmdCopyImageToBuffer2.unwrap())(cb, info);
+        note_gpu_write(cb, (*info).dst_buffer);
+        return;
+    }
     crate::gen::hooks::hook_vkCmdCopyImageToBuffer2(cb, info);
     note_gpu_write(cb, (*info).dst_buffer);
 }
@@ -2080,16 +2427,31 @@ pub unsafe extern "system" fn cmd_copy_query_pool_results(
     stride: vk::DeviceSize,
     flags: vk::QueryResultFlags,
 ) {
+    if let Some(a) = twin_skips(cb, dst) {
+        (a.vkCmdCopyQueryPoolResults.unwrap())(cb, pool, first, count, dst, off, stride, flags);
+        note_gpu_write_range(cb, dst, off, stride * count as u64);
+        return;
+    }
     crate::gen::hooks::hook_vkCmdCopyQueryPoolResults(cb, pool, first, count, dst, off, stride, flags);
     note_gpu_write_range(cb, dst, off, stride * count as u64);
 }
 
 pub unsafe extern "system" fn cmd_fill_buffer(cb: vk::CommandBuffer, dst: vk::Buffer, off: vk::DeviceSize, size: vk::DeviceSize, data: u32) {
+    if let Some(a) = twin_skips(cb, dst) {
+        (a.vkCmdFillBuffer.unwrap())(cb, dst, off, size, data);
+        note_gpu_write_range(cb, dst, off, size);
+        return;
+    }
     crate::gen::hooks::hook_vkCmdFillBuffer(cb, dst, off, size, data);
     note_gpu_write_range(cb, dst, off, size);
 }
 
 pub unsafe extern "system" fn cmd_update_buffer(cb: vk::CommandBuffer, dst: vk::Buffer, off: vk::DeviceSize, size: vk::DeviceSize, data: *const c_void) {
+    if let Some(a) = twin_skips(cb, dst) {
+        (a.vkCmdUpdateBuffer.unwrap())(cb, dst, off, size, data);
+        note_gpu_write_range(cb, dst, off, size);
+        return;
+    }
     crate::gen::hooks::hook_vkCmdUpdateBuffer(cb, dst, off, size, data);
     note_gpu_write_range(cb, dst, off, size);
     if CAMERA_SCAN.load(std::sync::atomic::Ordering::Relaxed) {

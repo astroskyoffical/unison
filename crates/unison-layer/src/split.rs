@@ -46,6 +46,21 @@ struct HostBuf {
     ptr: *mut u8,
 }
 
+/// Frames of exchange in flight (each with its own buffers and fences).
+const SLOTS: usize = 3;
+
+/// One frame's exchange: twin copy-out, host buffers, game copy-in.
+struct Slot {
+    cb: vk::CommandBuffer,
+    fence: vk::Fence,
+    upload: HostBuf,
+    t_cb: vk::CommandBuffer,
+    t_fence: vk::Fence,
+    t_buf: HostBuf,
+    /// The game's stitch for this slot is submitted and not yet waited for.
+    busy: bool,
+}
+
 struct Split {
     game_dev: vk::Device,
     swapchain: vk::SwapchainKHR,
@@ -54,13 +69,14 @@ struct Split {
     extent: vk::Extent2D,
     /// Most rows the buffers hold.
     cap_rows: u32,
-    cb: vk::CommandBuffer,
-    fence: vk::Fence,
-    upload: HostBuf,
+    slots: Vec<Slot>,
     readback: HostBuf,
-    t_cb: vk::CommandBuffer,
-    t_fence: vk::Fence,
-    t_buf: HostBuf,
+    /// Per swapchain image: the stitch is done, the present waits for it.
+    done: Vec<vk::Semaphore>,
+    /// Game-device timeline the helper thread signals when a band is in host
+    /// memory (null: no timeline, the exchange stays synchronous).
+    ready: vk::Semaphore,
+    ready_val: u64,
     frames: u64,
     psnr: Option<f64>,
     cost_ms: f64,
@@ -158,12 +174,32 @@ unsafe fn setup(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk::Queue, cap:
     let st = twin::state(tw);
     let cap_rows = ((extent.height as f32 * cap).ceil() as u32).clamp(1, extent.height);
     let size = extent.width as u64 * cap_rows as u64 * 4;
-    let (cb, fence) = one_cb(game, dev, family)?;
-    let upload = host_buf(game, dev, &st.game_mem_props, size, vk::BufferUsageFlags::TRANSFER_SRC, false)?;
     let readback = host_buf(game, dev, &st.game_mem_props, size, vk::BufferUsageFlags::TRANSFER_DST, true)?;
     let qf_b = tw.map.lock().unwrap().qf_b;
-    let (t_cb, t_fence) = one_cb(&tw.fns, tw.device, qf_b)?;
-    let t_buf = host_buf(&tw.fns, tw.device, &st.mem_props, size, vk::BufferUsageFlags::TRANSFER_DST, true)?;
+    let mut slots = Vec::new();
+    for _ in 0..SLOTS {
+        let (cb, fence) = one_cb(game, dev, family)?;
+        let upload = host_buf(game, dev, &st.game_mem_props, size, vk::BufferUsageFlags::TRANSFER_SRC, false)?;
+        let (t_cb, t_fence) = one_cb(&tw.fns, tw.device, qf_b)?;
+        let t_buf = host_buf(&tw.fns, tw.device, &st.mem_props, size, vk::BufferUsageFlags::TRANSFER_DST, true)?;
+        slots.push(Slot { cb, fence, upload, t_cb, t_fence, t_buf, busy: false });
+    }
+    let mut done = Vec::new();
+    for _ in 0..images.len() {
+        let mut sem = vk::Semaphore::null();
+        (game.vkCreateSemaphore?)(dev, &vk::SemaphoreCreateInfo::default(), std::ptr::null(), &mut sem);
+        done.push(sem);
+    }
+    let ready = {
+        let mut ty = vk::SemaphoreTypeCreateInfo::default().semaphore_type(vk::SemaphoreType::TIMELINE).initial_value(0);
+        let ci = vk::SemaphoreCreateInfo::default().push_next(&mut ty);
+        let mut sem = vk::Semaphore::null();
+        if game.vkSignalSemaphore.is_none() || (game.vkCreateSemaphore?)(dev, &ci, std::ptr::null(), &mut sem) != vk::Result::SUCCESS {
+            crate::log_line("Split: no timeline semaphore on the game GPU; the exchange stays synchronous".into());
+            sem = vk::Semaphore::null();
+        }
+        sem
+    };
     crate::log_line(format!("Split on: {} renders a band of the {}x{} frame (up to {cap_rows} rows)", st.name, extent.width, extent.height));
     let now = Instant::now();
     Some(Split {
@@ -173,13 +209,11 @@ unsafe fn setup(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk::Queue, cap:
         format,
         extent,
         cap_rows,
-        cb,
-        fence,
-        upload,
+        slots,
         readback,
-        t_cb,
-        t_fence,
-        t_buf,
+        done,
+        ready,
+        ready_val: 0,
         frames: 0,
         psnr: None,
         cost_ms: 0.0,
@@ -306,6 +340,8 @@ fn write_stats(tw: &Twin, s: &mut Split, lv: &crate::Live) {
             "sync_ms": twin::SYNC_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "submit_ms": twin::SUBMIT_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "syncs": twin::SYNC_CALLS.swap(0, Ordering::Relaxed) as f64 / s.stats.frames as f64,
+            "shared_mb": twin::SHARED_BYTES.load(Ordering::Relaxed) as f64 / 1e6,
+            "shared_fallback": twin::SHARED_FALLBACK.load(Ordering::Relaxed),
             "shadow_mb": twin::SYNC_BYTES.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "cached_mb": twin::CACHED_BYTES.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "readback_mb": twin::READBACK_BYTES.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
@@ -327,12 +363,13 @@ fn write_stats(tw: &Twin, s: &mut Split, lv: &crate::Live) {
 }
 
 /// Before the game's present: stitch the twin's band into the image.
-/// Returns true when it submitted work that already waited on the present's
-/// wait semaphores (the present must then wait on nothing).
-pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk::Queue, info: &vk::PresentInfoKHR, lv: crate::Live) -> bool {
+/// Returns Some when it submitted work that already waited on the present's
+/// wait semaphores: the present must then wait on the returned semaphore
+/// alone (null: on nothing).
+pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk::Queue, info: &vk::PresentInfoKHR, lv: crate::Live) -> Option<vk::Semaphore> {
     if info.swapchain_count != 1 || (lv.split <= 0.0 && !lv.auto) || twin::lost() {
         set_frame(None);
-        return false;
+        return None;
     }
     let t0 = Instant::now();
     let mut all = splits().lock().unwrap();
@@ -348,7 +385,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
             }
             _ => {
                 set_frame(None);
-                return false;
+                return None;
             }
         }
     }
@@ -370,13 +407,13 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     }
     if !matches!(s.format, vk::Format::R8G8B8A8_UNORM | vk::Format::B8G8R8A8_UNORM | vk::Format::R8G8B8A8_SRGB | vk::Format::B8G8R8A8_SRGB | vk::Format::A2B10G10R10_UNORM_PACK32) {
         set_frame(None);
-        return false;
+        return None;
     }
     let idx = *info.p_image_indices as usize;
-    let Some(&img) = s.images.get(idx) else { return false };
+    let Some(&img) = s.images.get(idx) else { return None };
     let t_img = tw.map.lock().unwrap().get(img);
     if t_img.as_raw() == 0 {
-        return false;
+        return None;
     }
     // The band of THIS frame was fixed when the frame's passes were recorded
     // (set at the previous present); the next frame gets the new choice below.
@@ -384,9 +421,15 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     let have_band = s.rows.1 > s.rows.0;
     let reg = region(s);
 
-    // 1. Twin: its frame is complete once its queue is idle; copy the band out.
+    // 1. Twin: its band copy is queued behind its frame (queue order).
+    //    Synchronous mode (or profiling) waits for the twin to be idle first.
     let tf = &tw.fns;
-    twin::wait_twin(tw, "split: twin frame");
+    // (A GPU wait on a value the CPU signals later froze Metro in NVIDIA's
+    // present: the band is waited for on the CPU, only the band itself.)
+    let sync = lv.sync || lv.profile;
+    if sync {
+        twin::wait_twin(tw, "split: twin frame");
+    }
     {
         // Camera search: scan the game's writes for 10 frames, then report.
         static SCAN_LEFT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
@@ -404,7 +447,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
             twin::camera_report();
         }
     }
-    {
+    if sync {
         static WAS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
         crate::profile::frame_done(tw, s.extent.width, s.extent.height);
         if lv.profile && !WAS.swap(true, Ordering::Relaxed) {
@@ -413,52 +456,64 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
             WAS.store(false, Ordering::Relaxed);
         }
     }
+    s.frames += 1;
+    let k = (s.frames % SLOTS as u64) as usize;
+    // This slot was last used SLOTS frames ago: its stitch must be done
+    // (that also means the helper has finished with its buffers).
+    if s.slots[k].busy {
+        wait_game(game, s.game_dev, s.slots[k].fence);
+        s.slots[k].busy = false;
+    }
+    let measure = have_band && s.frames % MEASURE_EVERY == 1;
+    let ready_val = 0u64;
     if have_band {
-        (tf.vkResetCommandBuffer.unwrap())(s.t_cb, vk::CommandBufferResetFlags::empty());
-        (tf.vkBeginCommandBuffer.unwrap())(s.t_cb, &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT));
+        let sl = &s.slots[k];
+        (tf.vkResetCommandBuffer.unwrap())(sl.t_cb, vk::CommandBufferResetFlags::empty());
+        (tf.vkBeginCommandBuffer.unwrap())(sl.t_cb, &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT));
         let to_src = barrier(t_img, vk::ImageLayout::PRESENT_SRC_KHR, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, vk::AccessFlags::MEMORY_WRITE, vk::AccessFlags::TRANSFER_READ);
-        (tf.vkCmdPipelineBarrier.unwrap())(s.t_cb, vk::PipelineStageFlags::ALL_COMMANDS, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &to_src);
+        (tf.vkCmdPipelineBarrier.unwrap())(sl.t_cb, vk::PipelineStageFlags::ALL_COMMANDS, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &to_src);
         if lv.test {
             let b = barrier(t_img, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::AccessFlags::TRANSFER_READ, vk::AccessFlags::TRANSFER_WRITE);
-            (tf.vkCmdPipelineBarrier.unwrap())(s.t_cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &b);
+            (tf.vkCmdPipelineBarrier.unwrap())(sl.t_cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &b);
             let colour = vk::ClearColorValue { float32: [1.0, 0.0, 1.0, 1.0] };
             let range = vk::ImageSubresourceRange { aspect_mask: vk::ImageAspectFlags::COLOR, base_mip_level: 0, level_count: 1, base_array_layer: 0, layer_count: 1 };
-            (tf.vkCmdClearColorImage.unwrap())(s.t_cb, t_img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &colour, 1, &range);
+            (tf.vkCmdClearColorImage.unwrap())(sl.t_cb, t_img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &colour, 1, &range);
             let b = barrier(t_img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, vk::AccessFlags::TRANSFER_WRITE, vk::AccessFlags::TRANSFER_READ);
-            (tf.vkCmdPipelineBarrier.unwrap())(s.t_cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &b);
+            (tf.vkCmdPipelineBarrier.unwrap())(sl.t_cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &b);
         }
-        (tf.vkCmdCopyImageToBuffer.unwrap())(s.t_cb, t_img, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, s.t_buf.buf, 1, &reg);
+        (tf.vkCmdCopyImageToBuffer.unwrap())(sl.t_cb, t_img, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, sl.t_buf.buf, 1, &reg);
         let back = barrier(t_img, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, vk::ImageLayout::PRESENT_SRC_KHR, vk::AccessFlags::TRANSFER_READ, vk::AccessFlags::MEMORY_READ);
         let host = vk::MemoryBarrier::default().src_access_mask(vk::AccessFlags::TRANSFER_WRITE).dst_access_mask(vk::AccessFlags::HOST_READ);
-        (tf.vkCmdPipelineBarrier.unwrap())(s.t_cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::HOST | vk::PipelineStageFlags::BOTTOM_OF_PIPE, vk::DependencyFlags::empty(), 1, &host, 0, std::ptr::null(), 1, &back);
-        (tf.vkEndCommandBuffer.unwrap())(s.t_cb);
-        let tsub = vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&s.t_cb));
-        (tf.vkResetFences.unwrap())(tw.device, 1, &s.t_fence);
+        (tf.vkCmdPipelineBarrier.unwrap())(sl.t_cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::HOST | vk::PipelineStageFlags::BOTTOM_OF_PIPE, vk::DependencyFlags::empty(), 1, &host, 0, std::ptr::null(), 1, &back);
+        (tf.vkEndCommandBuffer.unwrap())(sl.t_cb);
+        let tsub = vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&sl.t_cb));
+        (tf.vkResetFences.unwrap())(tw.device, 1, &sl.t_fence);
         {
             let _q = twin::queue_lock();
-            (tf.vkQueueSubmit.unwrap())(tw.queue_b, 1, &tsub, s.t_fence);
+            (tf.vkQueueSubmit.unwrap())(tw.queue_b, 1, &tsub, sl.t_fence);
         }
-        twin::wait_fence(tw, s.t_fence, "split: band copy");
-
-        // 2. Host: twin band -> game upload buffer.
-        std::ptr::copy_nonoverlapping(s.t_buf.ptr, s.upload.ptr, size);
-        if lv.marker {
-            // A 2-row line on the seam, to see where the twin's part starts.
-            let row = s.extent.width as usize * 4;
-            let at = if lv.top { size.saturating_sub(2 * row) } else { 0 };
-            for i in 0..(2 * row).min(size) / 4 {
-                let p = s.upload.ptr.add(at + i * 4);
-                *p = 255;
-                *p.add(1) = 0;
-                *p.add(2) = 255;
-            }
-        }
+        // 2. Host: twin band -> game upload buffer (here, or on the helper).
+        let row = s.extent.width as usize * 4;
+        let mark = lv.marker.then(|| (if lv.top { size.saturating_sub(2 * row) } else { 0 }, (2 * row).min(size)));
+        let job = Job {
+            twin_dev: tw.device,
+            wait: tf.vkWaitForFences.unwrap(),
+            t_fence: sl.t_fence,
+            src: sl.t_buf.ptr,
+            dst: sl.upload.ptr,
+            size,
+            mark,
+            game_dev: s.game_dev,
+            signal: game.vkSignalSemaphore,
+            ready: s.ready,
+            value: 0,
+        };
+        run_job(job, !sync);
     }
 
     // 3. Game GPU: (read back its own band,) then write the twin's band.
-    s.frames += 1;
-    let measure = have_band && s.frames % MEASURE_EVERY == 1;
-    let cb = s.cb;
+    let cb = s.slots[k].cb;
+    let upload_buf = s.slots[k].upload.buf;
     (game.vkResetCommandBuffer.unwrap())(cb, vk::CommandBufferResetFlags::empty());
     (game.vkBeginCommandBuffer.unwrap())(cb, &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT));
     if have_band {
@@ -472,28 +527,47 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
             let b = barrier(img, vk::ImageLayout::PRESENT_SRC_KHR, vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::AccessFlags::MEMORY_WRITE, vk::AccessFlags::TRANSFER_WRITE);
             (game.vkCmdPipelineBarrier.unwrap())(cb, vk::PipelineStageFlags::ALL_COMMANDS, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &b);
         }
-        (game.vkCmdCopyBufferToImage.unwrap())(cb, s.upload.buf, img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, 1, &reg);
+        (game.vkCmdCopyBufferToImage.unwrap())(cb, upload_buf, img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, 1, &reg);
         let b = barrier(img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::ImageLayout::PRESENT_SRC_KHR, vk::AccessFlags::TRANSFER_WRITE, vk::AccessFlags::MEMORY_READ);
         let host = vk::MemoryBarrier::default().src_access_mask(vk::AccessFlags::TRANSFER_WRITE).dst_access_mask(vk::AccessFlags::HOST_READ);
         (game.vkCmdPipelineBarrier.unwrap())(cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::HOST | vk::PipelineStageFlags::BOTTOM_OF_PIPE, vk::DependencyFlags::empty(), 1, &host, 0, std::ptr::null(), 1, &b);
     }
     (game.vkEndCommandBuffer.unwrap())(cb);
-    let stages = vec![vk::PipelineStageFlags::ALL_COMMANDS; info.wait_semaphore_count as usize];
-    let mut sub = vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&cb));
-    if info.wait_semaphore_count > 0 {
-        sub.wait_semaphore_count = info.wait_semaphore_count;
-        sub.p_wait_semaphores = info.p_wait_semaphores;
-        sub.p_wait_dst_stage_mask = stages.as_ptr();
+    // Waits: the present's own semaphores (binary), plus the band's
+    // timeline value when the helper delivers it.
+    let mut waits: Vec<vk::Semaphore> = (0..info.wait_semaphore_count as usize).map(|i| *info.p_wait_semaphores.add(i)).collect();
+    let mut stages = vec![vk::PipelineStageFlags::ALL_COMMANDS; waits.len()];
+    let mut values = vec![0u64; waits.len()];
+    if ready_val > 0 {
+        waits.push(s.ready);
+        stages.push(vk::PipelineStageFlags::TRANSFER);
+        values.push(ready_val);
     }
-    (game.vkResetFences.unwrap())(s.game_dev, 1, &s.fence);
-    if (game.vkQueueSubmit.unwrap())(q, 1, &sub, s.fence) != vk::Result::SUCCESS {
-        return false;
+    let done = s.done.get(idx).copied().unwrap_or(vk::Semaphore::null());
+    let signals = [done];
+    let signal_vals = [0u64];
+    let mut ts = vk::TimelineSemaphoreSubmitInfo::default().wait_semaphore_values(&values).signal_semaphore_values(&signal_vals);
+    let mut sub = vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&cb)).wait_semaphores(&waits).wait_dst_stage_mask(&stages);
+    if done.as_raw() != 0 {
+        sub = sub.signal_semaphores(&signals);
     }
-    (game.vkWaitForFences.unwrap())(s.game_dev, 1, &s.fence, vk::TRUE, u64::MAX);
+    if ready_val > 0 {
+        sub = sub.push_next(&mut ts);
+    }
+    let fence = s.slots[k].fence;
+    (game.vkResetFences.unwrap())(s.game_dev, 1, &fence);
+    if (game.vkQueueSubmit.unwrap())(q, 1, &sub, fence) != vk::Result::SUCCESS {
+        return None;
+    }
+    s.slots[k].busy = true;
+    if sync || measure {
+        wait_game(game, s.game_dev, fence);
+        s.slots[k].busy = false;
+    }
 
     if measure {
         let a = std::slice::from_raw_parts(s.readback.ptr, size);
-        let b = std::slice::from_raw_parts(s.t_buf.ptr, size);
+        let b = std::slice::from_raw_parts(s.slots[k].t_buf.ptr, size);
         // With the game GPU clipped, it draws only the overlap rows of the
         // band: compare those (the rest of its band is not drawn by design).
         let row = s.extent.width as usize * 4;
@@ -538,7 +612,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     choose(s, &lv, late_ns as f64 / 1e6);
     set_frame(Some(Frame { width: s.extent.width, height: s.extent.height, t0: s.rows.0 as i32, t1: s.rows.1 as i32, top: lv.top, clip_game: lv.clip_game, clip_twin: lv.clip_twin }));
     write_stats(tw, s, &lv);
-    true
+    Some(done)
 }
 
 // ===========================================================================
@@ -798,5 +872,74 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             _ => return None,
         };
         Some(std::mem::transmute::<*const (), unsafe extern "system" fn()>(f))
+    }
+}
+
+// ---- Pipelined exchange ---------------------------------------------------------
+
+/// One band hand-over: wait for the twin's copy-out, move the band into the
+/// game's upload buffer, then release the game GPU's stitch.
+struct Job {
+    twin_dev: vk::Device,
+    wait: vk::PFN_vkWaitForFences,
+    t_fence: vk::Fence,
+    src: *mut u8,
+    dst: *mut u8,
+    size: usize,
+    /// Seam marker: byte offset and length to paint magenta.
+    mark: Option<(usize, usize)>,
+    game_dev: vk::Device,
+    signal: Option<vk::PFN_vkSignalSemaphore>,
+    ready: vk::Semaphore,
+    /// Timeline value to signal (0: synchronous, nothing to signal).
+    value: u64,
+}
+unsafe impl Send for Job {}
+
+/// Runs a job. Always signals, even if the twin is lost or late, so the
+/// game GPU is never left waiting forever.
+unsafe fn run_job(j: Job, late: bool) {
+    let t0 = Instant::now();
+    loop {
+        let r = (j.wait)(j.twin_dev, 1, &j.t_fence, vk::TRUE, 250_000_000);
+        if r != vk::Result::TIMEOUT {
+            if r == vk::Result::ERROR_DEVICE_LOST {
+                twin::note_mismatch("split: band copy", r);
+            }
+            break;
+        }
+        if t0.elapsed().as_secs_f32() > 2.0 {
+            crate::log_line("Split: twin band late by over 2 s; stitching what is there".into());
+            break;
+        }
+    }
+    if late {
+        LATE_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
+    }
+    std::ptr::copy_nonoverlapping(j.src, j.dst, j.size);
+    if let Some((at, len)) = j.mark {
+        for i in 0..len / 4 {
+            let p = j.dst.add(at + i * 4);
+            *p = 255;
+            *p.add(1) = 0;
+            *p.add(2) = 255;
+        }
+    }
+    if j.value > 0 {
+        if let Some(sig) = j.signal {
+            let si = vk::SemaphoreSignalInfo::default().semaphore(j.ready).value(j.value);
+            sig(j.game_dev, &si);
+        }
+    }
+}
+
+/// Bounded wait for one of our own fences on the game GPU.
+unsafe fn wait_game(game: &crate::gen::fns::DeviceFns, dev: vk::Device, fence: vk::Fence) {
+    let t0 = Instant::now();
+    while (game.vkWaitForFences.unwrap())(dev, 1, &fence, vk::TRUE, 250_000_000) == vk::Result::TIMEOUT {
+        if t0.elapsed().as_secs_f32() > 5.0 {
+            crate::log_line("Split: stitch not done after 5 s; going on".into());
+            break;
+        }
     }
 }

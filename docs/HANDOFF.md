@@ -254,3 +254,40 @@ scene pass's attachments to tell G-buffer from lighting passes.
   in Metro: quad_only_w) so the 2D overlay/upscale stay unzoomed.
 - Pass-index bisect results above were partly wrong (counter issue); the
   store-time patch made them moot.
+
+## Overhead work, 2026-12-17 (making two GPUs faster than one)
+
+Goal set by the owner: keep going until Unison measurably beats one GPU.
+Reference: 5080 alone ~320 fps (720p kitchen, CPU-bound); twin on the 5080
+itself, old code: ~92-103 fps.
+
+Measured cost breakdown (twin "same", clipped 25 %, old synchronous present):
+sync_ms 6.2-6.5 per frame (7.6 syncs, 9.5 MB dirty pages, copied twice),
+read-back 33.5 MB/frame (image-to-buffer copies marked whole 32 MiB DXVK
+buffers), plus both GPUs drained at every present.
+
+Tried, in order:
+1. Pipelined present with a GPU wait on a game timeline value that a helper
+   thread signals from the CPU (wait-before-signal) -> Metro froze at once
+   (not responding, no log lines). Removed. Exchange now waits on the CPU
+   for the twin's band copy only; the game GPU is never drained; the twin
+   may trail by `twin_lag` presents (default 2) instead of going idle.
+   Settings: `sync` (old way), `twin_lag`.
+2. Shared host memory (`shared_host`, launch): host-visible allocations are
+   one RAM block both GPUs import (VK_EXT_external_memory_host). CPU cost
+   fell to sync 0.00 ms, submit 0.13 ms - but fps fell to 44: profiler
+   showed the twin at 22.8 ms/frame (scene 14.7 ms, shadow map 6.3 ms).
+   - twin on HOST_CACHED type: suspected snooping; uncached type: no change.
+   - write-combined pages (PAGE_WRITECOMBINE): no change.
+   - Real cause: DXVK's type-4 (ReBAR, DEVICE_LOCAL|HOST_VISIBLE) allocations
+     cannot import a RAM pointer, and the code fell back to type 2 (system
+     RAM): Metro's buffers moved out of VRAM for both GPUs.
+   Fix: full sharing only where the game asked for a system-RAM type (its
+   type unchanged). VRAM-backed mappings keep the shadow; with an
+   integrated twin the shadow itself is imported by the twin (it reads in
+   place, no twin copy).
+3. GPU writes into shared/imported memory are done by the game GPU only
+   (twin skips copies/fills/updates/query copies there) and are still noted
+   for read-back into shadows.
+4. Image-to-buffer copies now mark their exact byte range (format table),
+   not the whole destination buffer.
