@@ -310,6 +310,7 @@ fn write_stats(tw: &Twin, s: &mut Split, lv: &crate::Live) {
             "cached_mb": twin::CACHED_BYTES.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "readback_mb": twin::READBACK_BYTES.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "mapped": mapped,
+            "quad": crate::quad::status(),
             "settings": format!("{lv:?}"),
         });
         let tmp = path.with_extension("tmp");
@@ -328,7 +329,7 @@ fn write_stats(tw: &Twin, s: &mut Split, lv: &crate::Live) {
 /// Returns true when it submitted work that already waited on the present's
 /// wait semaphores (the present must then wait on nothing).
 pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk::Queue, info: &vk::PresentInfoKHR, lv: crate::Live) -> bool {
-    if info.swapchain_count != 1 || (lv.split <= 0.0 && !lv.auto) {
+    if info.swapchain_count != 1 || (lv.split <= 0.0 && !lv.auto) || twin::lost() {
         set_frame(None);
         return false;
     }
@@ -351,6 +352,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
         }
     }
     let s = all.get_mut(&key).unwrap();
+    crate::quad::ON.store(lv.quad_on, Ordering::Relaxed);
     if !matches!(s.format, vk::Format::R8G8B8A8_UNORM | vk::Format::B8G8R8A8_UNORM | vk::Format::R8G8B8A8_SRGB | vk::Format::B8G8R8A8_SRGB | vk::Format::A2B10G10R10_UNORM_PACK32) {
         set_frame(None);
         return false;
@@ -370,6 +372,23 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     // 1. Twin: its frame is complete once its queue is idle; copy the band out.
     let tf = &tw.fns;
     twin::wait_twin(tw, "split: twin frame");
+    {
+        // Camera search: scan the game's writes for 10 frames, then report.
+        static SCAN_LEFT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        static SCAN_WAS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if lv.find_camera && !SCAN_WAS.swap(true, Ordering::Relaxed) {
+            // Metro renders the scene at its own internal size, same aspect.
+            twin::CAMERA_ASPECT.store((s.extent.width as f32 / s.extent.height as f32).to_bits(), Ordering::Relaxed);
+            twin::CAMERA_SCAN.store(true, Ordering::Relaxed);
+            SCAN_LEFT.store(10, Ordering::Relaxed);
+        } else if !lv.find_camera {
+            SCAN_WAS.store(false, Ordering::Relaxed);
+        }
+        if twin::CAMERA_SCAN.load(Ordering::Relaxed) && SCAN_LEFT.fetch_sub(1, Ordering::Relaxed) <= 1 {
+            twin::CAMERA_SCAN.store(false, Ordering::Relaxed);
+            twin::camera_report();
+        }
+    }
     {
         static WAS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
         crate::profile::frame_done(tw, s.extent.width, s.extent.height);
@@ -569,6 +588,17 @@ fn regions(w: u32, h: u32) -> Option<((i32, i32), (i32, i32))> {
     Some((game, twin))
 }
 
+/// A scene pass: the frame's shape and at least half its width (the scene
+/// at an internal resolution, or the frame itself). Shadow maps are not.
+pub fn is_scene_pass(w: u32, h: u32) -> bool {
+    let Some(f) = *frame().lock().unwrap() else { return false };
+    if h == 0 {
+        return false;
+    }
+    let aspect = f.width as f64 / f.height as f64;
+    ((w as f64 / h as f64) - aspect).abs() <= aspect * 0.01 && w * 2 >= f.width
+}
+
 /// Clip rows of open passes, per game command buffer: (game, twin).
 fn open() -> &'static Mutex<HashMap<u64, ((i32, i32), (i32, i32))>> {
     static O: OnceLock<Mutex<HashMap<u64, ((i32, i32), (i32, i32))>>> = OnceLock::new();
@@ -610,6 +640,7 @@ pub unsafe extern "system" fn cmd_begin_rendering(cb: vk::CommandBuffer, info: *
     drop(map);
     (tw.fns.vkCmdBeginRendering.unwrap())(tb, ti);
     crate::profile::pass_begin(tw, tb, i.render_area.extent.width, i.render_area.extent.height);
+    crate::quad::pass_begin(cb, i.render_area.extent.width, i.render_area.extent.height);
 }
 
 unsafe fn profile_pass_end(cb: vk::CommandBuffer) {
@@ -675,6 +706,7 @@ unsafe fn begin_pass_common(
     drop(map);
     twin_call(tw, tb, ti);
     crate::profile::pass_begin(tw, tb, i.render_area.extent.width, i.render_area.extent.height);
+    crate::quad::pass_begin(cb, i.render_area.extent.width, i.render_area.extent.height);
 }
 
 pub unsafe extern "system" fn cmd_end_render_pass(cb: vk::CommandBuffer) {

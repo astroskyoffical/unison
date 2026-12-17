@@ -28,6 +28,7 @@ mod spirv;
 pub mod twin;
 pub mod split;
 mod profile;
+mod quad;
 
 use unison_core::live::{LiveStatus, StepState};
 use unison_core::trace::{Access, AccessMode, Format, Frame, GraphicsApi, Pass, PassKind, Resource, Trace};
@@ -305,7 +306,7 @@ impl Global {
 unsafe fn tw<T, H: Handle + Copy>(h: H, name: &[u8]) -> Option<T> {
     let ctx = twin::lookup_ctx(key(h))?;
     ctx.twin.as_ref()?;
-    let f = split::lookup(name).or_else(|| twin::special_lookup(name)).or_else(|| gen::hooks::lookup(name))?;
+    let f = quad::lookup(name).or_else(|| split::lookup(name)).or_else(|| twin::special_lookup(name)).or_else(|| gen::hooks::lookup(name))?;
     Some(std::mem::transmute_copy(&f))
 }
 
@@ -349,6 +350,43 @@ struct Settings {
     /// Time the second GPU's work for 60 frames (when this turns on).
     #[serde(default)]
     profile: bool,
+    /// Search the game's CPU-written data for its projection matrix.
+    #[serde(default)]
+    find_camera: bool,
+    /// Quad view experiment (at launch): the twin gets zoomed variants of
+    /// the game's 3D pipelines (inner view, zoom quad_zoom around
+    /// quad_x, quad_y in clip space).
+    #[serde(default)]
+    quad_view: bool,
+    #[serde(default)]
+    quad_zoom: Option<f32>,
+    #[serde(default)]
+    quad_x: f32,
+    #[serde(default)]
+    quad_y: f32,
+    /// Live: bind the zoomed variants in scene passes.
+    #[serde(default)]
+    quad_on: bool,
+    /// Quad view without hiding pipeline libraries (variants then exist only
+    /// for the game's whole pipelines).
+    #[serde(default)]
+    quad_keep_gpl: bool,
+    /// Diagnostic (at launch): robust buffer/image access on the twin.
+    #[serde(default)]
+    twin_robust: bool,
+}
+
+pub fn twin_robust() -> bool {
+    settings().twin_robust
+}
+
+pub fn quad_mode() -> bool {
+    settings().quad_view && twin_mode().is_some()
+}
+
+pub fn quad_params() -> (f32, f32, f32) {
+    let s = settings();
+    (s.quad_zoom.unwrap_or(2.0), s.quad_x, s.quad_y)
 }
 
 /// Split settings, re-read from the settings file while the game runs (the
@@ -365,6 +403,8 @@ pub struct Live {
     pub max: f32,
     pub top: bool,
     pub profile: bool,
+    pub find_camera: bool,
+    pub quad_on: bool,
 }
 
 fn settings_path() -> Option<PathBuf> {
@@ -384,6 +424,8 @@ fn live_from(s: &Settings) -> Live {
         max,
         top: s.top,
         profile: s.profile,
+        find_camera: s.find_camera,
+        quad_on: s.quad_on,
     }
 }
 
@@ -806,6 +848,10 @@ unsafe extern "system" fn enumerate_device_extension_properties(
     f(pd, layer, &mut n, all.as_mut_ptr());
     all.truncate(n as usize);
     all.retain(|e| !HIDDEN_IN_TWIN_MODE.iter().any(|h| e.extension_name_as_c_str().map(|c| c.to_bytes() == *h).unwrap_or(false)));
+    // Quad view swaps whole pipelines on the twin: pipeline libraries off.
+    if quad_mode() && !settings().quad_keep_gpl {
+        all.retain(|e| e.extension_name_as_c_str().map(|c| c.to_bytes() != b"VK_EXT_graphics_pipeline_library").unwrap_or(true));
+    }
     // Only what the second GPU has too.
     if let Some(p) = twin_probe(pd) {
         all.retain(|e| e.extension_name_as_c_str().map(|c| p.exts.iter().any(|x| x.as_bytes() == c.to_bytes())).unwrap_or(false));
@@ -2084,7 +2130,7 @@ pub unsafe extern "system" fn vkGetDeviceProcAddr(dev: vk::Device, name: *const 
         }
     }
     if twin::lookup_ctx(key(dev)).is_some_and(|c| c.twin.is_some()) {
-        if let Some(f) = split::lookup(n.to_bytes()).or_else(|| twin::special_lookup(n.to_bytes())).or_else(|| gen::hooks::lookup(n.to_bytes())) {
+        if let Some(f) = quad::lookup(n.to_bytes()).or_else(|| split::lookup(n.to_bytes())).or_else(|| twin::special_lookup(n.to_bytes())).or_else(|| gen::hooks::lookup(n.to_bytes())) {
             return Some(f);
         }
     }

@@ -190,8 +190,19 @@ pub fn note_skip(call: &str) {
     }
 }
 
+/// The twin's device was lost: from then on nothing waits for it and the
+/// split is off; the game runs on its own GPU.
+pub static LOST: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn lost() -> bool {
+    LOST.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// The twin returned an error where the game's GPU succeeded.
 pub fn note_mismatch(call: &str, r: vk::Result) {
+    if r == vk::Result::ERROR_DEVICE_LOST && !LOST.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        crate::log_line(format!("Twin GPU: device lost at {call}; the game continues on its own GPU (split off)"));
+    }
     static SEEN: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
     let seen = SEEN.get_or_init(Default::default);
     if seen.lock().unwrap().insert(call.to_string()) {
@@ -311,6 +322,16 @@ pub unsafe fn create(
             if (*p).s_type == vk::StructureType::PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES {
                 has_bda |= (*(p as *const vk::PhysicalDeviceBufferDeviceAddressFeatures)).buffer_device_address == vk::TRUE;
             }
+            // Diagnostic: robust buffer/image access on the twin (out-of-range
+            // reads and writes become harmless).
+            if crate::twin_robust() {
+                if (*p).s_type == vk::StructureType::PHYSICAL_DEVICE_FEATURES_2 {
+                    (*(p as *mut vk::PhysicalDeviceFeatures2)).features.robust_buffer_access = vk::TRUE;
+                }
+                if (*p).s_type == vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_3_FEATURES {
+                    (*(p as *mut vk::PhysicalDeviceVulkan13Features)).robust_image_access = vk::TRUE;
+                }
+            }
             prev = p;
         }
         p = next;
@@ -324,7 +345,13 @@ pub unsafe fn create(
     let qi = [vk::DeviceQueueCreateInfo::default().queue_family_index(family).queue_priorities(&prio)];
     let mut info = vk::DeviceCreateInfo::default().queue_create_infos(&qi).enabled_extension_names(&exts);
     info.p_next = chain as *const c_void;
-    info.p_enabled_features = app.p_enabled_features;
+    let mut base_features = if app.p_enabled_features.is_null() { None } else { Some(*app.p_enabled_features) };
+    if crate::twin_robust() {
+        if let Some(f) = base_features.as_mut() {
+            f.robust_buffer_access = vk::TRUE;
+        }
+    }
+    info.p_enabled_features = base_features.as_ref().map(|f| f as *const _).unwrap_or(std::ptr::null());
     let device = instance.create_device(pd, &info, None).map_err(|e| {
         format!("twin device on {name}: {e}{}", if missing.is_empty() { String::new() } else { format!(" (missing extensions: {})", missing.join(", ")) })
     })?;
@@ -387,6 +414,12 @@ pub unsafe extern "system" fn allocate_command_buffers(dev: vk::Device, info: *c
         bi.command_pool = map.get(bi.command_pool);
         bi.p_next = std::ptr::null();
         let mut outs = vec![vk::CommandBuffer::null(); n];
+        {
+            let mut cp = cb_pool().lock().unwrap();
+            for i in 0..n {
+                cp.insert((*out.add(i)).as_raw(), (*info).command_pool.as_raw());
+            }
+        }
         if (tw.fns.vkAllocateCommandBuffers.unwrap())(tw.device, &bi, outs.as_mut_ptr()) == vk::Result::SUCCESS {
             for i in 0..n {
                 // Command buffers created below the loader need its dispatch pointer.
@@ -403,6 +436,8 @@ pub unsafe extern "system" fn allocate_command_buffers(dev: vk::Device, info: *c
 pub unsafe extern "system" fn free_command_buffers(dev: vk::Device, pool: vk::CommandPool, n: u32, cbs: *const vk::CommandBuffer) {
     let (a, tw) = ctx!(dev);
     if let Some(tw) = tw {
+        let s = (0..n as usize).map(|i| cb_serial(*cbs.add(i))).max().unwrap_or(0);
+        wait_serial(tw, s, "command buffers freed");
         let mut map = tw.map.lock().unwrap();
         let tb: Vec<vk::CommandBuffer> = (0..n as usize)
             .map(|i| vk::CommandBuffer::from_raw(map.get_dispatch((*cbs.add(i)).as_raw())))
@@ -426,6 +461,10 @@ pub unsafe fn twin_cb(tw: &Twin, cb: vk::CommandBuffer) -> Option<vk::CommandBuf
 pub unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: *const vk::CommandBufferBeginInfo) -> vk::Result {
     let (a, tw) = ctx!(cb);
     gpu_writes().lock().unwrap().remove(&cb.as_raw());
+    crate::quad::cb_begin(cb);
+    if let Some(tw) = tw {
+        wait_serial(tw, cb_serial(cb), "command buffer begun again");
+    }
     let r = (a.vkBeginCommandBuffer.unwrap())(cb, info);
     if let Some(tw) = tw {
         if let Some(tb) = twin_cb(tw, cb) {
@@ -453,6 +492,10 @@ pub unsafe extern "system" fn end_command_buffer(cb: vk::CommandBuffer) -> vk::R
 pub unsafe extern "system" fn reset_command_buffer(cb: vk::CommandBuffer, flags: vk::CommandBufferResetFlags) -> vk::Result {
     let (a, tw) = ctx!(cb);
     let r = (a.vkResetCommandBuffer.unwrap())(cb, flags);
+    crate::quad::cb_begin(cb);
+    if let Some(tw) = tw {
+        wait_serial(tw, cb_serial(cb), "command buffer reset");
+    }
     if let Some(tb) = tw.and_then(|tw| twin_cb(tw, cb)) {
         (tw.unwrap().fns.vkResetCommandBuffer.unwrap())(tb, flags);
     }
@@ -584,6 +627,9 @@ pub static SYNC_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU
 /// Copy [start, end) of a shadowed allocation to the real mapping and to the
 /// twin resources bound across it.
 unsafe fn push_range(m: &MemInfo, real: *mut u8, start: u64, end: u64) {
+    if CAMERA_SCAN.load(std::sync::atomic::Ordering::Relaxed) {
+        scan_camera(m.shadow, start, end);
+    }
     std::ptr::copy_nonoverlapping(m.shadow.add(start as usize), real.add(start as usize), (end - start) as usize);
     let mut n = (end - start) as u64;
     // Bound ranges overlapping [start, end): sorted by offset, none longer
@@ -807,12 +853,16 @@ pub unsafe extern "system" fn bind_image_memory2(dev: vk::Device, n: u32, infos:
 /// Submit the twin's copies of a game submission. Returns its number on the
 /// twin's timeline (0 when there is no timeline).
 unsafe fn submit_twin(tw: &Twin, cbs: Vec<vk::CommandBuffer>) -> u64 {
+    if lost() {
+        return 0;
+    }
     let _t = CpuTimer(std::time::Instant::now(), &SUBMIT_NS);
     sync_mapped(tw, None);
     let writes: Vec<(u64, u64, u64)> = {
         let g = gpu_writes().lock().unwrap();
         cbs.iter().filter_map(|c| g.get(&c.as_raw())).flatten().copied().collect()
     };
+    let game_cbs = cbs.clone();
     let tl: Vec<vk::CommandBuffer> = cbs.into_iter().filter_map(|c| twin_cb(tw, c)).collect();
     let sem = timeline(tw);
     let _q = queue_lock();
@@ -835,6 +885,18 @@ unsafe fn submit_twin(tw: &Twin, cbs: Vec<vk::CommandBuffer>) -> u64 {
         return e.last;
     }
     e.last = serial;
+    drop(ls);
+    {
+        let cp = cb_pool().lock().unwrap();
+        let mut cs = cb_serials().lock().unwrap();
+        let mut ps = pool_serials().lock().unwrap();
+        for c in &game_cbs {
+            cs.insert(c.as_raw(), serial);
+            if let Some(&p) = cp.get(&c.as_raw()) {
+                ps.insert(p, serial);
+            }
+        }
+    }
     if !writes.is_empty() {
         let mut f = in_flight().lock().unwrap();
         f.extend(writes.into_iter().map(|(m, o, n)| (serial, m, o, n)));
@@ -897,7 +959,7 @@ fn note_signals(tw: &Twin, serial: u64, fence: vk::Fence, sems: &[(vk::Semaphore
 
 /// Wait until the twin has finished its submission `serial` (bounded).
 unsafe fn wait_serial(tw: &Twin, serial: u64, place: &str) {
-    if serial == 0 {
+    if serial == 0 || lost() {
         return;
     }
     let Some(sem) = timeline(tw) else {
@@ -909,6 +971,10 @@ unsafe fn wait_serial(tw: &Twin, serial: u64, place: &str) {
     loop {
         let info = vk::SemaphoreWaitInfo::default().semaphores(std::slice::from_ref(&sem)).values(std::slice::from_ref(&serial));
         let r = (tw.fns.vkWaitSemaphores.unwrap())(tw.device, &info, 250_000_000);
+        if r == vk::Result::ERROR_DEVICE_LOST {
+            note_mismatch(place, r);
+            break;
+        }
         if r != vk::Result::TIMEOUT {
             break;
         }
@@ -1141,6 +1207,8 @@ pub fn special_lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkQueueWaitIdle" => queue_wait_idle as *const (),
             b"vkDeviceWaitIdle" => device_wait_idle as *const (),
             b"vkWaitForFences" => wait_for_fences as *const (),
+            b"vkResetCommandPool" => reset_command_pool as *const (),
+            b"vkDestroyCommandPool" => destroy_command_pool as *const (),
             b"vkCmdCopyBuffer" => cmd_copy_buffer as *const (),
             b"vkCmdCopyBuffer2" | b"vkCmdCopyBuffer2KHR" => cmd_copy_buffer2 as *const (),
             b"vkCmdCopyImageToBuffer" => cmd_copy_image_to_buffer as *const (),
@@ -1579,6 +1647,9 @@ pub fn queue_lock() -> std::sync::MutexGuard<'static, ()> {
 /// forever: past one second it is logged (once per place), past 20 seconds
 /// the wait is abandoned so the game keeps running.
 pub unsafe fn wait_twin(tw: &Twin, place: &str) {
+    if lost() {
+        return;
+    }
     let f = &tw.fns;
     let mut fence = vk::Fence::null();
     if (f.vkCreateFence.unwrap())(tw.device, &vk::FenceCreateInfo::default(), std::ptr::null(), &mut fence) != vk::Result::SUCCESS {
@@ -1594,10 +1665,17 @@ pub unsafe fn wait_twin(tw: &Twin, place: &str) {
 
 /// Bounded fence wait on the twin (see wait_twin).
 pub unsafe fn wait_fence(tw: &Twin, fence: vk::Fence, place: &str) {
+    if lost() {
+        return;
+    }
     let t0 = std::time::Instant::now();
     let _late = Late(t0);
     loop {
         let r = (tw.fns.vkWaitForFences.unwrap())(tw.device, 1, &fence, vk::TRUE, 250_000_000);
+        if r == vk::Result::ERROR_DEVICE_LOST {
+            note_mismatch(place, r);
+            break;
+        }
         if r != vk::Result::TIMEOUT {
             if r != vk::Result::SUCCESS {
                 note_mismatch(&format!("twin wait ({place})"), r);
@@ -1980,4 +2058,113 @@ pub unsafe extern "system" fn cmd_fill_buffer(cb: vk::CommandBuffer, dst: vk::Bu
 pub unsafe extern "system" fn cmd_update_buffer(cb: vk::CommandBuffer, dst: vk::Buffer, off: vk::DeviceSize, size: vk::DeviceSize, data: *const c_void) {
     crate::gen::hooks::hook_vkCmdUpdateBuffer(cb, dst, off, size, data);
     note_gpu_write_range(cb, dst, off, size);
+    if CAMERA_SCAN.load(std::sync::atomic::Ordering::Relaxed) {
+        scan_camera(data as *mut u8, 0, size);
+    }
+}
+
+
+// ---- Camera search: where does the game keep its projection matrix? --------
+//
+// A perspective projection has P[0][0] = f / aspect and P[1][1] = f, with
+// f = 1 / tan(fov_y / 2), at float 0 and float 5 of the matrix (row- or
+// column-major alike), and zeros between them. While CAMERA_SCAN is on, every
+// range the game wrote is scanned for that signature for the frame aspect.
+
+pub static CAMERA_SCAN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static CAMERA_ASPECT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+fn camera_hits() -> &'static Mutex<Vec<String>> {
+    static H: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
+    H.get_or_init(Default::default)
+}
+
+unsafe fn scan_camera(base: *mut u8, start: u64, end: u64) {
+    let aspect = f32::from_bits(CAMERA_ASPECT.load(std::sync::atomic::Ordering::Relaxed));
+    if aspect <= 0.0 {
+        return;
+    }
+    let mut hits = camera_hits().lock().unwrap();
+    if hits.len() >= 40 {
+        return;
+    }
+    let s = (start + 3) / 4 * 4;
+    let mut o = s;
+    while o + 64 <= end {
+        let f = |i: u64| (base.add((o + i * 4) as usize) as *const f32).read_unaligned();
+        let a = f(0);
+        let b = f(5);
+        let ok = |x: f32| x.is_finite() && x.abs() > 0.05 && x.abs() < 50.0;
+        // Projection (b/a = aspect) or its inverse (a/b = aspect); either
+        // sign (some engines flip y). Off-diagonals are not required to be 0
+        // (combined view-projection matrices have none).
+        let r = if ok(a) && ok(b) { (b / a).abs() } else { 0.0 };
+        let kind = if (r - aspect).abs() < aspect * 0.002 {
+            Some("projection-like")
+        } else if r > 0.0 && (1.0 / r - aspect).abs() < aspect * 0.002 {
+            Some("inverse-projection-like")
+        } else {
+            None
+        };
+        if let Some(kind) = kind {
+            let fov = 2.0 * (1.0 / b.abs()).atan() * 180.0 / std::f32::consts::PI;
+            let m: Vec<String> = (0..16).map(|i| format!("{:.4}", f(i))).collect();
+            hits.push(format!("{kind} at {:#x} (+{o:#x}): FOV from [1][1] {fov:.1} deg; [{}]", base as usize, m.join(", ")));
+            if hits.len() >= 40 {
+                return;
+            }
+        }
+        o += 4;
+    }
+}
+
+/// Write what the scan found to layer.log (and reset it).
+pub fn camera_report() {
+    let mut hits = camera_hits().lock().unwrap();
+    crate::log_line(format!("Camera search: {} candidate projection matrices", hits.len()));
+    for h in hits.drain(..) {
+        crate::log_line(format!("  {h}"));
+    }
+}
+
+
+// ---- Reuse guard: never reset or begin what the twin still executes --------
+
+fn cb_pool() -> &'static Mutex<HashMap<u64, u64>> {
+    static M: OnceLock<Mutex<HashMap<u64, u64>>> = OnceLock::new();
+    M.get_or_init(Default::default)
+}
+
+/// Twin serial of the last submission of each game command buffer.
+fn cb_serials() -> &'static Mutex<HashMap<u64, u64>> {
+    static M: OnceLock<Mutex<HashMap<u64, u64>>> = OnceLock::new();
+    M.get_or_init(Default::default)
+}
+
+/// Twin serial of the last submission that used each game command pool.
+fn pool_serials() -> &'static Mutex<HashMap<u64, u64>> {
+    static M: OnceLock<Mutex<HashMap<u64, u64>>> = OnceLock::new();
+    M.get_or_init(Default::default)
+}
+
+fn cb_serial(cb: vk::CommandBuffer) -> u64 {
+    cb_serials().lock().unwrap().get(&cb.as_raw()).copied().unwrap_or(0)
+}
+
+pub unsafe extern "system" fn reset_command_pool(dev: vk::Device, pool: vk::CommandPool, flags: vk::CommandPoolResetFlags) -> vk::Result {
+    let (_, tw) = ctx!(dev);
+    if let Some(tw) = tw {
+        let s = pool_serials().lock().unwrap().get(&pool.as_raw()).copied().unwrap_or(0);
+        wait_serial(tw, s, "command pool reset");
+    }
+    crate::gen::hooks::hook_vkResetCommandPool(dev, pool, flags)
+}
+
+pub unsafe extern "system" fn destroy_command_pool(dev: vk::Device, pool: vk::CommandPool, alloc: *const vk::AllocationCallbacks) {
+    let (_, tw) = ctx!(dev);
+    if let Some(tw) = tw {
+        let s = pool_serials().lock().unwrap().remove(&pool.as_raw()).unwrap_or(0);
+        wait_serial(tw, s, "command pool destroyed");
+    }
+    crate::gen::hooks::hook_vkDestroyCommandPool(dev, pool, alloc)
 }
