@@ -94,3 +94,21 @@ foveated, scan-out) is bounded by duplicated geometry here. Splits that
 divide geometry: AFR (whole frames) and sort-last (draw calls). Next: AFR
 with deferred present (the iGPU's frames shown in order without the game
 thread waiting), then sort-last.
+
+### AFR and diagnostics (same day)
+
+- AFR (`afr`): draws in frame-shaped scene passes alternate between GPUs;
+  off-screen passes (STK's 674x674 minimap texture) draw on both (without
+  that, the minimap vanished on alternate frames - the classic AFR
+  dependency). `afr_defer`: the second GPU's frame is presented one present
+  later so both GPUs work at once. Secondary command buffers that continue a
+  render pass are treated as part of it (STK turned out to draw in
+  primaries; kept for other games).
+- Whole races, 3440x1400, 5080 180/405 MHz: alone 104.3; band 25 % 89.4,
+  40 % 85.3, seek 89.2; AFR sync 95.4, AFR deferred 95.7.
+- Counters: AFR skips ~42-55k draws per GPU over a sampling window,
+  band clipping clips ~2 scissors a frame: both mechanisms work. Yet the 5080's
+  render pass stays ~10 ms on frames where it skips every draw: its time is
+  pass overhead (attachment load/clear/resolve/store at 405 MHz memory,
+  ~26 GB/s), not draws. Next: confirm by raising only the memory clock;
+  under AFR shrink the non-owner's render area to a sliver.

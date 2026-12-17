@@ -618,6 +618,9 @@ pub unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: 
         wait_serial(tw, cb_serial(cb), "command buffer begun again");
     }
     let r = (a.vkBeginCommandBuffer.unwrap())(cb, info);
+    if !info.is_null() && (*info).flags.contains(vk::CommandBufferUsageFlags::RENDER_PASS_CONTINUE) && !(*info).p_inheritance_info.is_null() {
+        crate::split::secondary_begin(cb, (*(*info).p_inheritance_info).framebuffer.as_raw());
+    }
     if let Some(tw) = tw {
         // Copied now (identity map), translated on the worker (async replay).
         let mut keep = Arena::default();
@@ -640,6 +643,7 @@ pub unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: 
 pub unsafe extern "system" fn end_command_buffer(cb: vk::CommandBuffer) -> vk::Result {
     let (a, tw) = ctx!(cb);
     let r = (a.vkEndCommandBuffer.unwrap())(cb);
+    crate::split::secondary_end(cb);
     if let Some(tw) = tw {
         crate::replay::run(cb, "end command buffer", move || {
             if let Some(tb) = twin_cb(tw, cb) {
@@ -671,8 +675,16 @@ pub unsafe extern "system" fn reset_command_buffer(cb: vk::CommandBuffer, flags:
 
 pub unsafe extern "system" fn cmd_execute_commands(cb: vk::CommandBuffer, n: u32, cbs: *const vk::CommandBuffer) {
     let (a, tw) = ctx!(cb);
-    (a.vkCmdExecuteCommands.unwrap())(cb, n, cbs);
+    // AFR (split lab): games that draw in secondary command buffers (STK's
+    // 18 recording threads) run them inside the scene pass; the GPU that
+    // does not own the frame does not run them.
+    if !crate::afr::skip_game(cb.as_raw()) {
+        (a.vkCmdExecuteCommands.unwrap())(cb, n, cbs);
+    }
     if let Some(tw) = tw {
+        if crate::afr::skip_twin(cb.as_raw()) {
+            return;
+        }
         let list: Vec<vk::CommandBuffer> = std::slice::from_raw_parts(cbs, n as usize).to_vec();
         // The secondaries may be recorded on other workers: they must be
         // complete first.

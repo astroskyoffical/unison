@@ -434,7 +434,7 @@ def defer_cmd(n, lines, params, vkp, sig, args, first):
             break
         copies.append((pn, e))
     out = lines[:3]
-    out.append("    if let Some(tw) = tw {")
+    out.append("    if let Some(tw) = tw {" + (f" if crate::afr::skip_twin({first}.as_raw()) {{ return; }}" if "skip_twin" in lines[3] else ""))
     cond = " && ".join(["crate::replay::deferring()"] + list(CONDS)) if ok else "crate::replay::deferring()"
     out.append(f"        if {cond} {{")
     if ok:
@@ -575,11 +575,13 @@ for n in dev_cmds:
                     break
     first_tw = {"VkDevice": "tw.device", "VkQueue": "tw.queue(map.get_dispatch(" + first + ".as_raw()))",
                 "VkCommandBuffer": "vk::CommandBuffer::from_raw(map.get_dispatch(" + first + ".as_raw()))"}[vkp[0].type]
+    is_draw = n.startswith("vkCmdDraw")
     lines = [f"pub unsafe extern \"system\" fn hook_{n}({sig}){rett} {{",
              f"    let (a, tw) = twin::context({first});",
-             f"    let r = (a.{n}.unwrap())({args});"]
+             # AFR (split lab): the GPU that does not own the frame skips draws.
+             (f"    let r = if crate::afr::skip_game({first}.as_raw()) {{ }} else {{ (a.{n}.unwrap())({args}) }};" if is_draw else f"    let r = (a.{n}.unwrap())({args});")]
     ok = "r == vk::Result::SUCCESS" if ret in ("vk::Result", "Result") else "true"
-    lines.append(f"    if let Some(tw) = tw {{ if {ok} {{")
+    lines.append(f"    if let Some(tw) = tw {{ if {ok} {{" + (f" if crate::afr::skip_twin({first}.as_raw()) {{ return; }}" if is_draw else ""))
     if vkp[0].type == "VkCommandBuffer":
         lines.append("        let _cost = twin::timer(&twin::CMD_NS);")
     lines.append("        let mut map = tw.map.lock().unwrap();")

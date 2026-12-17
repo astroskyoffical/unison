@@ -1,0 +1,6 @@
+{ "base": { "enabled_games": ["metro.exe", "supertuxkart.exe"], "twin": "igpu", "shared_host": true, "split": 0.25, "split_max": 1.0 },
+  "variants": [
+    { "name": "AFR sync",              "settings": { "afr": true } },
+    { "name": "AFR deferred",          "settings": { "afr": true, "afr_defer": true } },
+    { "name": "AFR deferred + async",  "settings": { "afr": true, "afr_defer": true, "async_replay": true } }
+  ] }

@@ -31,6 +31,7 @@ mod profile;
 mod quad;
 mod replay;
 mod hud;
+mod afr;
 
 use unison_core::live::{LiveStatus, StepState};
 use unison_core::trace::{Access, AccessMode, Format, Frame, GraphicsApi, Pass, PassKind, Resource, Trace};
@@ -406,6 +407,13 @@ struct Settings {
     /// Live: the band seeks the highest frame rate (split lab balancer).
     #[serde(default)]
     auto_seek: bool,
+    /// Live: alternate-frame rendering (split lab).
+    #[serde(default)]
+    afr: bool,
+    /// Live: AFR presents the second GPU's frames one frame later, so both
+    /// GPUs work at once (split lab).
+    #[serde(default)]
+    afr_defer: bool,
     /// Live (experimental): twin pool resets as worker jobs.
     #[serde(default)]
     pool_jobs: bool,
@@ -477,6 +485,8 @@ pub struct Live {
     pub pool_jobs: bool,
     pub show: bool,
     pub seek: bool,
+    pub afr: bool,
+    pub afr_defer: bool,
 }
 
 fn settings_path() -> Option<PathBuf> {
@@ -509,6 +519,8 @@ fn live_from(s: &Settings) -> Live {
         pool_jobs: s.pool_jobs,
         show: s.show,
         seek: s.auto_seek,
+        afr: s.afr,
+        afr_defer: s.afr_defer,
         lag: if s.sync { 0 } else { s.twin_lag.unwrap_or(2) },
     }
 }
@@ -1215,6 +1227,7 @@ unsafe extern "system" fn create_framebuffer(dev: vk::Device, info: *const vk::F
     let r = match tw::<vk::PFN_vkCreateFramebuffer, _>(dev, b"vkCreateFramebuffer") { Some(h) => h(dev, info, a, out), None => (f.create_framebuffer)(dev, info, a, out) };
     if r == vk::Result::SUCCESS {
         let i = &*info;
+        split::note_framebuffer((*out).as_raw(), i.width, i.height);
         let views: Vec<u64> = if i.attachment_count > 0 && !i.p_attachments.is_null() {
             std::slice::from_raw_parts(i.p_attachments, i.attachment_count as usize).iter().map(|v| v.as_raw()).collect()
         } else {
@@ -1993,7 +2006,17 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
     let mut done = vk::Semaphore::null();
     if let Some(ctx) = twin::lookup_ctx(key(q)) {
         if let Some(t) = ctx.twin.as_ref() {
-            if let Some(sem) = split::before_present(t, &ctx.a, q, &*info, lv) {
+            if lv.afr && lv.afr_defer {
+                // AFR with deferred present (split lab).
+                let next = f.queue_present;
+                let present = |pi: &vk::PresentInfoKHR| match next {
+                    Some(n) => n(q, pi),
+                    None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
+                };
+                if let split::AfrPresent::Defer = split::afr_present(t, &ctx.a, q, &*info, lv, &present) {
+                    return vk::Result::SUCCESS;
+                }
+            } else if let Some(sem) = split::before_present(t, &ctx.a, q, &*info, lv) {
                 done = sem;
                 stitched.wait_semaphore_count = (done.as_raw() != 0) as u32;
                 stitched.p_wait_semaphores = if done.as_raw() != 0 { &done } else { std::ptr::null() };

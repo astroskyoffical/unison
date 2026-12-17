@@ -25,6 +25,15 @@ const MARGIN: i32 = 32;
 /// Width of DXVK's overlay at the top left, left out of the image check.
 const OVERLAY_W: usize = 440;
 
+/// CPU time copying bands into the upload buffers, since the last stats.
+pub static COPY_NS: AtomicU64 = AtomicU64::new(0);
+struct CopyTimer(Instant);
+impl Drop for CopyTimer {
+    fn drop(&mut self) {
+        COPY_NS.fetch_add(self.0.elapsed().as_nanos() as u64, Ordering::Relaxed);
+    }
+}
+
 /// Time the game waited for the twin (all waits), since the last frame.
 pub static LATE_NS: AtomicU64 = AtomicU64::new(0);
 
@@ -387,6 +396,11 @@ fn write_stats(tw: &Twin, s: &mut Split, lv: &crate::Live) {
             "sync_ms": twin::SYNC_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "drain_ms": crate::replay::DRAIN_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "drains": crate::replay::drain_report(),
+            "afr_diag": format!("game skips {}, twin skips {}, secondaries {}, scene passes {} of {}, clipped scissors {}",
+                crate::afr::GAME_SKIPS.load(Ordering::Relaxed), crate::afr::TWIN_SKIPS.load(Ordering::Relaxed),
+                crate::afr::SECONDARIES.load(Ordering::Relaxed), crate::afr::SCENE_PASSES.load(Ordering::Relaxed),
+                crate::afr::PASSES.load(Ordering::Relaxed), CLIPPED_SCISSORS.load(Ordering::Relaxed)),
+            "copy_ms": COPY_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "unknown_pool": crate::replay::UNKNOWN_POOL.load(Ordering::Relaxed),
             "submit_wait_ms": crate::replay::SUBMIT_WAIT_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "worker_ms": crate::replay::WORK_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
@@ -429,7 +443,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     let mut all = splits().lock().unwrap();
     let key = tw.device.as_raw();
     let sc = *info.p_swapchains;
-    let cap = lv.max.max(lv.split);
+    let cap = if lv.afr { 1.0 } else { lv.max.max(lv.split) };
     let stale = all.get(&key).map(|s| s.swapchain != sc || (s.cap_rows as f32) < (s.extent.height as f32 * cap).floor()).unwrap_or(true);
     if stale {
         all.remove(&key);
@@ -444,6 +458,13 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
         }
     }
     let s = all.get_mut(&key).unwrap();
+    // AFR (split lab): the frame being presented was the second GPU's when
+    // its recording was marked so at the previous present.
+    crate::afr::ON.store(lv.afr, Ordering::Relaxed);
+    let presented_twin = lv.afr && crate::afr::TWIN_FRAME.load(Ordering::Relaxed);
+    if lv.afr {
+        s.rows = if presented_twin { (0, s.extent.height) } else { (0, 0) };
+    }
     crate::replay::set(lv.async_replay, lv.replay_workers as usize);
     crate::replay::set_pool_jobs(lv.pool_jobs);
     twin::TIMERS.store(lv.timers, Ordering::Relaxed);
@@ -530,7 +551,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
         wait_game(game, s.game_dev, s.slots[k].fence);
         s.slots[k].busy = false;
     }
-    let measure = have_band && s.frames % MEASURE_EVERY == 1;
+    let measure = have_band && !lv.afr && s.frames % MEASURE_EVERY == 1;
     let ready_val = 0u64;
     if have_band {
         let sl = &s.slots[k];
@@ -591,7 +612,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
             dst: sl.upload.ptr,
             size,
             mark,
-            tint: lv.show.then_some(matches!(s.format, vk::Format::B8G8R8A8_UNORM | vk::Format::B8G8R8A8_SRGB)),
+            tint: (lv.show && !lv.afr).then_some(matches!(s.format, vk::Format::B8G8R8A8_UNORM | vk::Format::B8G8R8A8_SRGB)),
             game_dev: s.game_dev,
             signal: game.vkSignalSemaphore,
             ready: s.ready,
@@ -717,6 +738,15 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     s.stats.late_ns += late_ns;
     s.stats.exch_ms += ms;
 
+    if lv.afr {
+        // Next frame: the other GPU's; no clipping (each draws whole frames),
+        // but the frame size is kept so scene passes are recognised.
+        crate::afr::TWIN_FRAME.store(!presented_twin, Ordering::Relaxed);
+        set_frame(Some(Frame { width: s.extent.width, height: s.extent.height, t0: 0, t1: 0, top: false, clip_game: false, clip_twin: false }));
+        write_stats(tw, s, &lv);
+        return Some(done);
+    }
+    crate::afr::TWIN_FRAME.store(false, Ordering::Relaxed);
     // The next frame's band, from this frame's measured lateness.
     choose(s, &lv, late_ns as f64 / 1e6);
     set_frame(Some(Frame { width: s.extent.width, height: s.extent.height, t0: s.rows.0 as i32, t1: s.rows.1 as i32, top: lv.top, clip_game: lv.clip_game, clip_twin: lv.clip_twin }));
@@ -802,6 +832,43 @@ pub fn is_full_frame(w: u32, h: u32) -> bool {
     frame().lock().unwrap().is_some_and(|f| f.width == w && f.height == h)
 }
 
+/// Framebuffer sizes (secondary command buffers name their framebuffer in
+/// their inheritance info).
+fn framebuffers() -> &'static Mutex<HashMap<u64, (u32, u32)>> {
+    static F: OnceLock<Mutex<HashMap<u64, (u32, u32)>>> = OnceLock::new();
+    F.get_or_init(Default::default)
+}
+
+pub fn note_framebuffer(fb: u64, w: u32, h: u32) {
+    framebuffers().lock().unwrap().insert(fb, (w, h));
+}
+
+/// A secondary command buffer that continues a render pass begins: it is
+/// part of that pass (clip region for band splits, scene flag for AFR).
+/// Measured: SuperTuxKart draws and sets its scissors in secondaries, so
+/// without this neither band clipping nor AFR skipping reached its draws.
+/// Without a known framebuffer (dynamic rendering) it is taken as a scene
+/// pass of the frame's size.
+pub fn secondary_begin(cb: vk::CommandBuffer, framebuffer: u64) {
+    let size = framebuffers().lock().unwrap().get(&framebuffer).copied().or_else(|| (*frame().lock().unwrap()).map(|f| (f.width, f.height)));
+    let Some((w, h)) = size else { return };
+    crate::afr::SECONDARIES.fetch_add(1, Ordering::Relaxed);
+    crate::afr::pass_begin(cb.as_raw(), is_scene_pass(w, h));
+    match regions(w, h) {
+        Some(r) => {
+            open().lock().unwrap().insert(cb.as_raw(), r);
+        }
+        None => {
+            open().lock().unwrap().remove(&cb.as_raw());
+        }
+    }
+}
+
+pub fn secondary_end(cb: vk::CommandBuffer) {
+    open().lock().unwrap().remove(&cb.as_raw());
+    crate::afr::pass_end(cb.as_raw());
+}
+
 /// Clip rows of open passes, per game command buffer: (game, twin).
 fn open() -> &'static Mutex<HashMap<u64, ((i32, i32), (i32, i32))>> {
     static O: OnceLock<Mutex<HashMap<u64, ((i32, i32), (i32, i32))>>> = OnceLock::new();
@@ -817,6 +884,7 @@ fn clip(r: vk::Rect2D, rows: (i32, i32)) -> vk::Rect2D {
 pub unsafe extern "system" fn cmd_begin_rendering(cb: vk::CommandBuffer, info: *const vk::RenderingInfo) {
     let (a, tw) = twin::context(cb);
     let i = *info;
+    crate::afr::pass_begin(cb.as_raw(), is_scene_pass(i.render_area.extent.width, i.render_area.extent.height));
     let reg = regions(i.render_area.extent.width, i.render_area.extent.height);
     let mut gi = i;
     if let Some((g, t)) = reg {
@@ -871,6 +939,7 @@ unsafe fn profile_pass_end(cb: vk::CommandBuffer) {
 }
 
 pub unsafe extern "system" fn cmd_end_rendering(cb: vk::CommandBuffer) {
+    crate::afr::pass_end(cb.as_raw());
     open().lock().unwrap().remove(&cb.as_raw());
     profile_pass_end(cb);
     crate::gen::hooks::hook_vkCmdEndRendering(cb);
@@ -902,6 +971,7 @@ unsafe fn begin_pass_common(
 ) {
     let (_, tw) = twin::context(cb);
     let i = *info;
+    crate::afr::pass_begin(cb.as_raw(), is_scene_pass(i.render_area.extent.width, i.render_area.extent.height));
     let reg = regions(i.render_area.extent.width, i.render_area.extent.height);
     let mut gi = i;
     if let Some((g, t)) = reg {
@@ -936,19 +1006,24 @@ unsafe fn begin_pass_common(
 }
 
 pub unsafe extern "system" fn cmd_end_render_pass(cb: vk::CommandBuffer) {
+    crate::afr::pass_end(cb.as_raw());
     open().lock().unwrap().remove(&cb.as_raw());
     profile_pass_end(cb);
     crate::gen::hooks::hook_vkCmdEndRenderPass(cb);
 }
 
 pub unsafe extern "system" fn cmd_end_render_pass2(cb: vk::CommandBuffer, info: *const vk::SubpassEndInfo) {
+    crate::afr::pass_end(cb.as_raw());
     open().lock().unwrap().remove(&cb.as_raw());
     profile_pass_end(cb);
     crate::gen::hooks::hook_vkCmdEndRenderPass2(cb, info);
 }
 
+pub static CLIPPED_SCISSORS: AtomicU64 = AtomicU64::new(0);
+
 unsafe fn scissors(cb: vk::CommandBuffer, n: u32, rects: *const vk::Rect2D) -> Option<(Vec<vk::Rect2D>, Vec<vk::Rect2D>)> {
     let (g, t) = *open().lock().unwrap().get(&cb.as_raw())?;
+    CLIPPED_SCISSORS.fetch_add(1, Ordering::Relaxed);
     let src = std::slice::from_raw_parts(rects, n as usize);
     Some((src.iter().map(|r| clip(*r, g)).collect(), src.iter().map(|r| clip(*r, t)).collect()))
 }
@@ -1043,6 +1118,8 @@ unsafe fn run_job(j: Job, late: bool) {
     if late {
         LATE_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
     }
+    let tc = Instant::now();
+    let _copy = CopyTimer(tc);
     match j.tint {
         // Tinted on the way (dst is write-combined: never read it back).
         Some(bgr) => crate::hud::tint_copy(std::slice::from_raw_parts(j.src, j.size), j.dst, bgr),
@@ -1072,11 +1149,11 @@ fn hud_lines(s: &mut Split, lv: &crate::Live) -> Vec<String> {
         s.fps_ema = if s.fps_ema == 0.0 { fps } else { s.fps_ema * 0.95 + fps * 0.05 };
     }
     let share = (s.rows.1 - s.rows.0) as f64 / s.extent.height as f64 * 100.0;
-    let mode = if lv.seek { "BAND SEEK" } else if lv.auto { "BAND AUTO" } else { "BAND FIXED" };
+    let mode = if lv.afr { "AFR" } else if lv.seek { "BAND SEEK" } else if lv.auto { "BAND AUTO" } else { "BAND FIXED" };
     vec![
         "UNISON SPLIT LAB".to_string(),
         format!("MODE {mode}"),
-        format!("5080 {:.0}%  2ND {:.0}%", 100.0 - share, share),
+        if lv.afr { format!("FRAME BY {}", if share > 50.0 { "2ND GPU" } else { "5080" }) } else { format!("5080 {:.0}%  2ND {:.0}%", 100.0 - share, share) },
         format!("FPS {:.0}  WAIT {:.2} MS", s.fps_ema, s.late_ema),
         match s.psnr {
             Some(p) if p.is_finite() => format!("MATCH {:.0} DB", p),
@@ -1105,4 +1182,185 @@ unsafe fn wait_game(game: &crate::gen::fns::DeviceFns, dev: vk::Device, fence: v
             break;
         }
     }
+}
+
+// ===========================================================================
+// AFR with deferred present (split lab): the second GPU's frame N is only
+// queued at its present; the game goes on to record frame N+1 for the 5080.
+// At frame N+1's present, frame N is finished (band wait, stitch, present)
+// and then N+1 is presented: both GPUs work at the same time, frames still
+// appear in order (in pairs).
+// ===========================================================================
+
+/// A second-GPU frame waiting to be presented.
+struct PendingFrame {
+    swapchain: vk::SwapchainKHR,
+    index: u32,
+    img: vk::Image,
+    slot: usize,
+    waits: Vec<vk::Semaphore>,
+}
+unsafe impl Send for PendingFrame {}
+
+fn pending_frame() -> &'static Mutex<Option<PendingFrame>> {
+    static P: OnceLock<Mutex<Option<PendingFrame>>> = OnceLock::new();
+    P.get_or_init(Default::default)
+}
+
+pub enum AfrPresent {
+    /// Present the game's call as it is.
+    Pass,
+    /// Do not present now (the frame is the second GPU's; presented later).
+    Defer,
+}
+
+pub unsafe fn afr_present(
+    tw: &Twin,
+    game: &crate::gen::fns::DeviceFns,
+    q: vk::Queue,
+    info: &vk::PresentInfoKHR,
+    lv: crate::Live,
+    present: &dyn Fn(&vk::PresentInfoKHR) -> vk::Result,
+) -> AfrPresent {
+    if info.swapchain_count != 1 || twin::lost() {
+        return AfrPresent::Pass;
+    }
+    let mut all = splits().lock().unwrap();
+    let key = tw.device.as_raw();
+    let sc = *info.p_swapchains;
+    let stale = all.get(&key).map(|s| s.swapchain != sc || s.cap_rows < s.extent.height).unwrap_or(true);
+    if stale {
+        all.remove(&key);
+        match setup(tw, game, q, 1.0, 1.0) {
+            Some(s) if s.swapchain == sc => {
+                all.insert(key, s);
+            }
+            _ => return AfrPresent::Pass,
+        }
+    }
+    let s = all.get_mut(&key).unwrap();
+    crate::afr::ON.store(true, Ordering::Relaxed);
+    crate::replay::set(lv.async_replay, lv.replay_workers as usize);
+    let tf = &tw.fns;
+    let this_twin = crate::afr::TWIN_FRAME.load(Ordering::Relaxed);
+    s.rows = (0, s.extent.height);
+    let reg = region(s);
+    let size = s.extent.width as usize * s.extent.height as usize * 4;
+    // The next frame belongs to the other GPU; frame size kept so scene
+    // passes are recognised, no clipping.
+    crate::afr::TWIN_FRAME.store(!this_twin, Ordering::Relaxed);
+    set_frame(Some(Frame { width: s.extent.width, height: s.extent.height, t0: 0, t1: 0, top: false, clip_game: false, clip_twin: false }));
+    s.frames += 1;
+    s.stats.frames += 1;
+    s.stats.late_ns += LATE_NS.swap(0, Ordering::Relaxed);
+    s.rows = if this_twin { (0, s.extent.height) } else { (0, 0) };
+    if this_twin {
+        // Queue the copy of the second GPU's whole frame; present later.
+        let idx = *info.p_image_indices as usize;
+        let Some(&img) = s.images.get(idx) else { return AfrPresent::Pass };
+        let t_img = tw.map.read().unwrap().get(img);
+        if t_img.as_raw() == 0 {
+            return AfrPresent::Pass;
+        }
+        let k = (s.frames % SLOTS as u64) as usize;
+        if s.slots[k].busy {
+            wait_game(game, s.game_dev, s.slots[k].fence);
+            s.slots[k].busy = false;
+        }
+        let sl = &s.slots[k];
+        if sl.t_pending {
+            wait_twin_fence(tf, tw.device, sl.t_fence);
+        }
+        (tf.vkResetCommandBuffer.unwrap())(sl.t_cb, vk::CommandBufferResetFlags::empty());
+        (tf.vkBeginCommandBuffer.unwrap())(sl.t_cb, &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT));
+        let to_src = barrier(t_img, vk::ImageLayout::PRESENT_SRC_KHR, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, vk::AccessFlags::MEMORY_WRITE, vk::AccessFlags::TRANSFER_READ);
+        (tf.vkCmdPipelineBarrier.unwrap())(sl.t_cb, vk::PipelineStageFlags::ALL_COMMANDS, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &to_src);
+        (tf.vkCmdCopyImageToBuffer.unwrap())(sl.t_cb, t_img, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, sl.t_buf.buf, 1, &reg);
+        let back = barrier(t_img, vk::ImageLayout::TRANSFER_SRC_OPTIMAL, vk::ImageLayout::PRESENT_SRC_KHR, vk::AccessFlags::TRANSFER_READ, vk::AccessFlags::MEMORY_READ);
+        let host = vk::MemoryBarrier::default().src_access_mask(vk::AccessFlags::TRANSFER_WRITE).dst_access_mask(vk::AccessFlags::HOST_READ);
+        (tf.vkCmdPipelineBarrier.unwrap())(sl.t_cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::HOST | vk::PipelineStageFlags::BOTTOM_OF_PIPE, vk::DependencyFlags::empty(), 1, &host, 0, std::ptr::null(), 1, &back);
+        (tf.vkEndCommandBuffer.unwrap())(sl.t_cb);
+        (tf.vkResetFences.unwrap())(tw.device, 1, &sl.t_fence);
+        let (t_cb, t_fence, queue_b, submit_fn) = (sl.t_cb, sl.t_fence, tw.queue_b, tf.vkQueueSubmit.unwrap());
+        let submit = move || {
+            let tsub = vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&t_cb));
+            let _q = twin::queue_lock();
+            submit_fn(queue_b, 1, &tsub, t_fence);
+        };
+        if crate::replay::deferring() {
+            crate::replay::push_submit(submit);
+        } else {
+            submit();
+        }
+        s.slots[k].t_pending = true;
+        let waits: Vec<vk::Semaphore> = (0..info.wait_semaphore_count as usize).map(|i| *info.p_wait_semaphores.add(i)).collect();
+        *pending_frame().lock().unwrap() = Some(PendingFrame { swapchain: sc, index: idx as u32, img, slot: k, waits });
+        s.rows = (0, s.extent.height);
+        write_stats(tw, s, &lv);
+        return AfrPresent::Defer;
+    }
+    // A 5080 frame: first finish and present the second GPU's frame before it.
+    if let Some(p) = pending_frame().lock().unwrap().take() {
+        let k = p.slot;
+        let job = Job {
+            twin_dev: tw.device,
+            wait: tf.vkWaitForFences.unwrap(),
+            t_fence: s.slots[k].t_fence,
+            src: s.slots[k].t_buf.ptr,
+            dst: s.slots[k].upload.ptr,
+            size,
+            mark: None,
+            tint: None,
+            game_dev: s.game_dev,
+            signal: game.vkSignalSemaphore,
+            ready: s.ready,
+            value: 0,
+        };
+        run_job(job, true);
+        s.slots[k].t_pending = false;
+        let cb = s.slots[k].cb;
+        (game.vkResetCommandBuffer.unwrap())(cb, vk::CommandBufferResetFlags::empty());
+        (game.vkBeginCommandBuffer.unwrap())(cb, &vk::CommandBufferBeginInfo::default().flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT));
+        let b = barrier(p.img, vk::ImageLayout::PRESENT_SRC_KHR, vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::AccessFlags::MEMORY_WRITE, vk::AccessFlags::TRANSFER_WRITE);
+        (game.vkCmdPipelineBarrier.unwrap())(cb, vk::PipelineStageFlags::ALL_COMMANDS, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &b);
+        (game.vkCmdCopyBufferToImage.unwrap())(cb, s.slots[k].upload.buf, p.img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, 1, &reg);
+        if lv.show && s.extent.width as usize > crate::hud::W + 20 && s.extent.height as usize > crate::hud::H + 20 {
+            let bgr = matches!(s.format, vk::Format::B8G8R8A8_UNORM | vk::Format::B8G8R8A8_SRGB);
+            let mut lines = hud_lines(s, &lv);
+            lines[2] = "FRAME BY 2ND GPU".into();
+            let px = crate::hud::render(&lines, 1.0, bgr);
+            std::ptr::copy_nonoverlapping(px.as_ptr(), s.slots[k].hud.ptr, px.len());
+            let mb = vk::MemoryBarrier::default().src_access_mask(vk::AccessFlags::TRANSFER_WRITE).dst_access_mask(vk::AccessFlags::TRANSFER_WRITE);
+            (game.vkCmdPipelineBarrier.unwrap())(cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 1, &mb, 0, std::ptr::null(), 0, std::ptr::null());
+            let hreg = vk::BufferImageCopy {
+                buffer_offset: 0,
+                buffer_row_length: 0,
+                buffer_image_height: 0,
+                image_subresource: vk::ImageSubresourceLayers { aspect_mask: vk::ImageAspectFlags::COLOR, mip_level: 0, base_array_layer: 0, layer_count: 1 },
+                image_offset: vk::Offset3D { x: (s.extent.width as usize - crate::hud::W - 10) as i32, y: 10, z: 0 },
+                image_extent: vk::Extent3D { width: crate::hud::W as u32, height: crate::hud::H as u32, depth: 1 },
+            };
+            (game.vkCmdCopyBufferToImage.unwrap())(cb, s.slots[k].hud.buf, p.img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, 1, &hreg);
+        }
+        let b = barrier(p.img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::ImageLayout::PRESENT_SRC_KHR, vk::AccessFlags::TRANSFER_WRITE, vk::AccessFlags::MEMORY_READ);
+        (game.vkCmdPipelineBarrier.unwrap())(cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::BOTTOM_OF_PIPE, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &b);
+        (game.vkEndCommandBuffer.unwrap())(cb);
+        let stages = vec![vk::PipelineStageFlags::ALL_COMMANDS; p.waits.len()];
+        let done = s.done.get(p.index as usize).copied().unwrap_or(vk::Semaphore::null());
+        let signals = [done];
+        let mut sub = vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&cb)).wait_semaphores(&p.waits).wait_dst_stage_mask(&stages);
+        if done.as_raw() != 0 {
+            sub = sub.signal_semaphores(&signals);
+        }
+        let fence = s.slots[k].fence;
+        (game.vkResetFences.unwrap())(s.game_dev, 1, &fence);
+        if (game.vkQueueSubmit.unwrap())(q, 1, &sub, fence) == vk::Result::SUCCESS {
+            s.slots[k].busy = true;
+            let pi = vk::PresentInfoKHR::default().swapchains(std::slice::from_ref(&p.swapchain)).image_indices(std::slice::from_ref(&p.index));
+            let pi = if done.as_raw() != 0 { pi.wait_semaphores(&signals) } else { pi };
+            present(&pi);
+        }
+    }
+    write_stats(tw, s, &lv);
+    AfrPresent::Pass
 }

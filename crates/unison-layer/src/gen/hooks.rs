@@ -2444,8 +2444,8 @@ pub unsafe fn twin_vkCmdDispatchIndirect(tw: &'static twin::Twin, command_buffer
 
 pub unsafe extern "system" fn hook_vkCmdDraw(command_buffer: CommandBuffer, vertex_count: u32, instance_count: u32, first_vertex: u32, first_instance: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDraw.unwrap())(command_buffer, vertex_count, instance_count, first_vertex, first_instance);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDraw.unwrap())(command_buffer, vertex_count, instance_count, first_vertex, first_instance) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2484,8 +2484,8 @@ pub unsafe fn twin_vkCmdDraw(tw: &'static twin::Twin, command_buffer: CommandBuf
 
 pub unsafe extern "system" fn hook_vkCmdDrawClusterHUAWEI(command_buffer: CommandBuffer, group_count_x: u32, group_count_y: u32, group_count_z: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawClusterHUAWEI.unwrap())(command_buffer, group_count_x, group_count_y, group_count_z);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawClusterHUAWEI.unwrap())(command_buffer, group_count_x, group_count_y, group_count_z) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2522,8 +2522,8 @@ pub unsafe fn twin_vkCmdDrawClusterHUAWEI(tw: &'static twin::Twin, command_buffe
 
 pub unsafe extern "system" fn hook_vkCmdDrawClusterIndirectHUAWEI(command_buffer: CommandBuffer, buffer: Buffer, offset: DeviceSize) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawClusterIndirectHUAWEI.unwrap())(command_buffer, buffer, offset);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawClusterIndirectHUAWEI.unwrap())(command_buffer, buffer, offset) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2558,8 +2558,8 @@ pub unsafe fn twin_vkCmdDrawClusterIndirectHUAWEI(tw: &'static twin::Twin, comma
 
 pub unsafe extern "system" fn hook_vkCmdDrawIndexed(command_buffer: CommandBuffer, index_count: u32, instance_count: u32, first_index: u32, vertex_offset: i32, first_instance: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawIndexed.unwrap())(command_buffer, index_count, instance_count, first_index, vertex_offset, first_instance);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawIndexed.unwrap())(command_buffer, index_count, instance_count, first_index, vertex_offset, first_instance) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2600,8 +2600,8 @@ pub unsafe fn twin_vkCmdDrawIndexed(tw: &'static twin::Twin, command_buffer: Com
 
 pub unsafe extern "system" fn hook_vkCmdDrawIndexedIndirect(command_buffer: CommandBuffer, buffer: Buffer, offset: DeviceSize, draw_count: u32, stride: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawIndexedIndirect.unwrap())(command_buffer, buffer, offset, draw_count, stride);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawIndexedIndirect.unwrap())(command_buffer, buffer, offset, draw_count, stride) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2640,8 +2640,8 @@ pub unsafe fn twin_vkCmdDrawIndexedIndirect(tw: &'static twin::Twin, command_buf
 
 pub unsafe extern "system" fn hook_vkCmdDrawIndexedIndirectCount(command_buffer: CommandBuffer, buffer: Buffer, offset: DeviceSize, count_buffer: Buffer, count_buffer_offset: DeviceSize, max_draw_count: u32, stride: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawIndexedIndirectCount.unwrap())(command_buffer, buffer, offset, count_buffer, count_buffer_offset, max_draw_count, stride);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawIndexedIndirectCount.unwrap())(command_buffer, buffer, offset, count_buffer, count_buffer_offset, max_draw_count, stride) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2684,8 +2684,8 @@ pub unsafe fn twin_vkCmdDrawIndexedIndirectCount(tw: &'static twin::Twin, comman
 
 pub unsafe extern "system" fn hook_vkCmdDrawIndirect(command_buffer: CommandBuffer, buffer: Buffer, offset: DeviceSize, draw_count: u32, stride: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawIndirect.unwrap())(command_buffer, buffer, offset, draw_count, stride);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawIndirect.unwrap())(command_buffer, buffer, offset, draw_count, stride) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2724,8 +2724,8 @@ pub unsafe fn twin_vkCmdDrawIndirect(tw: &'static twin::Twin, command_buffer: Co
 
 pub unsafe extern "system" fn hook_vkCmdDrawIndirectByteCountEXT(command_buffer: CommandBuffer, instance_count: u32, first_instance: u32, counter_buffer: Buffer, counter_buffer_offset: DeviceSize, counter_offset: u32, vertex_stride: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawIndirectByteCountEXT.unwrap())(command_buffer, instance_count, first_instance, counter_buffer, counter_buffer_offset, counter_offset, vertex_stride);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawIndirectByteCountEXT.unwrap())(command_buffer, instance_count, first_instance, counter_buffer, counter_buffer_offset, counter_offset, vertex_stride) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2768,8 +2768,8 @@ pub unsafe fn twin_vkCmdDrawIndirectByteCountEXT(tw: &'static twin::Twin, comman
 
 pub unsafe extern "system" fn hook_vkCmdDrawIndirectCount(command_buffer: CommandBuffer, buffer: Buffer, offset: DeviceSize, count_buffer: Buffer, count_buffer_offset: DeviceSize, max_draw_count: u32, stride: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawIndirectCount.unwrap())(command_buffer, buffer, offset, count_buffer, count_buffer_offset, max_draw_count, stride);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawIndirectCount.unwrap())(command_buffer, buffer, offset, count_buffer, count_buffer_offset, max_draw_count, stride) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2812,8 +2812,8 @@ pub unsafe fn twin_vkCmdDrawIndirectCount(tw: &'static twin::Twin, command_buffe
 
 pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksEXT(command_buffer: CommandBuffer, group_count_x: u32, group_count_y: u32, group_count_z: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawMeshTasksEXT.unwrap())(command_buffer, group_count_x, group_count_y, group_count_z);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawMeshTasksEXT.unwrap())(command_buffer, group_count_x, group_count_y, group_count_z) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2850,8 +2850,8 @@ pub unsafe fn twin_vkCmdDrawMeshTasksEXT(tw: &'static twin::Twin, command_buffer
 
 pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectCountEXT(command_buffer: CommandBuffer, buffer: Buffer, offset: DeviceSize, count_buffer: Buffer, count_buffer_offset: DeviceSize, max_draw_count: u32, stride: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawMeshTasksIndirectCountEXT.unwrap())(command_buffer, buffer, offset, count_buffer, count_buffer_offset, max_draw_count, stride);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawMeshTasksIndirectCountEXT.unwrap())(command_buffer, buffer, offset, count_buffer, count_buffer_offset, max_draw_count, stride) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2894,8 +2894,8 @@ pub unsafe fn twin_vkCmdDrawMeshTasksIndirectCountEXT(tw: &'static twin::Twin, c
 
 pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectCountNV(command_buffer: CommandBuffer, buffer: Buffer, offset: DeviceSize, count_buffer: Buffer, count_buffer_offset: DeviceSize, max_draw_count: u32, stride: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawMeshTasksIndirectCountNV.unwrap())(command_buffer, buffer, offset, count_buffer, count_buffer_offset, max_draw_count, stride);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawMeshTasksIndirectCountNV.unwrap())(command_buffer, buffer, offset, count_buffer, count_buffer_offset, max_draw_count, stride) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2938,8 +2938,8 @@ pub unsafe fn twin_vkCmdDrawMeshTasksIndirectCountNV(tw: &'static twin::Twin, co
 
 pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectEXT(command_buffer: CommandBuffer, buffer: Buffer, offset: DeviceSize, draw_count: u32, stride: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawMeshTasksIndirectEXT.unwrap())(command_buffer, buffer, offset, draw_count, stride);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawMeshTasksIndirectEXT.unwrap())(command_buffer, buffer, offset, draw_count, stride) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -2978,8 +2978,8 @@ pub unsafe fn twin_vkCmdDrawMeshTasksIndirectEXT(tw: &'static twin::Twin, comman
 
 pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectNV(command_buffer: CommandBuffer, buffer: Buffer, offset: DeviceSize, draw_count: u32, stride: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawMeshTasksIndirectNV.unwrap())(command_buffer, buffer, offset, draw_count, stride);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawMeshTasksIndirectNV.unwrap())(command_buffer, buffer, offset, draw_count, stride) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -3018,8 +3018,8 @@ pub unsafe fn twin_vkCmdDrawMeshTasksIndirectNV(tw: &'static twin::Twin, command
 
 pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksNV(command_buffer: CommandBuffer, task_count: u32, first_task: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawMeshTasksNV.unwrap())(command_buffer, task_count, first_task);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawMeshTasksNV.unwrap())(command_buffer, task_count, first_task) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -3054,8 +3054,8 @@ pub unsafe fn twin_vkCmdDrawMeshTasksNV(tw: &'static twin::Twin, command_buffer:
 
 pub unsafe extern "system" fn hook_vkCmdDrawMultiEXT(command_buffer: CommandBuffer, draw_count: u32, p_vertex_info: *const MultiDrawInfoEXT, instance_count: u32, first_instance: u32, stride: u32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawMultiEXT.unwrap())(command_buffer, draw_count, p_vertex_info, instance_count, first_instance, stride);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawMultiEXT.unwrap())(command_buffer, draw_count, p_vertex_info, instance_count, first_instance, stride) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();
@@ -3096,8 +3096,8 @@ pub unsafe fn twin_vkCmdDrawMultiEXT(tw: &'static twin::Twin, command_buffer: Co
 
 pub unsafe extern "system" fn hook_vkCmdDrawMultiIndexedEXT(command_buffer: CommandBuffer, draw_count: u32, p_index_info: *const MultiDrawIndexedInfoEXT, instance_count: u32, first_instance: u32, stride: u32, p_vertex_offset: *const i32) {
     let (a, tw) = twin::context(command_buffer);
-    let r = (a.vkCmdDrawMultiIndexedEXT.unwrap())(command_buffer, draw_count, p_index_info, instance_count, first_instance, stride, p_vertex_offset);
-    if let Some(tw) = tw {
+    let r = if crate::afr::skip_game(command_buffer.as_raw()) { } else { (a.vkCmdDrawMultiIndexedEXT.unwrap())(command_buffer, draw_count, p_index_info, instance_count, first_instance, stride, p_vertex_offset) };
+    if let Some(tw) = tw { if crate::afr::skip_twin(command_buffer.as_raw()) { return; }
         if crate::replay::deferring() {
             let mut keep = Arena::default();
             let idm = twin::Map::identity();

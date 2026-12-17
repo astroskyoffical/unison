@@ -1,0 +1,9 @@
+{ "base": { "enabled_games": ["metro.exe", "supertuxkart.exe"] },
+  "variants": [
+    { "name": "5080 alone",           "settings": { } },
+    { "name": "band 25%",             "settings": { "twin": "igpu", "shared_host": true, "split": 0.25, "split_max": 0.7, "clip_twin": true, "clip_game": true } },
+    { "name": "band 40%",             "settings": { "twin": "igpu", "shared_host": true, "split": 0.40, "split_max": 0.7, "clip_twin": true, "clip_game": true } },
+    { "name": "band seek",            "settings": { "twin": "igpu", "shared_host": true, "split": 0.3, "split_min": 0.05, "split_max": 0.7, "auto_seek": true, "clip_twin": true, "clip_game": true } },
+    { "name": "AFR sync",             "settings": { "twin": "igpu", "shared_host": true, "split": 0.25, "split_max": 1.0, "afr": true } },
+    { "name": "AFR deferred",         "settings": { "twin": "igpu", "shared_host": true, "split": 0.25, "split_max": 1.0, "afr": true, "afr_defer": true } }
+  ] }
