@@ -22,6 +22,21 @@
   iGPU is recognised by the kernel's hybrid-integrated flag (type 0x2323).
   `cargo run -p unison-core --example list_gpus` prints the raw details.
 
+## PCIe layout (checked 2026-12-16)
+
+Board ASUS ROG Crosshair X870E Hero (BIOS 2402), Ryzen 9 9950X3D.
+
+- RTX 5080 in PCIEX16(G5)_1: Gen5 x16 under load, 0 replays (clean
+  link). Drops to Gen1 at idle (power saving, normal).
+- Gen5 x4 NVMe on CPU lanes, in M.2_1 (the only CPU M.2 that leaves the
+  GPU slot at x16).
+- PCIEX16(G5)_2 empty.
+- Manual (shared-bandwidth table, p. 15): both slots used = x8 / x8 Gen5.
+  M.2_3 used = x8 / x4. M.2_2 and M.2_3 both used = slot 2 disabled.
+  For two GPUs keep M.2_2 and M.2_3 empty; use M.2_1 (CPU) and M.2_4 /
+  M.2_5 (chipset, Gen4).
+- `tools/pcie-links.ps1` lists every device's current and max link.
+
 ## Decisions
 
 - UI: Rust + Slint 1.19.1 (fluent-dark base style, custom components),
