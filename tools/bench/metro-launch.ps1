@@ -12,7 +12,19 @@ $root = Resolve-Path "$PSScriptRoot\..\.."
 $live = Join-Path $root "target\live"
 $stats = Join-Path $live "split-stats.json"
 
-function Read-Stats { try { Get-Content $stats -Raw -ErrorAction Stop | ConvertFrom-Json } catch { $null } }
+$gstats = Join-Path $live "game-stats.json"
+$script:noTwin = $false
+# With a twin: split-stats.json. Without: game-stats.json (shader modules for
+# the load burst, render passes per frame scaled to the twin's command scale:
+# a level draws ~33 passes, menus a few).
+function Read-Stats {
+    try { return Get-Content $stats -Raw -ErrorAction Stop | ConvertFrom-Json } catch {}
+    try {
+        $g = Get-Content $gstats -Raw -ErrorAction Stop | ConvertFrom-Json
+        $script:noTwin = $true
+        [pscustomobject]@{ frame = $g.frame; fps = $g.fps; pipelines = $g.pipelines; cmds_per_frame = 30 * $g.passes_per_frame; width = 0; height = 0 }
+    } catch { $null }
+}
 
 # 1. Close a running Metro the normal way (window close), so it saves.
 $p = Get-Process metro -ErrorAction SilentlyContinue
@@ -31,7 +43,7 @@ if ($p) {
 # line loses its quotes, so callers write the file themselves).
 if ($Settings -ne "keep") { $Settings | Out-File -Encoding ascii (Join-Path $root "target\release\unison-settings.json") }
 try { Get-Content (Join-Path $root "target\release\unison-settings.json") -Raw | ConvertFrom-Json | Out-Null } catch { Write-Host "FAILED: settings file is not valid JSON"; exit 1 }
-Remove-Item $stats, (Join-Path $live "layer.log") -ErrorAction SilentlyContinue
+Remove-Item $stats, $gstats, (Join-Path $live "layer.log") -ErrorAction SilentlyContinue
 Start-Process "steam://run/287390"
 $t0 = Get-Date
 Write-Host "Launched at $($t0.ToString('HH:mm:ss'))"
@@ -48,7 +60,8 @@ $loading = $false
 foreach ($i in 1..20) {
     Start-Sleep -Seconds 5
     $s = Read-Stats
-    if ($s.pipelines - $p0 -gt 300) { $loading = $true; Write-Host "Level load started ($($s.pipelines - $p0) new pipelines)"; break }
+    $burst = if ($script:noTwin) { 100 } else { 300 }
+    if ($s.pipelines - $p0 -gt $burst) { $loading = $true; Write-Host "Level load started ($($s.pipelines - $p0) new pipelines)"; break }
     Write-Host "Enter $i"
     Send-Key Enter
 }

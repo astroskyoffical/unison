@@ -21,7 +21,7 @@ $status = Join-Path $root "target\live\status.json"
 function Read-Stats {
     try { Get-Content $stats -Raw -ErrorAction Stop | ConvertFrom-Json }
     catch {
-        try { $x = Get-Content $status -Raw -ErrorAction Stop | ConvertFrom-Json; [pscustomobject]@{ t = $x.frame; fps = $x.fps; frac = 0; late_ms = 0; exchange_ms = 0; psnr = $null; width = 0; height = 0 } } catch { $null }
+        try { $x = Get-Content (Join-Path $root "target\live\game-stats.json") -Raw -ErrorAction Stop | ConvertFrom-Json; [pscustomobject]@{ t = $x.frame; fps = $x.fps; frac = 0; late_ms = 0; exchange_ms = 0; psnr = $null; width = 0; height = 0 } } catch { $null }
     }
 }
 function Median($xs) { $a = @($xs | Sort-Object); if ($a.Count -eq 0) { return $null }; $a[[int][Math]::Floor($a.Count / 2)] }

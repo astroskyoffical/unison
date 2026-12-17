@@ -1,0 +1,7 @@
+[
+  { "name": "igpu 3% pipelined",   "settings": { "twin": "igpu", "shared_host": true, "split": 0.03, "split_max": 0.4, "clip_twin": true, "clip_game": true } },
+  { "name": "igpu 6% pipelined",   "settings": { "twin": "igpu", "shared_host": true, "split": 0.06, "split_max": 0.4, "clip_twin": true, "clip_game": true } },
+  { "name": "igpu 10% pipelined",  "settings": { "twin": "igpu", "shared_host": true, "split": 0.10, "split_max": 0.4, "clip_twin": true, "clip_game": true } },
+  { "name": "igpu auto",           "settings": { "twin": "igpu", "shared_host": true, "split": 0.03, "split_min": 0.01, "split_max": 0.3, "auto": true, "clip_twin": true, "clip_game": true } },
+  { "name": "igpu profile 3%",     "settings": { "twin": "igpu", "shared_host": true, "split": 0.03, "split_max": 0.4, "clip_twin": true, "clip_game": true, "profile": true } }
+]

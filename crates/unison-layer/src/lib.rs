@@ -1324,6 +1324,7 @@ unsafe fn end_pass_event(cb: vk::CommandBuffer) {
 }
 
 unsafe extern "system" fn cmd_begin_render_pass(cb: vk::CommandBuffer, info: *const vk::RenderPassBeginInfo, contents: vk::SubpassContents) {
+    GAME_PASSES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let f = dev_fns!(cb);
     let (rp, fb) = ((*info).render_pass, (*info).framebuffer);
     begin_pass_event(cb, |d| {
@@ -1334,6 +1335,7 @@ unsafe extern "system" fn cmd_begin_render_pass(cb: vk::CommandBuffer, info: *co
 }
 
 unsafe extern "system" fn cmd_begin_render_pass2(cb: vk::CommandBuffer, info: *const vk::RenderPassBeginInfo, sub: *const vk::SubpassBeginInfo) {
+    GAME_PASSES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let f = dev_fns!(cb);
     let (rp, fb) = ((*info).render_pass, (*info).framebuffer);
     begin_pass_event(cb, |d| {
@@ -1370,6 +1372,7 @@ unsafe extern "system" fn cmd_end_render_pass2(cb: vk::CommandBuffer, info: *con
 }
 
 unsafe extern "system" fn cmd_begin_rendering(cb: vk::CommandBuffer, info: *const vk::RenderingInfo) {
+    GAME_PASSES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let f = dev_fns!(cb);
     let i = &*info;
     begin_pass_event(cb, |d| {
@@ -1500,6 +1503,7 @@ unsafe extern "system" fn cmd_bind_descriptor_sets(
 }
 
 unsafe extern "system" fn create_shader_module(dev: vk::Device, info: *const vk::ShaderModuleCreateInfo, a: *const vk::AllocationCallbacks, out: *mut vk::ShaderModule) -> vk::Result {
+    GAME_MODULES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let f = dev_fns!(dev);
     let r = match tw::<vk::PFN_vkCreateShaderModule, _>(dev, b"vkCreateShaderModule") { Some(h) => h(dev, info, a, out), None => (f.create_shader_module)(dev, info, a, out) };
     if r == vk::Result::SUCCESS {
@@ -1871,7 +1875,51 @@ fn build_trace(g: &Global, d: &Dev) -> Trace {
     }
 }
 
+/// Game-side counters, for game-stats.json (with or without a twin).
+static GAME_PASSES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static GAME_MODULES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// game-stats.json next to the live status, twice a second: fps, shader
+/// modules created so far (level loads create many) and render passes per
+/// frame (a level draws far more than menus). The bench reads it when there
+/// is no twin.
+fn write_game_stats() {
+    use std::sync::atomic::Ordering::Relaxed;
+    struct W {
+        since: Instant,
+        frames: u64,
+        passes0: u64,
+        total: u64,
+    }
+    static S: OnceLock<Mutex<W>> = OnceLock::new();
+    let m = S.get_or_init(|| Mutex::new(W { since: Instant::now(), frames: 0, passes0: GAME_PASSES.load(Relaxed), total: 0 }));
+    let mut w = m.lock().unwrap();
+    w.frames += 1;
+    w.total += 1;
+    let el = w.since.elapsed().as_secs_f64();
+    if el < 0.5 {
+        return;
+    }
+    let passes = GAME_PASSES.load(Relaxed);
+    if let Some(path) = std::env::var_os("UNISON_LIVE").map(PathBuf::from).map(|p| p.with_file_name("game-stats.json")) {
+        let j = serde_json::json!({
+            "frame": w.total,
+            "fps": w.frames as f64 / el,
+            "pipelines": GAME_MODULES.load(Relaxed),
+            "passes_per_frame": (passes - w.passes0) as f64 / w.frames as f64,
+        });
+        let tmp = path.with_extension("tmp");
+        if std::fs::write(&tmp, j.to_string()).is_ok() {
+            let _ = std::fs::rename(&tmp, &path);
+        }
+    }
+    w.since = Instant::now();
+    w.frames = 0;
+    w.passes0 = passes;
+}
+
 unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentInfoKHR) -> vk::Result {
+    write_game_stats();
     let f = dev_fns!(q);
     // Split frame: the second GPU's strip is stitched in before the image is
     // shown. That submission waited on the present's semaphores already.

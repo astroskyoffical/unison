@@ -291,3 +291,28 @@ Tried, in order:
    for read-back into shadows.
 4. Image-to-buffer copies now mark their exact byte range (format table),
    not the whole destination buffer.
+
+Results after the fixes (Metro kitchen):
+| Setup | Before | After |
+|---|---|---|
+| 720p, twin on the 5080 itself, clipped 25 % | 91.7 fps | 158 fps |
+| 720p, iGPU twin, auto band | 53-58 fps | 88.5 fps |
+| 5080 alone, 720p (reference) | ~320 fps | - |
+| 3440x1440 Very High SSAA 4x, 5080 alone | - | ~95 fps (GPU-bound) |
+| same, iGPU twin auto band (settles at 1 %) | - | 21.9 fps |
+
+Why the iGPU cannot win: the 9950X3D's Radeon has 2 compute units, about
+1/100 of the 5080. At the GPU-bound setting the twin profile is 54.6 ms per
+frame at a 1-3 % band (6880x2880 scene passes 34 ms, frame-size passes 9.6 ms,
+shadow map 4.4 ms, small post passes 4.7 ms): replaying the shared work alone
+is ~5x the 5080's whole frame. Split frame needs a second GPU that can do
+the shared work (geometry, shadows) within the main GPU's frame time: a
+discrete card. The iGPU's useful role is side jobs, not frame rendering.
+
+Bench: the layer now writes game-stats.json (fps, shader modules, render
+passes per frame) with or without a twin; the launcher and measure script
+fall back to it, so a no-twin baseline runs unattended. DXVK passes shaders
+inline, so the module count barely moves; the launcher's load detection
+still fails without a twin (the level loads anyway; confirm by screenshot).
+Metro's GPU-bound test config was a temporary user.cfg change, restored from
+games/metro-appdata-user.cfg.before-gpubound-20261217-124154.
