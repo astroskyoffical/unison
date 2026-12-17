@@ -316,3 +316,15 @@ inline, so the module count barely moves; the launcher's load detection
 still fails without a twin (the level loads anyway; confirm by screenshot).
 Metro's GPU-bound test config was a temporary user.cfg change, restored from
 games/metro-appdata-user.cfg.before-gpubound-20261217-124154.
+
+5080 per-pass times, Metro kitchen, 3440x1440 Very High SSAA 4x, no twin
+(120 frames, target/live/trace-5080-gpubound.json): 10.05 ms/frame timed.
+- 6880x2880 scene passes 6.20 ms (61.7 %), 3440x1440 frame passes 3.26 ms
+  (32.5 %), 1720x720 0.41 ms, shadow map 3072x3072 0.09 ms (0.9 %).
+- Shadow offload to the iGPU is not worth it: it saves at most 0.09 ms on
+  the 5080 and costs 4.4 ms on the iGPU (49x).
+- Estimated shared (replayed-on-every-GPU) share of the 5080 frame ~11 %:
+  iGPU fixed costs at a 1-3 % band (geometry in scene passes 34 ms, frame
+  passes 9.6 ms, small passes 4.7 ms, shadows 4.4 ms) divided by the
+  measured 49x ratio. 94 % of the 5080's time is screen-sized passes, so
+  split frame suits a capable second GPU.
