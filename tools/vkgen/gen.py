@@ -1,0 +1,426 @@
+"""Generate the Unison mirroring layer code from vk.xml + ash 0.38 sources.
+
+Outputs (Rust, into crates/unison-layer/src/gen/):
+  fns.rs        DeviceFns: every device-level function ash 0.38 knows.
+  translate.rs  tr_<struct>(): copy a struct, swap every handle for the
+                twin's handle (arrays, nested structs and pNext chains too).
+  hooks.rs      hook_<command>(): forward to the game's GPU, then mirror the
+                call on the twin GPU with translated handles; plus
+                `lookup()` mapping a command name to its hook.
+
+The exact Rust signatures and field names come from ash's own sources, so
+nothing is guessed; vk.xml supplies what ash does not encode: which
+parameters are handles, array lengths, outputs and pNext extension structs.
+Commands in SPECIAL are hand-written in twin.rs and skipped here.
+"""
+import glob, os, re, sys
+import xml.etree.ElementTree as ET
+
+VKXML = os.path.join(os.environ["VULKAN_SDK"], "share", "vulkan", "registry", "vk.xml")
+ASH = glob.glob(os.path.expanduser(r"~/.cargo/registry/src/*/ash-0.38.0+1.3.281/src/vk"))[0]
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "crates", "unison-layer", "src", "gen")
+
+# Commands whose mirroring needs real thought: memory, addresses, sync,
+# swapchain, queues, command buffers, device lifetime. See twin.rs.
+SPECIAL = {
+    "vkGetDeviceProcAddr", "vkDestroyDevice", "vkGetDeviceQueue", "vkGetDeviceQueue2",
+    "vkAllocateMemory", "vkFreeMemory", "vkMapMemory", "vkUnmapMemory", "vkMapMemory2KHR", "vkUnmapMemory2KHR",
+    "vkFlushMappedMemoryRanges", "vkInvalidateMappedMemoryRanges",
+    "vkBindBufferMemory", "vkBindImageMemory", "vkBindBufferMemory2", "vkBindImageMemory2",
+    "vkBindBufferMemory2KHR", "vkBindImageMemory2KHR", "vkBindAccelerationStructureMemoryNV",
+    "vkAllocateCommandBuffers", "vkFreeCommandBuffers", "vkBeginCommandBuffer", "vkEndCommandBuffer",
+    "vkResetCommandBuffer", "vkCmdExecuteCommands",
+    "vkQueueSubmit", "vkQueueSubmit2", "vkQueueSubmit2KHR", "vkQueueWaitIdle", "vkQueueBindSparse",
+    "vkQueuePresentKHR", "vkDeviceWaitIdle",
+    "vkCreateSwapchainKHR", "vkDestroySwapchainKHR", "vkGetSwapchainImagesKHR", "vkAcquireNextImageKHR",
+    "vkAcquireNextImage2KHR", "vkCreateSharedSwapchainsKHR",
+    "vkWaitForFences", "vkResetFences", "vkGetFenceStatus", "vkWaitSemaphores", "vkWaitSemaphoresKHR",
+    "vkSignalSemaphore", "vkSignalSemaphoreKHR", "vkGetSemaphoreCounterValue", "vkGetSemaphoreCounterValueKHR",
+    "vkGetBufferDeviceAddress", "vkGetBufferDeviceAddressKHR", "vkGetBufferDeviceAddressEXT",
+    "vkGetAccelerationStructureDeviceAddressKHR",
+    "vkCmdBuildAccelerationStructuresKHR", "vkCmdBuildAccelerationStructuresIndirectKHR",
+    "vkBuildAccelerationStructuresKHR",
+    "vkCreateRayTracingPipelinesKHR", "vkGetRayTracingShaderGroupHandlesKHR",
+    "vkCmdTraceRaysKHR", "vkCmdTraceRaysIndirectKHR", "vkCmdTraceRaysIndirect2KHR",
+    "vkGetQueryPoolResults", "vkGetEventStatus",
+}
+
+def snake_ok(s):
+    return s
+
+root = ET.parse(VKXML).getroot()
+
+# ---- vk.xml model -----------------------------------------------------------
+handles, dispatchable = set(), set()
+for t in root.iter("type"):
+    if t.get("category") == "handle" and t.find("name") is not None:
+        n = t.find("name").text
+        if t.find("type").text == "VK_DEFINE_HANDLE":
+            dispatchable.add(n)
+        else:
+            handles.add(n)
+
+class Member:
+    def __init__(self, el):
+        self.type = el.find("type").text
+        self.name = el.find("name").text
+        text = "".join(el.itertext())
+        self.ptr = text.count("*")
+        self.const = text.strip().startswith("const")
+        self.len = el.get("len")
+        self.values = el.get("values")
+        self.fixed = re.search(r"\[(\w+)\]", text)
+
+structs, unions, stype_of, extends = {}, set(), {}, {}
+for t in root.iter("type"):
+    cat = t.get("category")
+    if cat in ("struct", "union"):
+        n = t.get("name")
+        if t.get("alias"):
+            continue
+        structs[n] = [Member(m) for m in t.findall("member") if m.get("api") in (None, "vulkan")]
+        if cat == "union":
+            unions.add(n)
+        for m in structs[n]:
+            if m.name == "sType" and m.values:
+                stype_of[n] = m.values
+
+memo = {}
+def carries(s, seen=()):
+    if s in memo:
+        return memo[s]
+    if s not in structs or s in seen or s in unions:
+        return False
+    r = False
+    for m in structs[s]:
+        if m.type in handles and not m.fixed:
+            r = True
+        elif m.type in structs and m.type not in unions and carries(m.type, seen + (s,)):
+            r = True
+    memo[s] = r
+    return r
+
+cmds, aliases = {}, {}
+for c in root.find("commands"):
+    if c.get("alias"):
+        aliases[c.get("name")] = c.get("alias")
+        continue
+    if c.get("api") not in (None, "vulkan"):
+        continue
+    name = c.find("proto").find("name").text
+    cmds[name] = [Member(p) for p in c.findall("param") if p.get("api") in (None, "vulkan")]
+for a, b in aliases.items():
+    if b in cmds:
+        cmds[a] = cmds[b]
+
+# ---- ash model ----------------------------------------------------------------
+ash_src = {f: open(f, encoding="utf-8").read() for f in glob.glob(os.path.join(ASH, "*.rs"))}
+allsrc = "\n".join(ash_src.values())
+
+pfn = {}
+for m in re.finditer(r"pub type PFN_(vk\w+)\s*=\s*unsafe extern \"system\" fn\((.*?)\)(\s*->\s*([\w:<>]+))?;", allsrc, re.S):
+    params = []
+    body = m.group(2).strip().rstrip(",")
+    depth, cur = 0, ""
+    for ch in body:
+        if ch in "<([": depth += 1
+        if ch in ">)]": depth -= 1
+        if ch == "," and depth == 0:
+            params.append(cur.strip()); cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        params.append(cur.strip())
+    parsed = []
+    for p in params:
+        n, ty = p.split(":", 1)
+        parsed.append((n.strip(), ty.strip()))
+    pfn[m.group(1)] = (parsed, (m.group(4) or "").strip())
+
+ash_structs = {}
+for m in re.finditer(r"pub (?:struct|union) (\w+)(<'a>)?\s*\{(.*?)\n\}", allsrc, re.S):
+    fields = re.findall(r"pub (\w+):\s*([^,\n]+),", m.group(3))
+    ash_structs[m.group(1)] = (bool(m.group(2)), fields)
+ash_stypes = set(re.findall(r"pub const (\w+): Self = Self\(\d+\);", allsrc))
+
+def ash_name(vkname):
+    return vkname[2:] if vkname.startswith("Vk") else vkname
+
+def ty(vkname):
+    n = ash_name(vkname)
+    lt = ash_structs.get(n, (False,))[0]
+    return f"vk::{n}<'static>" if lt else f"vk::{n}"
+
+def tyl(vkname):
+    """Type with the generic lifetime 'a when ash gives it one."""
+    n = ash_name(vkname)
+    lt = ash_structs.get(n, (False,))[0]
+    return f"vk::{n}<'a>" if lt else f"vk::{n}"
+
+def field_names(s):
+    """vk.xml members -> ash field names, aligned by position."""
+    a = ash_structs.get(ash_name(s))
+    if a is None:
+        return None
+    fields = [f for f, _ in a[1] if f != "_marker"]
+    mem = structs[s]
+    if len(fields) != len(mem):
+        return None
+    return fields
+
+# ---- translate.rs ---------------------------------------------------------------
+out_tr = ["// Generated by tools/vkgen/gen.py. Do not edit.",
+          "#![allow(clippy::all, unused_unsafe, unused_variables, dead_code, non_snake_case)]",
+          "use ash::vk;", "use ash::vk::Handle;", "use crate::twin::{Arena, Map};", ""]
+translatable = {}
+for s in sorted(structs):
+    if not carries(s):
+        continue
+    fn = field_names(s)
+    if fn is None:
+        continue
+    translatable[s] = fn
+
+def count_expr(c, m, fn_idx):
+    """Rust expression for the length of array member m inside struct copy `c`."""
+    if not m.len:
+        return None
+    ln = m.len.split(",")[0]
+    names = [x.name for x in structs_cur]
+    if ln in names:
+        return f"(c.{fn_idx[ln]} as usize)"
+    return None
+
+body_tr = []
+for s, fns in translatable.items():
+    global structs_cur
+    structs_cur = structs[s]
+    fn_idx = {m.name: f for m, f in zip(structs[s], fns)}
+    lines = []
+    for m, f in zip(structs[s], fns):
+        if m.name == "pNext":
+            lines.append(f"    c.{f} = crate::gen::translate::tr_chain(map, ar, c.{f} as *const std::ffi::c_void) as _;")
+        elif m.type in handles and m.ptr == 0 and not m.fixed:
+            lines.append(f"    c.{f} = map.get(c.{f});")
+        elif m.type in handles and m.ptr == 1 and m.const:
+            cnt = count_expr(None, m, fn_idx)
+            if cnt:
+                lines.append(f"    if !c.{f}.is_null() {{ c.{f} = ar.map_handles(c.{f}, {cnt}, map); }}")
+        elif m.type in translatable and m.ptr == 0 and not m.fixed:
+            lines.append(f"    tr_in_{m.type}(map, ar, &mut c.{f});")
+        elif m.type in translatable and m.ptr == 1 and m.const:
+            cnt = count_expr(None, m, fn_idx)
+            if cnt:
+                lines.append(f"    if !c.{f}.is_null() {{ c.{f} = tr_slice_{m.type}(map, ar, c.{f}, {cnt}); }}")
+            else:
+                lines.append(f"    if !c.{f}.is_null() {{ c.{f} = tr_{m.type}(map, ar, c.{f}); }}")
+    T = tyl(s)
+    body_tr.append(f"pub unsafe fn tr_in_{s}<'a>(map: &Map, ar: &mut Arena, c: &mut {T}) {{")
+    body_tr += lines
+    body_tr.append("}")
+    body_tr.append(f"pub unsafe fn tr_{s}<'a>(map: &Map, ar: &mut Arena, s: *const {T}) -> *const {T} {{")
+    body_tr.append("    if s.is_null() { return s; }")
+    body_tr.append(f"    let c: &mut {T} = ar.copy(s);")
+    body_tr.append(f"    tr_in_{s}(map, ar, c);")
+    body_tr.append("    c")
+    body_tr.append("}")
+    body_tr.append(f"pub unsafe fn tr_slice_{s}<'a>(map: &Map, ar: &mut Arena, s: *const {T}, n: usize) -> *const {T} {{")
+    body_tr.append("    if s.is_null() || n == 0 { return s; }")
+    body_tr.append(f"    let v: &mut [{T}] = ar.copy_slice(s, n);")
+    body_tr.append(f"    for c in v.iter_mut() {{ tr_in_{s}(map, ar, c); }}")
+    body_tr.append("    v.as_ptr()")
+    body_tr.append("}")
+
+# pNext chain: copy every element (size by sType), translate the ones that carry handles.
+chain = ["/// Copy a pNext chain; elements that carry handles are translated.",
+         "pub unsafe fn tr_chain(map: &Map, ar: &mut Arena, p: *const std::ffi::c_void) -> *const std::ffi::c_void {",
+         "    if p.is_null() { return p; }",
+         "    let base = p as *const vk::BaseInStructure<'static>;",
+         "    let next = tr_chain(map, ar, (*base).p_next as *const std::ffi::c_void);",
+         "    let st = (*base).s_type;",
+         "    let out: *mut vk::BaseOutStructure<'static> = match st {"]
+for s, st in sorted(stype_of.items()):
+    stn = st.replace("VK_STRUCTURE_TYPE_", "")
+    if stn not in ash_stypes or ash_name(s) not in ash_structs or s in unions:
+        continue
+    T = ty(s)
+    if s in translatable:
+        chain.append(f"        vk::StructureType::{stn} => {{ let c: &mut {T} = ar.copy(p as *const {T}); tr_in_{s}(map, ar, c); c as *mut {T} as *mut _ }}")
+    else:
+        chain.append(f"        vk::StructureType::{stn} => ar.copy(p as *const {T}) as *mut {T} as *mut _,")
+chain += ["        _ => return p, // unknown to ash 0.38: pass through untouched",
+          "    };",
+          "    (*out).p_next = next as *mut _;",
+          "    out as *const std::ffi::c_void",
+          "}"]
+out_tr += chain + [""] + body_tr
+
+# ---- fns.rs + hooks.rs ------------------------------------------------------------
+def level(params):
+    return params[0].type if params else None
+
+dev_cmds = sorted(n for n, p in cmds.items() if level(p) in ("VkDevice", "VkQueue", "VkCommandBuffer") and n in pfn)
+out_fns = ["// Generated by tools/vkgen/gen.py. Do not edit.",
+           "#![allow(non_snake_case, dead_code)]",
+           "use ash::vk;", "",
+           "/// Every device-level function, loaded through one vkGetDeviceProcAddr.",
+           "#[derive(Clone, Copy)]", "pub struct DeviceFns {"]
+for n in dev_cmds:
+    out_fns.append(f"    pub {n}: Option<vk::PFN_{n}>,")
+out_fns += ["}", "", "impl DeviceFns {",
+            "    pub unsafe fn load(gdpa: vk::PFN_vkGetDeviceProcAddr, dev: vk::Device) -> DeviceFns {",
+            "        DeviceFns {"]
+for n in dev_cmds:
+    out_fns.append(f"            {n}: gdpa(dev, c\"{n}\".as_ptr()).map(|f| std::mem::transmute(f)),")
+out_fns += ["        }", "    }", "}"]
+
+def classify(n):
+    if n in SPECIAL:
+        return "special"
+    if n.startswith("vkCmd"):
+        return "cmd"
+    if re.match(r"vk(Create|Allocate)", n):
+        return "create"
+    if re.match(r"vk(Destroy|Free)", n):
+        return "destroy"
+    if re.match(r"vk(Get|Enumerate)", n):
+        return "query"
+    return "both"
+
+out_hk = ["// Generated by tools/vkgen/gen.py. Do not edit.",
+          "#![allow(non_snake_case, unused_variables, unused_mut, clippy::all)]",
+          "use ash::vk;", "use ash::vk::*;", "use ash::vk::Handle;", "use std::ffi::{c_char, c_int, c_void};",
+          "use crate::twin::{self, Arena};", "use crate::gen::translate::*;", ""]
+lookup = []
+stats = {}
+for n in dev_cmds:
+    cls = classify(n)
+    stats[cls] = stats.get(cls, 0) + 1
+    if cls in ("special", "query"):
+        continue
+    params, ret = pfn[n]
+    vkp = cmds[n]
+    if len(vkp) != len(params):
+        stats["skipped_mismatch"] = stats.get("skipped_mismatch", 0) + 1
+        continue
+    sig = ", ".join(f"{pn}: {pt}" for pn, pt in params)
+    rett = f" -> {ret}" if ret else ""
+    args = ", ".join(pn for pn, _ in params)
+    first = params[0][0]
+    # Arguments for the twin call.
+    targs, pre, post = [], [], []
+    out_handle = None
+    for (pn, pt), m in zip(params, vkp):
+        if pn == first:
+            targs.append("tw_first")
+            continue
+        if m.type in handles and m.ptr == 0:
+            targs.append(f"map.get({pn})")
+        elif m.type in handles and m.ptr == 1 and m.const and m.len:
+            ln = m.len.split(",")[0]
+            idx = [x.name for x in vkp].index(ln) if ln in [x.name for x in vkp] else None
+            if idx is not None:
+                cnt = params[idx][0]
+                deref = "*" if vkp[idx].ptr else ""
+                targs.append(f"ar.map_handles({pn}, ({deref}{cnt}) as usize, &map)")
+            else:
+                targs.append(pn)
+        elif m.type in handles and m.ptr == 1 and not m.const:
+            # Output handle(s) from a create / allocate call.
+            pre.append(f"let mut tw_out_{pn} = vec![std::mem::zeroed(); {('(*' + m.len + ') as usize') if False else '64'}];")
+            targs.append(f"tw_out_{pn}.as_mut_ptr()")
+            out_handle = (pn, m)
+        elif m.type in translatable and m.ptr == 1 and m.const:
+            if m.len and m.len.split(",")[0] in [x.name for x in vkp]:
+                ln = m.len.split(",")[0]
+                idx = [x.name for x in vkp].index(ln)
+                deref = "*" if vkp[idx].ptr else ""
+                targs.append(f"tr_slice_{m.type}(&map, &mut ar, {pn}, ({deref}{params[idx][0]}) as usize)")
+            else:
+                targs.append(f"tr_{m.type}(&map, &mut ar, {pn})")
+        elif m.name == "pAllocator":
+            targs.append("std::ptr::null()")
+        else:
+            targs.append(pn)
+    if out_handle:
+        pn, m = out_handle
+        cnt = "1"
+        if m.len:
+            ln = m.len.split("::")[-1].split(",")[0]
+            for (qn, _), qm in zip(params, vkp):
+                if qm.name == ln:
+                    cnt = f"(*{qn}) as usize" if qm.ptr else f"({qn}) as usize"
+                    break
+            if "->" in m.len or "." in m.len:
+                # e.g. pAllocateInfo->descriptorSetCount
+                info, fld = re.split(r"->|\.", m.len)
+                src = [qn for (qn, _), qm in zip(params, vkp) if qm.name == info]
+                if src:
+                    fs = field_names(next(qm.type for qm in vkp if qm.name == info))
+                    mem = structs[next(qm.type for qm in vkp if qm.name == info)]
+                    fname = dict(zip([x.name for x in mem], fs or []))
+                    if fs and fld in fname:
+                        cnt = f"((*{src[0]}).{fname[fld]}) as usize"
+        pre = [f"let n_out = {cnt};", f"let mut tw_out_{pn} = vec![std::mem::zeroed(); n_out.max(1)];"]
+        post.append(f"for i in 0..n_out {{ map.put((*{pn}.add(i)).as_raw(), tw_out_{pn}[i].as_raw()); }}")
+    is_create = cls == "create"
+    is_destroy = cls == "destroy"
+    destroy_unmap = []
+    if is_destroy:
+        for (pn, pt), m in zip(params[1:], vkp[1:]):
+            if m.type in handles and m.ptr == 0:
+                destroy_unmap.append(f"map.remove({pn}.as_raw());")
+                break
+    first_tw = {"VkDevice": "tw.device", "VkQueue": "tw.queue(map.get_dispatch(" + first + ".as_raw()))",
+                "VkCommandBuffer": "vk::CommandBuffer::from_raw(map.get_dispatch(" + first + ".as_raw()))"}[vkp[0].type]
+    lines = [f"pub unsafe extern \"system\" fn hook_{n}({sig}){rett} {{",
+             f"    let (a, tw) = twin::context({first});",
+             f"    let r = (a.{n}.unwrap())({args});"]
+    ok = "r == vk::Result::SUCCESS" if ret in ("vk::Result", "Result") else "true"
+    lines.append(f"    if let Some(tw) = tw {{ if {ok} {{")
+    lines.append("        let mut map = tw.map.lock().unwrap();")
+    lines.append("        let mut ar = Arena::default();")
+    if vkp[0].type == "VkCommandBuffer":
+        lines.append(f"        if map.get_dispatch({first}.as_raw()) != 0 {{")
+    else:
+        lines.append("        {")
+    lines.append(f"        let tw_first = {first_tw};")
+    for p in pre:
+        lines.append("        " + p)
+    lines.append(f"        if let Some(f) = tw.fns.{n} {{")
+    if ret in ("vk::Result", "Result"):
+        lines.append(f"            let rb = f({', '.join(targs)});")
+        lines.append("            if rb != vk::Result::SUCCESS { twin::note_mismatch(\"" + n + "\", rb); }")
+    elif ret:
+        lines.append(f"            let _ = f({', '.join(targs)});")
+    else:
+        lines.append(f"            f({', '.join(targs)});")
+    lines.append("        }")
+    for p in post:
+        lines.append("        " + p)
+    for p in destroy_unmap:
+        lines.append("        " + p)
+    lines.append("        }")
+    lines.append("    }}")
+    lines.append("    r" if ret else "    let _ = r;")
+    lines.append("}")
+    out_hk += lines + [""]
+    lookup.append(n)
+
+out_hk += ["/// Hook for a device-level command, if it is mirrored.",
+           "pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {",
+           "    unsafe {", "        let f: *const () = match name {"]
+for n in lookup:
+    out_hk.append(f"            b\"{n}\" => hook_{n} as *const (),")
+    for a, b in aliases.items():
+        if b == n and a in pfn and a not in lookup:
+            pass
+out_hk += ["            _ => return None,", "        };",
+           "        Some(std::mem::transmute::<*const (), unsafe extern \"system\" fn()>(f))", "    }", "}"]
+
+os.makedirs(OUT, exist_ok=True)
+open(os.path.join(OUT, "translate.rs"), "w", encoding="utf-8").write("\n".join(out_tr) + "\n")
+open(os.path.join(OUT, "fns.rs"), "w", encoding="utf-8").write("\n".join(out_fns) + "\n")
+open(os.path.join(OUT, "hooks.rs"), "w", encoding="utf-8").write("\n".join(out_hk) + "\n")
+open(os.path.join(OUT, "mod.rs"), "w", encoding="utf-8").write("// Generated by tools/vkgen/gen.py.\npub mod fns;\npub mod hooks;\npub mod translate;\n")
+print("device commands:", len(dev_cmds), "| by kind:", stats, "| hooks generated:", len(lookup), "| translatable structs:", len(translatable))

@@ -23,7 +23,9 @@ use std::ffi::{c_char, c_void, CStr};
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Instant;
+mod gen;
 mod spirv;
+pub mod twin;
 
 use unison_core::live::{LiveStatus, StepState};
 use unison_core::trace::{Access, AccessMode, Format, Frame, GraphicsApi, Pass, PassKind, Resource, Trace};
@@ -286,6 +288,11 @@ impl Global {
             let _ = self.live.write_atomic(p);
         }
     }
+}
+
+/// Add a line to the live status log (used by the twin code).
+pub fn log_line(line: String) {
+    global().live.log(line);
 }
 
 fn identity_override() -> Option<String> {
