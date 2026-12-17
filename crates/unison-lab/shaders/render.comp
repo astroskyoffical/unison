@@ -3,7 +3,7 @@
 // every GPU vendor produces exactly the same bits.
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(std430, binding = 0) buffer Cur { uint cur[]; };
-layout(push_constant) uniform P { uint frame; uint width; uint height; uint row0; uint row1; uint iters; } p;
+layout(push_constant) uniform P { uint frame; uint width; uint height; uint row0; uint row1; uint iters; uint scene; } p;
 
 uint hash(uint x) {
     x ^= x >> 16; x *= 0x7feb352du;
@@ -21,8 +21,25 @@ void main() {
     uint h = hash(sx * 1973u + sy * 9277u);
     uint acc = 0u;
     for (uint i = 0u; i < p.iters; ++i) { h = hash(h + i); acc += h >> 24; }
-    uint r = ((sx >> 5) & 1u) * 160u + (acc & 31u);
-    uint g = ((sy >> 5) & 1u) * 160u + ((acc >> 5) & 31u);
-    uint b = (acc >> 3) & 255u;
+    uint r, g, b;
+    if (p.scene == 0u) {
+        // Noisy: every pixel carries hash noise (worst case for compression).
+        r = ((sx >> 5) & 1u) * 160u + (acc & 31u);
+        g = ((sy >> 5) & 1u) * 160u + ((acc >> 5) & 31u);
+        b = (acc >> 3) & 255u;
+    } else {
+        // Smooth, like a rendered scene: gradients, a few shapes with hard
+        // edges, and a little noise (+-1) like dithering or film grain.
+        uint gx = sx % 1024u, gy = sy % 1024u;
+        r = 40u + (gx * 150u) / 1024u;
+        g = 60u + (gy * 120u) / 1024u;
+        b = 90u + ((gx + gy) * 60u) / 2048u;
+        uint cx = (sx / 256u) * 256u + 128u, cy = (sy / 256u) * 256u + 128u;
+        uint dx = sx > cx ? sx - cx : cx - sx, dy = sy > cy ? sy - cy : cy - sy;
+        if (dx * dx + dy * dy < 70u * 70u) { r = 210u - dy; g = 120u + dx / 2u; b = 60u; }
+        if (((sx / 512u) + (sy / 384u)) % 3u == 0u && gy % 384u < 40u) { r = 30u; g = 30u; b = 35u; }
+        uint n = acc & 3u;
+        r = min(r + n, 255u); g = min(g + (n >> 1), 255u); b = min(b + (acc >> 7 & 1u), 255u);
+    }
     cur[y * p.width + x] = r | (g << 8) | (b << 16) | (255u << 24);
 }

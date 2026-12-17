@@ -1,0 +1,30 @@
+#version 450
+// Receiver pass 2: walk each group's headers to find every tile-channel's
+// bit position (payload sizes follow from width and exception count).
+layout(local_size_x = 64) in;
+layout(std430, binding = 1) readonly buffer Base { uint baseh[]; };
+layout(std430, binding = 2) buffer Meta { uint meta[]; };
+layout(std430, binding = 3) readonly buffer Dev { uint dev[]; };
+#include "mc_common.glsl"
+
+uint bits_at(uint pos, uint n) {
+    uint w = pos >> 5, sh = pos & 31u;
+    uint v = dev[w] >> sh;
+    if (sh + n > 32u) v |= dev[w + 1u] << (32u - sh);
+    return v & ((1u << n) - 1u);
+}
+
+void main() {
+    uint g = gl_GlobalInvocationID.x;
+    if (g >= p.groups) return;
+    uint pos = (data_start() + dev[1u + g]) * 32u;
+    for (uint i = 0u; i < 64u; ++i) {
+        uint id = g * 64u + i;
+        uint c, x0, y0, tw, th;
+        tile_of(id, c, x0, y0, tw, th);
+        uint w = bits_at(pos, 4u), e = bits_at(pos + 4u, 6u);
+        meta[id * 2u] = w | (e << 4);
+        meta[id * 2u + 1u] = pos;
+        pos += 10u + tw * th * w + e * 14u;
+    }
+}

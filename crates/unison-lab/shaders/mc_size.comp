@@ -1,0 +1,33 @@
+#version 450
+// Pass 1: per tile-channel, the bit width with the fewest bits (patched
+// frame of reference) and the resulting bit count.
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer Hist { uint hist[]; };
+layout(std430, binding = 1) readonly buffer Base { uint baseh[]; };
+layout(std430, binding = 2) buffer Meta { uint meta[]; };
+#include "mc_common.glsl"
+
+void main() {
+    uint id = gl_GlobalInvocationID.x;
+    if (id >= tile_channels()) return;
+    uint c, x0, y0, tw, th;
+    tile_of(id, c, x0, y0, tw, th);
+    uint n = tw * th;
+    uint counts[9] = uint[9](0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u);
+    for (uint y = 0u; y < th; ++y)
+        for (uint x = 0u; x < tw; ++x) {
+            uint px = x0 + x, py = y0 + y;
+            uint z = resid((hist[py * p.width + px] >> (8u * c)) & 255u, px, py, c);
+            uint b = z == 0u ? 0u : findMSB(z) + 1u;
+            counts[b]++;
+        }
+    // exceptions for width w = values needing more than w bits
+    uint best = 0xffffffffu, bw = 8u, be = 0u, above = 0u;
+    for (int w = 8; w >= 0; --w) {
+        if (w < 8) above += counts[w + 1];
+        if (above > 63u) break;
+        uint cost = n * uint(w) + above * 14u;
+        if (cost <= best) { best = cost; bw = uint(w); be = above; }
+    }
+    meta[id * 2u] = bw | (be << 4) | ((4u + 6u + best) << 12);
+}

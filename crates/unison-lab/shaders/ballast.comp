@@ -3,7 +3,7 @@
 // for the rows it renders, without changing any output pixel.
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(std430, binding = 3) buffer Scratch { uint scratch[]; };
-layout(push_constant) uniform P { uint frame; uint width; uint height; uint row0; uint row1; uint iters; } p;
+layout(push_constant) uniform P { uint frame; uint width; uint height; uint row0; uint row1; uint iters; uint scene; } p;
 
 uint hash(uint x) {
     x ^= x >> 16; x *= 0x7feb352du;

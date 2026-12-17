@@ -1,0 +1,41 @@
+#version 450
+// Encode pass 4: one thread per tile-channel writes its bits at its own
+// position (atomic OR into the zeroed GPU-side stream).
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer Hist { uint hist[]; };
+layout(std430, binding = 1) readonly buffer Base { uint baseh[]; };
+layout(std430, binding = 2) readonly buffer Meta { uint meta[]; };
+layout(std430, binding = 3) buffer Dev { uint dev[]; };
+#include "mc_common.glsl"
+
+uint pos;
+void put(uint v, uint n) {
+    if (n == 0u) return;
+    uint w = pos >> 5, sh = pos & 31u;
+    atomicOr(dev[w], v << sh);
+    if (sh + n > 32u) atomicOr(dev[w + 1u], v >> (32u - sh));
+    pos += n;
+}
+
+void main() {
+    uint id = gl_GlobalInvocationID.x;
+    if (id >= tile_channels()) return;
+    uint c, x0, y0, tw, th;
+    tile_of(id, c, x0, y0, tw, th);
+    uint m = meta[id * 2u];
+    uint w = m & 15u, lim = (1u << w) - 1u;
+    pos = meta[id * 2u + 1u];
+    put(w, 4u);
+    put((m >> 4) & 63u, 6u);
+    uint n = tw * th;
+    for (uint k = 0u; k < n; ++k) {
+        uint px = x0 + k % tw, py = y0 + k / tw;
+        uint z = resid((hist[py * p.width + px] >> (8u * c)) & 255u, px, py, c);
+        put(z > lim ? 0u : z, w);
+    }
+    for (uint k = 0u; k < n; ++k) {
+        uint px = x0 + k % tw, py = y0 + k / tw;
+        uint z = resid((hist[py * p.width + px] >> (8u * c)) & 255u, px, py, c);
+        if (z > lim) { put(k, 6u); put(z, 8u); }
+    }
+}

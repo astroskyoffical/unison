@@ -1,0 +1,177 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "iterations": 1024,
+  "gpus": [
+    "NVIDIA GeForce RTX 5080 (10de)",
+    "AMD Radeon(TM) Graphics (1002)"
+  ],
+  "links": [
+    {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "to_host_gbps": 47.36409319323892,
+      "from_host_gbps": 49.673014732303265
+    },
+    {
+      "gpu": "AMD Radeon(TM) Graphics",
+      "to_host_gbps": 15.41609746577825,
+      "from_host_gbps": 19.19333564734467
+    }
+  ],
+  "single_ms": [
+    1.211428125,
+    121.20965000000001
+  ],
+  "single_exact": [
+    24,
+    24
+  ],
+  "modes": [],
+  "scaling": [
+    {
+      "ratio": 0.9947058697294274,
+      "ballast_iters": 120017,
+      "display_ms": 121.85476500000001,
+      "helper_ms": 121.20965000000001,
+      "modes": [
+        {
+          "mode": "split-frame",
+          "ms_per_frame": 59.78718571428572,
+          "speedup": 2.038141845015523,
+          "ideal_speedup": 2.005322307258539,
+          "efficiency": 1.0326457868486782,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "helper renders the top 544 rows (chosen by measurement); history never moves"
+        },
+        {
+          "mode": "afr, history on display GPU",
+          "ms_per_frame": 60.116928571428566,
+          "speedup": 2.0269625860079823,
+          "ideal_speedup": 2.005322307258539,
+          "efficiency": 1.0215257122946522,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "whole frames shared by speed; every resolve on the display GPU"
+        },
+        {
+          "mode": "afr, history moves",
+          "ms_per_frame": 61.68167959183674,
+          "speedup": 1.9755422648401242,
+          "ideal_speedup": 2.005322307258539,
+          "efficiency": 0.9703776170056113,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "whole frames shared by speed; history copied between GPUs"
+        },
+        {
+          "mode": "afr, history moves, compressed",
+          "ms_per_frame": 67.5647306122449,
+          "speedup": 1.803526246546094,
+          "ideal_speedup": 2.005322307258539,
+          "efficiency": 0.7992722739210548,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "as above; history sent as a motion-compensated lossless delta; 934 KB per transfer, 8.7:1"
+        }
+      ]
+    },
+    {
+      "ratio": 3.966660617748707,
+      "ballast_iters": 29242,
+      "display_ms": 30.557101219512194,
+      "helper_ms": 121.20965000000001,
+      "modes": [
+        {
+          "mode": "split-frame",
+          "ms_per_frame": 24.27608442622951,
+          "speedup": 1.2587326968799075,
+          "ideal_speedup": 1.2521012247746957,
+          "efficiency": 1.026304799237443,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "helper renders the top 216 rows (chosen by measurement); history never moves"
+        },
+        {
+          "mode": "afr, history on display GPU",
+          "ms_per_frame": 24.484025409836068,
+          "speedup": 1.2480423748962606,
+          "ideal_speedup": 1.2521012247746957,
+          "efficiency": 0.9838999200338574,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "whole frames shared by speed; every resolve on the display GPU"
+        },
+        {
+          "mode": "afr, history moves",
+          "ms_per_frame": 25.032059016393443,
+          "speedup": 1.220718647215573,
+          "ideal_speedup": 1.2521012247746957,
+          "efficiency": 0.8755159655127842,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "whole frames shared by speed; history copied between GPUs"
+        },
+        {
+          "mode": "afr, history moves, compressed",
+          "ms_per_frame": 26.615270491803276,
+          "speedup": 1.1481041017006717,
+          "ideal_speedup": 1.2521012247746957,
+          "efficiency": 0.5874787075431037,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "as above; history sent as a motion-compensated lossless delta; 643 KB per transfer, 12.6:1"
+        }
+      ]
+    },
+    {
+      "ratio": 15.309034274947443,
+      "ballast_iters": 6368,
+      "display_ms": 7.917524242424242,
+      "helper_ms": 121.20965000000001,
+      "modes": [
+        {
+          "mode": "split-frame",
+          "ms_per_frame": 7.120252357320099,
+          "speedup": 1.111972419669156,
+          "ideal_speedup": 1.065320906729986,
+          "efficiency": 1.7141896105639072,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "helper renders the top 56 rows (chosen by measurement); history never moves"
+        },
+        {
+          "mode": "afr, history on display GPU",
+          "ms_per_frame": 7.1142456575682385,
+          "speedup": 1.112911280200377,
+          "ideal_speedup": 1.065320906729986,
+          "efficiency": 1.7285626586157656,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "whole frames shared by speed; every resolve on the display GPU"
+        },
+        {
+          "mode": "afr, history moves",
+          "ms_per_frame": 7.2286094292803975,
+          "speedup": 1.0953039197765075,
+          "ideal_speedup": 1.065320906729986,
+          "efficiency": 1.4590109743953936,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "whole frames shared by speed; history copied between GPUs"
+        },
+        {
+          "mode": "afr, history moves, compressed",
+          "ms_per_frame": 7.799779404466501,
+          "speedup": 1.0150959189807747,
+          "ideal_speedup": 1.065320906729986,
+          "efficiency": 0.23110394108850882,
+          "exact_frames": 12,
+          "verified_frames": 12,
+          "note": "as above; history sent as a motion-compensated lossless delta; 387 KB per transfer, 20.9:1"
+        }
+      ]
+    }
+  ],
+  "stream": []
+}

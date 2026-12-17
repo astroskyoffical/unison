@@ -29,10 +29,27 @@ use serde::Serialize;
 use std::time::Instant;
 use unison_core::codec::{med_pack_encode, ImageView};
 
+mod analyze;
+
 const RENDER_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/render.spv"));
 const RESOLVE_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/resolve.spv"));
 const BALLAST_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/ballast.spv"));
 const MEDSIZE_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/medsize.spv"));
+/// Motion-compensated history codec passes, in this order:
+/// encode = size, scan, offsets, pack, upload; decode = download, doffsets, unpack.
+const MC_SPV: [&[u8]; 8] = [
+    include_bytes!(concat!(env!("OUT_DIR"), "/mc_size.spv")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/mc_scan.spv")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/mc_offsets.spv")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/mc_pack.spv")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/mc_upload.spv")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/mc_download.spv")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/mc_doffsets.spv")),
+    include_bytes!(concat!(env!("OUT_DIR"), "/mc_unpack.spv")),
+];
+/// Camera motion of the lab scene per frame: history content moves by
+/// (+3, +1) pixels; games supply this as motion vectors.
+const MOTION: (u32, u32) = (3, 1);
 
 #[derive(Clone, Copy)]
 struct Buf {
@@ -86,6 +103,16 @@ struct Gpu {
     ms_pool: vk::DescriptorPool,
     ms_sets: Vec<vk::DescriptorSet>,
     sizes_dev: Buf,
+    /// Motion-compensated history codec: hist, base, meta, GPU stream, shared stream.
+    mc_set_layout: vk::DescriptorSetLayout,
+    mc_layout: vk::PipelineLayout,
+    mc_pipes: Vec<vk::Pipeline>,
+    mc_pool: vk::DescriptorPool,
+    mc_set: vk::DescriptorSet,
+    /// The last history both GPUs hold identically (the codec's reference).
+    hist_prev: Buf,
+    meta: Buf,
+    dev_stream: Buf,
     /// Ballast iterations per pixel added to every render task (0 = none).
     ballast_iters: u32,
     busy: bool,
@@ -100,6 +127,8 @@ struct Push {
     row0: u32,
     row1: u32,
     iters: u32,
+    /// 0 = noisy test image, 1 = smooth scene like a rendered game frame.
+    scene: u32,
 }
 
 const H_HIST: usize = 0;
@@ -108,7 +137,8 @@ const H_READ: usize = 2;
 const H_SIZES: usize = 3;
 const H_STREAM: usize = 4; // 3 blocks
 const STREAM_SLOTS: usize = 3;
-const H_FIXED: usize = H_STREAM + STREAM_SLOTS;
+const H_MC: usize = H_STREAM + STREAM_SLOTS;
+const H_FIXED: usize = H_MC + 1;
 
 struct Lab {
     _entry: ash::Entry,
@@ -119,6 +149,16 @@ struct Lab {
     iters: u32,
     slots: usize,
     batch: usize,
+    scene: u32,
+    /// Send history between GPUs with the motion-compensated codec.
+    compress_history: bool,
+    /// Compressed history transfers and their total bytes.
+    mc_transfers: u64,
+    mc_bytes: u64,
+    /// Frame whose history is the shared codec base (None = zeros), and the
+    /// shift the last encode used.
+    mc_base: Option<u32>,
+    mc_shift: (u32, u32),
     hosts: Vec<HostShared>,
 }
 
@@ -219,6 +259,9 @@ impl Gpu {
         let resolve = pipeline(RESOLVE_SPV, layout)?;
         let ballast = pipeline(BALLAST_SPV, layout)?;
         let medsize = pipeline(MEDSIZE_SPV, ms_layout)?;
+        let mc_set_layout = storage_layout(&device, 5)?;
+        let mc_layout = device.create_pipeline_layout(&vk::PipelineLayoutCreateInfo::default().set_layouts(&[mc_set_layout]).push_constant_ranges(&ranges), None)?;
+        let mc_pipes = MC_SPV.iter().map(|spv| pipeline(spv, mc_layout)).collect::<Result<Vec<_>>>()?;
 
         let size = frame_bytes(width, height);
         let local = |n: u64| make_buffer(&device, &mem, n, vk::MemoryPropertyFlags::DEVICE_LOCAL);
@@ -228,6 +271,11 @@ impl Gpu {
         let display = local(size)?;
         let scratch = local(4096)?;
         let sizes_dev = local(tile_channels(width, height) as u64 * 4)?;
+        let hist_prev = local(size)?;
+        let meta = local(tile_channels(width, height) as u64 * 8)?;
+        let dev_stream = local(size * 2)?;
+        let mc_sizes = [vk::DescriptorPoolSize::default().ty(vk::DescriptorType::STORAGE_BUFFER).descriptor_count(5)];
+        let mc_pool = device.create_descriptor_pool(&vk::DescriptorPoolCreateInfo::default().max_sets(1).pool_sizes(&mc_sizes), None)?;
 
         let pool_sizes = [vk::DescriptorPoolSize::default().ty(vk::DescriptorType::STORAGE_BUFFER).descriptor_count(4 * slots as u32)];
         let desc_pool = device.create_descriptor_pool(&vk::DescriptorPoolCreateInfo::default().max_sets(slots as u32).pool_sizes(&pool_sizes), None)?;
@@ -267,6 +315,14 @@ impl Gpu {
             ms_pool,
             ms_sets: Vec::new(),
             sizes_dev,
+            mc_set_layout,
+            mc_layout,
+            mc_pipes,
+            mc_pool,
+            mc_set: vk::DescriptorSet::null(),
+            hist_prev,
+            meta,
+            dev_stream,
             ballast_iters: 0,
             busy: false,
         })
@@ -318,6 +374,29 @@ impl Gpu {
             self.device.cmd_bind_pipeline(self.cb, vk::PipelineBindPoint::COMPUTE, self.ballast);
             self.device.cmd_push_constants(self.cb, self.layout, vk::ShaderStageFlags::COMPUTE, 0, Self::push_bytes(&b));
             self.device.cmd_dispatch(self.cb, push.width.div_ceil(8), rows.div_ceil(8), 1);
+            self.barrier();
+        }
+    }
+
+    /// Motion-compensated history codec. `encode`: hist vs hist_prev ->
+    /// stream in shared RAM; otherwise rebuild hist from stream + hist_prev.
+    unsafe fn mc(&self, encode: bool, frame: u32, width: u32, height: u32, shift: (u32, u32)) {
+        let tc = tile_channels(width, height);
+        let groups = tc / 64;
+        let words = (frame_bytes(width, height) * 2 / 4) as u32;
+        let push = Push { frame, width, height, row0: shift.0, row1: shift.1, iters: groups, scene: 0 };
+        let steps: Vec<(usize, u32)> = if encode {
+            self.device.cmd_fill_buffer(self.cb, self.dev_stream.buffer, 0, vk::WHOLE_SIZE, 0);
+            self.barrier();
+            vec![(0, tc.div_ceil(64)), (1, 1), (2, groups.div_ceil(64)), (3, tc.div_ceil(64)), (4, words.div_ceil(256))]
+        } else {
+            vec![(5, words.div_ceil(256)), (6, groups.div_ceil(64)), (7, tc.div_ceil(64))]
+        };
+        for (pi, n) in steps {
+            self.device.cmd_bind_pipeline(self.cb, vk::PipelineBindPoint::COMPUTE, self.mc_pipes[pi]);
+            self.device.cmd_bind_descriptor_sets(self.cb, vk::PipelineBindPoint::COMPUTE, self.mc_layout, 0, &[self.mc_set], &[]);
+            self.device.cmd_push_constants(self.cb, self.mc_layout, vk::ShaderStageFlags::COMPUTE, 0, Self::push_bytes(&push));
+            self.device.cmd_dispatch(self.cb, n, 1, 1);
             self.barrier();
         }
     }
@@ -452,7 +531,11 @@ impl Lab {
         let fb = frame_bytes(width, height);
         let mut hosts = Vec::new();
         for i in 0..(H_FIXED + slots) {
-            let size = if i == H_SIZES { tile_channels(width, height) as u64 * 4 } else { fb };
+            let size = match i {
+                H_SIZES => tile_channels(width, height) as u64 * 4,
+                H_MC => fb * 2,
+                _ => fb,
+            };
             hosts.push(HostShared::new(&instance, &gpus, size)?);
         }
         // Codec sets: 0 = this GPU's output -> its own bit counts;
@@ -464,7 +547,29 @@ impl Lab {
                 gpus[g].add_ms_set(hosts[H_STREAM + j].per_gpu[g], hosts[H_SIZES].per_gpu[g])?;
             }
         }
-        Ok(Lab { _entry: entry, instance, gpus, width, height, iters, slots, batch: batch.max(1), hosts })
+        for g in 0..gpus.len() {
+            let gpu = &mut gpus[g];
+            let set = gpu.device.allocate_descriptor_sets(&vk::DescriptorSetAllocateInfo::default().descriptor_pool(gpu.mc_pool).set_layouts(&[gpu.mc_set_layout]))?[0];
+            write_set(&gpu.device, set, &[gpu.hist, gpu.hist_prev, gpu.meta, gpu.dev_stream, hosts[H_MC].per_gpu[g]]);
+            gpu.mc_set = set;
+        }
+        Ok(Lab {
+            _entry: entry,
+            instance,
+            gpus,
+            width,
+            height,
+            iters,
+            slots,
+            batch: batch.max(1),
+            scene: 0,
+            compress_history: false,
+            mc_transfers: 0,
+            mc_bytes: 0,
+            mc_base: None,
+            mc_shift: (0, 0),
+            hosts,
+        })
     }
 
     fn host(&self, i: usize, g: usize) -> Buf {
@@ -476,7 +581,7 @@ impl Lab {
     }
 
     fn push(&self, frame: u32, row0: u32, row1: u32) -> Push {
-        Push { frame, width: self.width, height: self.height, row0, row1, iters: self.iters }
+        Push { frame, width: self.width, height: self.height, row0, row1, iters: self.iters, scene: self.scene }
     }
 
     fn fb(&self) -> u64 {
@@ -508,6 +613,16 @@ impl Lab {
         let mut out_owner: Option<usize> = None;
         let mut hashes = vec![0u64; n];
         let mut job: Vec<Option<Job>> = vec![None; ng];
+        if self.compress_history {
+            // Both GPUs start from the same (all zero) codec base.
+            for gpu in &mut self.gpus {
+                gpu.begin()?;
+                gpu.device.cmd_fill_buffer(gpu.cb, gpu.hist_prev.buffer, 0, vk::WHOLE_SIZE, 0);
+                gpu.submit()?;
+                gpu.wait()?;
+            }
+            self.mc_base = None;
+        }
         let start = Instant::now();
 
         loop {
@@ -527,6 +642,12 @@ impl Lab {
                         Job::Resolve(k) => {
                             resolved += 1;
                             resolving = false;
+                            if self.compress_history && k + 1 < n && plans[k + 1].resolve != g {
+                                let words = self.hosts[H_MC].words(1)[0] as u64;
+                                let groups = tile_channels(self.width, self.height) as u64 / 64;
+                                self.mc_transfers += 1;
+                                self.mc_bytes += (1 + groups + words) * 4;
+                            }
                             if verify && plans[k].resolve == 0 {
                                 hashes[k] = fnv(self.hosts[H_READ].bytes(fb as usize));
                             }
@@ -574,6 +695,12 @@ impl Lab {
                         let next_other = k + 1 < n && plans[k + 1].resolve != g;
                         let host_cur = self.host_cur(slot, g);
                         let (hh, ho, hr) = (self.host(H_HIST, g), self.host(H_OUT, g), self.host(H_READ, g));
+                        let (compress, w, hgt) = (self.compress_history, self.width, self.height);
+                        let recv_shift = self.mc_shift;
+                        let send_shift = match self.mc_base {
+                            Some(b) => (MOTION.0 * (k as u32 - b), MOTION.1 * (k as u32 - b)),
+                            None => (0, 0),
+                        };
                         let gpu = &mut self.gpus[g];
                         gpu.begin()?;
                         for &(rg, r0, r1) in &plans[k].renders {
@@ -582,11 +709,22 @@ impl Lab {
                             }
                         }
                         if prev_other {
-                            gpu.copy(hh, gpu.hist, 0, fb);
+                            if compress {
+                                // History k-1 = shared base shifted by the motion since + the residual.
+                                gpu.mc(false, k as u32, w, hgt, recv_shift);
+                                gpu.copy(gpu.hist, gpu.hist_prev, 0, fb);
+                            } else {
+                                gpu.copy(hh, gpu.hist, 0, fb);
+                            }
                         }
                         gpu.dispatch(true, slot, p);
                         if next_other {
-                            gpu.copy(gpu.hist, hh, 0, fb);
+                            if compress {
+                                gpu.mc(true, k as u32, w, hgt, send_shift);
+                                gpu.copy(gpu.hist, gpu.hist_prev, 0, fb);
+                            } else {
+                                gpu.copy(gpu.hist, hh, 0, fb);
+                            }
                         }
                         if g != 0 {
                             gpu.copy(gpu.out, ho, 0, fb);
@@ -595,6 +733,10 @@ impl Lab {
                             gpu.copy(gpu.out, hr, 0, fb);
                         }
                         gpu.submit()?;
+                        if compress && next_other {
+                            self.mc_base = Some(k as u32);
+                            self.mc_shift = send_shift;
+                        }
                         job[g] = Some(Job::Resolve(k));
                         resolving = true;
                         progress = true;
@@ -687,13 +829,16 @@ impl Lab {
         }
         for g in &gpus {
             let d = &g.device;
-            for b in g.cur.iter().chain([&g.hist, &g.out, &g.display, &g.scratch, &g.sizes_dev]) {
+            for b in g.cur.iter().chain([&g.hist, &g.out, &g.display, &g.scratch, &g.sizes_dev, &g.hist_prev, &g.meta, &g.dev_stream]) {
                 d.destroy_buffer(b.buffer, None);
                 d.free_memory(b.memory, None);
             }
-            for p in [g.render, g.resolve, g.ballast, g.medsize] {
-                d.destroy_pipeline(p, None);
+            for p in [g.render, g.resolve, g.ballast, g.medsize].iter().chain(g.mc_pipes.iter()) {
+                d.destroy_pipeline(*p, None);
             }
+            d.destroy_pipeline_layout(g.mc_layout, None);
+            d.destroy_descriptor_pool(g.mc_pool, None);
+            d.destroy_descriptor_set_layout(g.mc_set_layout, None);
             d.destroy_pipeline_layout(g.layout, None);
             d.destroy_pipeline_layout(g.ms_layout, None);
             d.destroy_descriptor_pool(g.desc_pool, None);
@@ -781,6 +926,9 @@ struct Args {
     experiment: String,
     ratios: Vec<f64>,
     stream_iters: u32,
+    scene: u32,
+    dump_frames: u32,
+    dump_dir: String,
     out: Option<String>,
 }
 
@@ -796,6 +944,9 @@ fn parse_args() -> Result<Args> {
         experiment: "all".into(),
         ratios: vec![1.0, 2.0, 4.0, 8.0, 16.0, 32.0],
         stream_iters: 4096,
+        scene: 0,
+        dump_frames: 24,
+        dump_dir: "target/dumps".into(),
         out: None,
     };
     let mut it = std::env::args().skip(1);
@@ -812,10 +963,19 @@ fn parse_args() -> Result<Args> {
             "--experiment" => a.experiment = v()?,
             "--ratios" => a.ratios = v()?.split(',').map(|s| s.trim().parse()).collect::<Result<_, _>>()?,
             "--stream-iters" => a.stream_iters = v()?.parse()?,
+            "--scene" => {
+                a.scene = match v()?.as_str() {
+                    "noisy" => 0,
+                    "smooth" => 1,
+                    other => bail!("unknown scene {other} (noisy or smooth)"),
+                }
+            }
+            "--dump-frames" => a.dump_frames = v()?.parse()?,
+            "--dump-dir" => a.dump_dir = v()?,
             "--out" => a.out = Some(v()?),
             "--help" | "-h" => {
                 println!(
-                    "unison-lab [--experiment all|modes|scaling|stream] [--width 1920] [--height 1080] [--iters 1024] [--frames 480]\n           [--verify-frames 24] [--slots 128] [--batch 16] [--ratios 1,2,4,8,16,32] [--stream-iters 4096] [--out report.json]"
+                    "unison-lab [--experiment all|modes|scaling|stream|dump|analyze] [--scene noisy|smooth] [--dump-frames 24] [--dump-dir target/dumps] [--width 1920] [--height 1080] [--iters 1024] [--frames 480]\n           [--verify-frames 24] [--slots 128] [--batch 16] [--ratios 1,2,4,8,16,32] [--stream-iters 4096] [--out report.json]"
                 );
                 std::process::exit(0);
             }
@@ -899,6 +1059,7 @@ unsafe fn measure_modes(lab: &mut Lab, a: &Args, reference: &[u64], display_ms: 
     let (rows, _) = calibrate_split(lab, &speeds, (frames / 2).max(16), verbose)?;
     let sp = speeds.clone();
     let sp2 = speeds.clone();
+    let sp3 = speeds.clone();
     let cases: Vec<(String, Box<dyn Fn(u32) -> FramePlan>, String)> = vec![
         (
             "split-frame".into(),
@@ -918,12 +1079,30 @@ unsafe fn measure_modes(lab: &mut Lab, a: &Args, reference: &[u64], display_ms: 
             }),
             "whole frames shared by speed; history copied between GPUs".into(),
         ),
+        (
+            "afr, history moves, compressed".into(),
+            Box::new(move |k| {
+                let g = assign(k, &sp3);
+                FramePlan { renders: vec![(g, 0, h)], resolve: g }
+            }),
+            "as above; history sent as a motion-compensated lossless delta".into(),
+        ),
     ];
     let mut out = Vec::new();
     for (name, plan, note) in cases {
+        lab.compress_history = name.ends_with("compressed");
+        lab.mc_transfers = 0;
+        lab.mc_bytes = 0;
         let (_, hashes) = lab.run(a.verify_frames, plan.as_ref(), true)?;
         let exact = count_exact(&hashes, reference);
         let (ms, _) = lab.run(frames, plan.as_ref(), false)?;
+        let note = if lab.compress_history && lab.mc_transfers > 0 {
+            let avg = lab.mc_bytes as f64 / lab.mc_transfers as f64;
+            format!("{note}; {:.0} KB per transfer, {:.1}:1", avg / 1024.0, lab.fb() as f64 / avg)
+        } else {
+            note
+        };
+        lab.compress_history = false;
         let speedup = display_ms / ms;
         out.push(ModeResult {
             mode: name,
@@ -942,7 +1121,7 @@ unsafe fn measure_modes(lab: &mut Lab, a: &Args, reference: &[u64], display_ms: 
 fn print_modes(modes: &[ModeResult]) {
     for r in modes {
         println!(
-            "  {:<30} {:>8.3} ms/frame  x{:.3} of ideal x{:.3}  ({:>5.1} % of the possible gain)  same as reference {}/{}",
+            "  {:<32} {:>8.3} ms/frame  x{:.3} of ideal x{:.3}  ({:>5.1} % of the possible gain)  same as reference {}/{}",
             r.mode,
             r.ms_per_frame,
             r.speedup,
@@ -951,6 +1130,9 @@ fn print_modes(modes: &[ModeResult]) {
             r.exact_frames,
             r.verified_frames
         );
+        if r.note.contains("KB per transfer") {
+            println!("      {}", r.note);
+        }
     }
 }
 
@@ -1096,7 +1278,17 @@ unsafe fn stream_test(lab: &mut Lab, frames: u32, every: u32, variant: &str, che
 
 fn main() -> Result<()> {
     let a = parse_args()?;
+    if a.experiment == "analyze" {
+        let dirs: Vec<String> = ["noisy", "smooth"].iter().map(|s| format!("{}/{s}", a.dump_dir)).collect();
+        return analyze::run(&dirs, &[50.0, 25.0, 12.0, 4.0, 1.0]);
+    }
     let mut lab = unsafe { Lab::new(a.width, a.height, a.iters, a.slots, a.batch)? };
+    lab.scene = a.scene;
+    if a.experiment == "dump" {
+        unsafe { dump(&mut lab, a.dump_frames, &a.dump_dir)? };
+        unsafe { lab.destroy() };
+        return Ok(());
+    }
     let mut report = Report { width: a.width, height: a.height, iterations: a.iters, ..Default::default() };
     report.gpus = lab.gpus.iter().map(|g| format!("{} ({:04x})", g.name, g.vendor)).collect();
     println!("GPUs: {}", report.gpus.join("  |  "));
@@ -1204,6 +1396,30 @@ fn main() -> Result<()> {
     Ok(())
 }
 
+/// Render `frames` frames on the display GPU and save each frame's history
+/// and current image as raw RGBA8 files, for codec experiments.
+unsafe fn dump(lab: &mut Lab, frames: u32, dir: &str) -> Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let fb = lab.fb();
+    let (hist_host, cur_host) = (lab.host(H_READ, 0), lab.host(H_STREAM, 0));
+    for k in 0..frames {
+        let p = lab.push(k, 0, lab.height);
+        let gpu = &mut lab.gpus[0];
+        gpu.begin()?;
+        gpu.dispatch(false, 0, p);
+        gpu.dispatch(true, 0, p);
+        gpu.copy(gpu.hist, hist_host, 0, fb);
+        gpu.copy(gpu.cur[0], cur_host, 0, fb);
+        gpu.submit()?;
+        gpu.wait()?;
+        std::fs::write(format!("{dir}/hist_{k:03}.bin"), lab.hosts[H_READ].bytes(fb as usize))?;
+        std::fs::write(format!("{dir}/cur_{k:03}.bin"), lab.hosts[H_STREAM].bytes(fb as usize))?;
+    }
+    std::fs::write(format!("{dir}/info.json"), format!("{{\"width\":{},\"height\":{},\"frames\":{},\"scene\":{}}}", lab.width, lab.height, frames, lab.scene))?;
+    println!("dumped {frames} frames of history and current image to {dir}");
+    Ok(())
+}
+
 fn clone_args(a: &Args) -> Args {
     Args {
         width: a.width,
@@ -1216,6 +1432,9 @@ fn clone_args(a: &Args) -> Args {
         experiment: a.experiment.clone(),
         ratios: a.ratios.clone(),
         stream_iters: a.stream_iters,
+        scene: a.scene,
+        dump_frames: a.dump_frames,
+        dump_dir: a.dump_dir.clone(),
         out: a.out.clone(),
     }
 }

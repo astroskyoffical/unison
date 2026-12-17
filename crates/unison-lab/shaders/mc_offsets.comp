@@ -1,0 +1,18 @@
+#version 450
+// Encode pass 3: bit position of every tile-channel inside its group.
+layout(local_size_x = 64) in;
+layout(std430, binding = 1) readonly buffer Base { uint baseh[]; };
+layout(std430, binding = 2) buffer Meta { uint meta[]; };
+layout(std430, binding = 3) readonly buffer Dev { uint dev[]; };
+#include "mc_common.glsl"
+
+void main() {
+    uint g = gl_GlobalInvocationID.x;
+    if (g >= p.groups) return;
+    uint pos = (data_start() + dev[1u + g]) * 32u;
+    for (uint i = 0u; i < 64u; ++i) {
+        uint id = g * 64u + i;
+        meta[id * 2u + 1u] = pos;
+        pos += meta[id * 2u] >> 12;
+    }
+}

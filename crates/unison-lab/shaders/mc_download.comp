@@ -1,0 +1,12 @@
+#version 450
+// Receiver pass 1: bring the used words of the stream into GPU memory.
+layout(local_size_x = 256) in;
+layout(std430, binding = 1) readonly buffer Base { uint baseh[]; };
+layout(std430, binding = 3) writeonly buffer Dev { uint dev[]; };
+layout(std430, binding = 4) readonly buffer Host { uint host[]; };
+#include "mc_common.glsl"
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i < data_start() + host[0]) dev[i] = host[i];
+}

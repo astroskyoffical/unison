@@ -1,0 +1,37 @@
+#version 450
+// Encode pass 2: each group's word offset (exclusive prefix sum over the
+// groups' sizes) in one workgroup; header written to the GPU-side stream.
+layout(local_size_x = 1024) in;
+layout(std430, binding = 1) readonly buffer Base { uint baseh[]; };
+layout(std430, binding = 2) readonly buffer Meta { uint meta[]; };
+layout(std430, binding = 3) buffer Dev { uint dev[]; };
+#include "mc_common.glsl"
+shared uint sums[1024];
+
+uint group_words(uint g) {
+    uint bits = 0u;
+    for (uint i = 0u; i < 64u; ++i) bits += meta[(g * 64u + i) * 2u] >> 12;
+    return (bits + 31u) / 32u;
+}
+
+void main() {
+    uint t = gl_LocalInvocationID.x;
+    uint per = (p.groups + 1023u) / 1024u;
+    uint first = t * per;
+    uint local_sum = 0u;
+    for (uint g = first; g < min(first + per, p.groups); ++g) local_sum += group_words(g);
+    sums[t] = local_sum;
+    barrier();
+    for (uint off = 1u; off < 1024u; off <<= 1) {
+        uint v = t >= off ? sums[t - off] : 0u;
+        barrier();
+        sums[t] += v;
+        barrier();
+    }
+    uint run = sums[t] - local_sum;
+    for (uint g = first; g < min(first + per, p.groups); ++g) {
+        dev[1u + g] = run;
+        run += group_words(g);
+    }
+    if (t == 1023u) dev[0] = sums[1023];
+}

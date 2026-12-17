@@ -1,0 +1,40 @@
+#version 450
+// Receiver pass 3: one thread per tile-channel rebuilds its values from the
+// stream and the base history it already holds.
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer Hist { uint hist[]; };
+layout(std430, binding = 1) readonly buffer Base { uint baseh[]; };
+layout(std430, binding = 2) readonly buffer Meta { uint meta[]; };
+layout(std430, binding = 3) readonly buffer Dev { uint dev[]; };
+#include "mc_common.glsl"
+
+uint pos;
+uint get(uint n) {
+    if (n == 0u) return 0u;
+    uint w = pos >> 5, sh = pos & 31u;
+    uint v = dev[w] >> sh;
+    if (sh + n > 32u) v |= dev[w + 1u] << (32u - sh);
+    pos += n;
+    return v & ((1u << n) - 1u);
+}
+
+void main() {
+    uint id = gl_GlobalInvocationID.x;
+    if (id >= tile_channels()) return;
+    uint c, x0, y0, tw, th;
+    tile_of(id, c, x0, y0, tw, th);
+    pos = meta[id * 2u + 1u];
+    uint w = get(4u), e = get(6u);
+    uint n = tw * th;
+    uint vals[64];
+    for (uint k = 0u; k < n; ++k) vals[k] = get(w);
+    for (uint k = 0u; k < e; ++k) { uint at = get(6u); vals[at] = get(8u); }
+    for (uint k = 0u; k < n; ++k) {
+        uint px = x0 + k % tw, py = y0 + k / tw;
+        uint idx = py * p.width + px;
+        // Channels of one pixel belong to different threads: the bits are
+        // disjoint, so clear-then-set with atomics is safe in any order.
+        atomicAnd(hist[idx], ~(255u << (8u * c)));
+        atomicOr(hist[idx], unresid(vals[k], px, py, c) << (8u * c));
+    }
+}

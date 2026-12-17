@@ -8,7 +8,7 @@
 layout(local_size_x = 64) in;
 layout(std430, binding = 0) readonly buffer Frame { uint px[]; };
 layout(std430, binding = 1) writeonly buffer Bits { uint bits[]; };
-layout(push_constant) uniform P { uint frame; uint width; uint height; uint row0; uint row1; uint iters; } p;
+layout(push_constant) uniform P { uint frame; uint width; uint height; uint row0; uint row1; uint iters; uint scene; } p;
 
 uint X0, Y0, C;
 
