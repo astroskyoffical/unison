@@ -158,3 +158,29 @@ native linked-node multi-GPU.
 ## Ruled out
 
 - Patching nvlddmkm for SLI (test-signing, anti-cheat, per-driver breakage).
+
+## Split-frame bench (2026-12-17)
+
+Standard test: Metro: Last Light Redux, 1280x720 (r_res in Steam userdata
+287390\remote\user.cfg), quality preset as the owner set it, DX11 via DXVK 3.2,
+twin on the Radeon iGPU. Publisher logo video moved to
+`_UNISON_backup_videos` in the game folder (RESTORE-videos.ps1 puts it back).
+Close Metro with a window close, never a kill: it saves its settings then.
+
+- `tools/bench/metro-launch.ps1` closes Metro normally, launches it through
+  Steam, presses Enter through title and Continue, and prints READY when the
+  level runs (new-pipeline count flat for 20 s and frames flowing).
+- `tools/bench/metro-measure.ps1 -Plan tools/bench/plans/<plan>.json` runs each
+  idea in the running level: writes the settings (the layer re-reads them
+  live, no restart), settles, plays a fixed strafe/look pattern, and reports
+  median fps, iGPU lateness (time the game waited for the twin per frame),
+  band size, exchange cost and scene PSNR (DXVK overlay area left out).
+- Layer stats: `target/live/split-stats.json` (twice a second);
+  band pictures `split-game.ppm` / `split-twin.ppm` every 300 frames.
+- Settings: split, auto (+ split_min/split_max), clip_twin, clip_game, top,
+  split_marker, split_test, validate.
+
+Constraint found: only the RTX 5080 has VK_EXT_discard_rectangles (8); the
+Radeon iGPU has none, so the iGPU can be limited to one rectangle per pass.
+Multi-slice / interleave / checkerboard / hex layouts on the iGPU would need
+fragment-shader patching (and screen-space effects need neighbour pixels).

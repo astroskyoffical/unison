@@ -1,0 +1,5 @@
+[
+  { "name": "profile: mirror 25%",       "settings": { "split": 0.25, "profile": true } },
+  { "name": "reset",                     "settings": { "split": 0.25 } },
+  { "name": "profile: iGPU clipped 5%",  "settings": { "split": 0.05, "clip_twin": true, "profile": true } }
+]

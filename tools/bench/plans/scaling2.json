@@ -1,0 +1,12 @@
+[
+  { "name": "mirror 25%",                "settings": { "split": 0.25 } },
+  { "name": "iGPU clipped 25%",          "settings": { "split": 0.25, "clip_twin": true } },
+  { "name": "iGPU clipped 10%",          "settings": { "split": 0.10, "clip_twin": true } },
+  { "name": "iGPU clipped 5%",           "settings": { "split": 0.05, "clip_twin": true } },
+  { "name": "both clipped 40%",          "settings": { "split": 0.40, "clip_twin": true, "clip_game": true } },
+  { "name": "both clipped 25%",          "settings": { "split": 0.25, "clip_twin": true, "clip_game": true } },
+  { "name": "both clipped 10%",          "settings": { "split": 0.10, "clip_twin": true, "clip_game": true } },
+  { "name": "auto, bottom band",         "settings": { "auto": true, "split_min": 0.02, "split_max": 0.6, "clip_twin": true, "clip_game": true } },
+  { "name": "auto, top band",            "settings": { "auto": true, "split_min": 0.02, "split_max": 0.6, "clip_twin": true, "clip_game": true, "top": true } },
+  { "name": "profile both clipped 25%",  "settings": { "split": 0.25, "clip_twin": true, "clip_game": true, "profile": true } }
+]

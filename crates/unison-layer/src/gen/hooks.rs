@@ -5171,7 +5171,7 @@ pub unsafe extern "system" fn hook_vkCreateComputePipelines(device: crate::vk::D
         let mut tw_out_p_pipelines = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateComputePipelines {
             let t0 = tw_first;
-            let t1 = map.get(pipeline_cache);
+            let t1 = twin::cache_or(tw, map.get(pipeline_cache));
             let t2 = create_info_count;
             let t3 = tr_slice_VkComputePipelineCreateInfo(&map, &mut ar, p_create_infos, (create_info_count) as usize);
             let t4 = std::ptr::null();
@@ -5432,7 +5432,7 @@ pub unsafe extern "system" fn hook_vkCreateExecutionGraphPipelinesAMDX(device: c
         let mut tw_out_p_pipelines = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateExecutionGraphPipelinesAMDX {
             let t0 = tw_first;
-            let t1 = map.get(pipeline_cache);
+            let t1 = twin::cache_or(tw, map.get(pipeline_cache));
             let t2 = create_info_count;
             let t3 = tr_slice_VkExecutionGraphPipelineCreateInfoAMDX(&map, &mut ar, p_create_infos, (create_info_count) as usize);
             let t4 = std::ptr::null();
@@ -5512,7 +5512,7 @@ pub unsafe extern "system" fn hook_vkCreateGraphicsPipelines(device: crate::vk::
         let mut tw_out_p_pipelines = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateGraphicsPipelines {
             let t0 = tw_first;
-            let t1 = map.get(pipeline_cache);
+            let t1 = twin::cache_or(tw, map.get(pipeline_cache));
             let t2 = create_info_count;
             let t3 = tr_slice_VkGraphicsPipelineCreateInfo(&map, &mut ar, p_create_infos, (create_info_count) as usize);
             let t4 = std::ptr::null();
@@ -5774,7 +5774,7 @@ pub unsafe extern "system" fn hook_vkCreateRayTracingPipelinesNV(device: crate::
         let mut tw_out_p_pipelines = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateRayTracingPipelinesNV {
             let t0 = tw_first;
-            let t1 = map.get(pipeline_cache);
+            let t1 = twin::cache_or(tw, map.get(pipeline_cache));
             let t2 = create_info_count;
             let t3 = tr_slice_VkRayTracingPipelineCreateInfoNV(&map, &mut ar, p_create_infos, (create_info_count) as usize);
             let t4 = std::ptr::null();
@@ -6653,7 +6653,7 @@ pub unsafe extern "system" fn hook_vkDestroyPipelineCache(device: crate::vk::Dev
         map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyPipelineCache {
             let t0 = tw_first;
-            let t1 = map.get(pipeline_cache);
+            let t1 = twin::cache_or(tw, map.get(pipeline_cache));
             let t2 = std::ptr::null();
             { f(t0, t1, t2); }
         }
@@ -7167,7 +7167,7 @@ pub unsafe extern "system" fn hook_vkMergePipelineCaches(device: crate::vk::Devi
         map.clear_missing();
         if let Some(f) = tw.fns.vkMergePipelineCaches {
             let t0 = tw_first;
-            let t1 = map.get(dst_cache);
+            let t1 = twin::cache_or(tw, map.get(dst_cache));
             let t2 = src_cache_count;
             let t3 = ar.map_handles(p_src_caches, (src_cache_count) as usize, &map);
             if map.missing() > 0 { twin::note_skip("vkMergePipelineCaches"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkMergePipelineCaches", rb); } }

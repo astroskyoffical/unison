@@ -26,7 +26,8 @@ use std::time::Instant;
 mod gen;
 mod spirv;
 pub mod twin;
-mod split;
+pub mod split;
+mod profile;
 
 use unison_core::live::{LiveStatus, StepState};
 use unison_core::trace::{Access, AccessMode, Format, Frame, GraphicsApi, Pass, PassKind, Resource, Trace};
@@ -304,7 +305,7 @@ impl Global {
 unsafe fn tw<T, H: Handle + Copy>(h: H, name: &[u8]) -> Option<T> {
     let ctx = twin::lookup_ctx(key(h))?;
     ctx.twin.as_ref()?;
-    let f = twin::special_lookup(name).or_else(|| gen::hooks::lookup(name))?;
+    let f = split::lookup(name).or_else(|| twin::special_lookup(name)).or_else(|| gen::hooks::lookup(name))?;
     Some(std::mem::transmute_copy(&f))
 }
 
@@ -327,24 +328,106 @@ struct Settings {
     /// Draw a thin line on the seam where the second GPU's part starts.
     #[serde(default)]
     split_marker: bool,
+    /// Step 2: clip frame-sized passes to each GPU's own region.
+    #[serde(default)]
+    clip_game: bool,
+    #[serde(default)]
+    clip_twin: bool,
     /// Diagnostic: paint the second GPU's image magenta before read-back.
     #[serde(default)]
     split_test: bool,
+    /// Move the band with the measured load (between split_min and split_max).
+    #[serde(default)]
+    auto: bool,
+    #[serde(default)]
+    split_min: Option<f32>,
+    #[serde(default)]
+    split_max: Option<f32>,
+    /// The second GPU's band at the top of the frame instead of the bottom.
+    #[serde(default)]
+    top: bool,
+    /// Time the second GPU's work for 60 frames (when this turns on).
+    #[serde(default)]
+    profile: bool,
+}
+
+/// Split settings, re-read from the settings file while the game runs (the
+/// bench changes them without restarting the game).
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Live {
+    pub split: f32,
+    pub marker: bool,
+    pub clip_game: bool,
+    pub clip_twin: bool,
+    pub test: bool,
+    pub auto: bool,
+    pub min: f32,
+    pub max: f32,
+    pub top: bool,
+    pub profile: bool,
+}
+
+fn settings_path() -> Option<PathBuf> {
+    std::env::var_os("UNISON_SETTINGS").map(PathBuf::from).or_else(|| dll_dir().map(|d| d.join("unison-settings.json")))
+}
+
+fn live_from(s: &Settings) -> Live {
+    let max = s.split_max.unwrap_or(0.6).clamp(0.01, 1.0);
+    Live {
+        split: s.split,
+        marker: s.split_marker,
+        clip_game: s.clip_game,
+        clip_twin: s.clip_twin,
+        test: s.split_test,
+        auto: s.auto,
+        min: s.split_min.unwrap_or(0.02).clamp(0.005, max),
+        max,
+        top: s.top,
+        profile: s.profile,
+    }
+}
+
+/// Current split settings; the file is checked at most twice a second.
+pub fn live() -> Live {
+    struct L {
+        v: Live,
+        checked: Instant,
+        mtime: Option<std::time::SystemTime>,
+    }
+    static S: OnceLock<Mutex<L>> = OnceLock::new();
+    let m = S.get_or_init(|| Mutex::new(L { v: live_from(settings()), checked: Instant::now(), mtime: None }));
+    let mut l = m.lock().unwrap();
+    if l.checked.elapsed().as_millis() >= 500 {
+        l.checked = Instant::now();
+        if let Some(p) = settings_path() {
+            let mt = std::fs::metadata(&p).and_then(|m| m.modified()).ok();
+            if mt.is_some() && mt != l.mtime {
+                l.mtime = mt;
+                if let Some(s) = std::fs::read(&p).ok().and_then(|b| serde_json::from_slice::<Settings>(&b).ok()) {
+                    let v = live_from(&s);
+                    if format!("{:?}", v) != format!("{:?}", l.v) {
+                        log_line(format!("Split settings now: {v:?}"));
+                    }
+                    l.v = v;
+                }
+            }
+        }
+    }
+    l.v
 }
 
 pub fn split_test() -> bool {
-    settings().split_test
+    live().test
 }
 
 fn settings() -> &'static Settings {
     static S: OnceLock<Settings> = OnceLock::new();
     S.get_or_init(|| {
-        let path = std::env::var_os("UNISON_SETTINGS").map(PathBuf::from).or_else(|| dll_dir().map(|d| d.join("unison-settings.json")));
-        path.and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        settings_path().and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
     })
 }
 
-fn dll_dir() -> Option<PathBuf> {
+pub fn dll_dir() -> Option<PathBuf> {
     use std::os::windows::ffi::OsStringExt;
     extern "system" {
         fn GetModuleHandleExW(flags: u32, addr: *const c_void, out: *mut *mut c_void) -> i32;
@@ -1679,9 +1762,7 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
     let mut stitched = *info;
     if let Some(ctx) = twin::lookup_ctx(key(q)) {
         if let Some(t) = ctx.twin.as_ref() {
-            let sp = settings();
-            let frac = std::env::var("UNISON_SPLIT").ok().and_then(|v| v.parse().ok()).unwrap_or(sp.split);
-            if split::before_present(t, &ctx.a, q, &*info, frac, sp.split_marker) {
+            if split::before_present(t, &ctx.a, q, &*info, live()) {
                 stitched.wait_semaphore_count = 0;
                 stitched.p_wait_semaphores = std::ptr::null();
             }
@@ -2003,7 +2084,7 @@ pub unsafe extern "system" fn vkGetDeviceProcAddr(dev: vk::Device, name: *const 
         }
     }
     if twin::lookup_ctx(key(dev)).is_some_and(|c| c.twin.is_some()) {
-        if let Some(f) = twin::special_lookup(n.to_bytes()).or_else(|| gen::hooks::lookup(n.to_bytes())) {
+        if let Some(f) = split::lookup(n.to_bytes()).or_else(|| twin::special_lookup(n.to_bytes())).or_else(|| gen::hooks::lookup(n.to_bytes())) {
             return Some(f);
         }
     }

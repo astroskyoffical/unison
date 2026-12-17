@@ -1,0 +1,6 @@
+[
+  { "name": "twin on 5080: mirror 25%",        "settings": { "twin": "same", "split": 0.25 } },
+  { "name": "twin on 5080: both clipped 25%",  "settings": { "twin": "same", "split": 0.25, "clip_twin": true, "clip_game": true } },
+  { "name": "twin on 5080: both clipped 50%",  "settings": { "twin": "same", "split": 0.50, "clip_twin": true, "clip_game": true, "split_max": 0.6 } },
+  { "name": "twin on 5080: profile",           "settings": { "twin": "same", "split": 0.25, "clip_twin": true, "clip_game": true, "profile": true } }
+]

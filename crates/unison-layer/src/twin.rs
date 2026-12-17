@@ -425,6 +425,7 @@ pub unsafe fn twin_cb(tw: &Twin, cb: vk::CommandBuffer) -> Option<vk::CommandBuf
 
 pub unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: *const vk::CommandBufferBeginInfo) -> vk::Result {
     let (a, tw) = ctx!(cb);
+    gpu_writes().lock().unwrap().remove(&cb.as_raw());
     let r = (a.vkBeginCommandBuffer.unwrap())(cb, info);
     if let Some(tw) = tw {
         if let Some(tb) = twin_cb(tw, cb) {
@@ -433,6 +434,7 @@ pub unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: 
             let ti = crate::gen::translate::tr_VkCommandBufferBeginInfo(&map, &mut ar, info);
             drop(map);
             (tw.fns.vkBeginCommandBuffer.unwrap())(tb, ti);
+            crate::profile::cb_begin(tw, tb);
         }
     }
     r
@@ -442,6 +444,7 @@ pub unsafe extern "system" fn end_command_buffer(cb: vk::CommandBuffer) -> vk::R
     let (a, tw) = ctx!(cb);
     let r = (a.vkEndCommandBuffer.unwrap())(cb);
     if let Some(tb) = tw.and_then(|tw| twin_cb(tw, cb)) {
+        crate::profile::cb_end(tw.unwrap(), tb);
         (tw.unwrap().fns.vkEndCommandBuffer.unwrap())(tb);
     }
     r
@@ -561,7 +564,7 @@ unsafe fn shadow_map(tw: &Twin, mem: vk::DeviceMemory, off: u64, pp: *mut *mut c
     let mut mems = state(tw).mems.lock().unwrap();
     let Some(m) = mems.get_mut(&mem.as_raw()) else { return };
     m.mapped = Some(((*pp) as *mut u8).wrapping_sub(off as usize));
-    if !m.host_visible || m.cached || std::env::var("UNISON_NO_SHADOW").is_ok() {
+    if !m.host_visible || std::env::var("UNISON_NO_SHADOW").is_ok() {
         return;
     }
     if m.shadow.is_null() {
@@ -644,6 +647,8 @@ unsafe fn sync_shadow(m: &MemInfo, real: *mut u8, scratch: &mut Vec<*mut c_void>
 /// Copy what the game wrote into host-visible memory to the twin's copies of
 /// the resources bound there.
 pub unsafe fn sync_mapped(tw: &Twin, only: Option<u64>) {
+    let _t = CpuTimer(std::time::Instant::now(), &SYNC_NS);
+    SYNC_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let st = state(tw);
     let mems = st.mems.lock().unwrap();
     let mut scratch = Vec::new();
@@ -658,6 +663,7 @@ pub unsafe fn sync_mapped(tw: &Twin, only: Option<u64>) {
         }
         for &(off, size, b) in &m.bound {
             let size = size.min(m.size.saturating_sub(off));
+            CACHED_BYTES.fetch_add(size, std::sync::atomic::Ordering::Relaxed);
             std::ptr::copy_nonoverlapping(base.add(off as usize), b, size as usize);
         }
     }
@@ -712,6 +718,7 @@ unsafe fn twin_memory(tw: &Twin, req: vk::MemoryRequirements, host_visible: bool
 }
 
 unsafe fn bind_buffer_twin(tw: &Twin, buf: vk::Buffer, mem: vk::DeviceMemory, off: u64, a_size: u64) {
+    buffer_memory().lock().unwrap().insert(buf.as_raw(), (mem.as_raw(), off, a_size));
     let tb = tw.map.lock().unwrap().get(buf);
     if tb.as_raw() == 0 {
         return;
@@ -800,7 +807,12 @@ pub unsafe extern "system" fn bind_image_memory2(dev: vk::Device, n: u32, infos:
 /// Submit the twin's copies of a game submission. Returns its number on the
 /// twin's timeline (0 when there is no timeline).
 unsafe fn submit_twin(tw: &Twin, cbs: Vec<vk::CommandBuffer>) -> u64 {
+    let _t = CpuTimer(std::time::Instant::now(), &SUBMIT_NS);
     sync_mapped(tw, None);
+    let writes: Vec<(u64, u64, u64)> = {
+        let g = gpu_writes().lock().unwrap();
+        cbs.iter().filter_map(|c| g.get(&c.as_raw())).flatten().copied().collect()
+    };
     let tl: Vec<vk::CommandBuffer> = cbs.into_iter().filter_map(|c| twin_cb(tw, c)).collect();
     let sem = timeline(tw);
     let _q = queue_lock();
@@ -823,6 +835,10 @@ unsafe fn submit_twin(tw: &Twin, cbs: Vec<vk::CommandBuffer>) -> u64 {
         return e.last;
     }
     e.last = serial;
+    if !writes.is_empty() {
+        let mut f = in_flight().lock().unwrap();
+        f.extend(writes.into_iter().map(|(m, o, n)| (serial, m, o, n)));
+    }
     serial
 }
 
@@ -889,6 +905,7 @@ unsafe fn wait_serial(tw: &Twin, serial: u64, place: &str) {
         return;
     };
     let t0 = std::time::Instant::now();
+    let _late = Late(t0);
     loop {
         let info = vk::SemaphoreWaitInfo::default().semaphores(std::slice::from_ref(&sem)).values(std::slice::from_ref(&serial));
         let r = (tw.fns.vkWaitSemaphores.unwrap())(tw.device, &info, 250_000_000);
@@ -930,6 +947,7 @@ pub unsafe extern "system" fn wait_for_fences(dev: vk::Device, n: u32, fences: *
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
         let s = (0..n as usize).map(|i| fence_serial(tw, *fences.add(i))).max().unwrap_or(0);
         wait_serial(tw, s, "game waits for a fence");
+        read_back(tw, s);
     }
     r
 }
@@ -938,9 +956,11 @@ pub unsafe extern "system" fn get_fence_status(dev: vk::Device, fence: vk::Fence
     let (a, tw) = ctx!(dev);
     let r = (a.vkGetFenceStatus.unwrap())(dev, fence);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
-        if !twin_done(tw, fence_serial(tw, fence)) {
+        let s = fence_serial(tw, fence);
+        if !twin_done(tw, s) {
             return vk::Result::NOT_READY;
         }
+        read_back(tw, s);
     }
     r
 }
@@ -953,6 +973,7 @@ pub unsafe extern "system" fn wait_semaphores(dev: vk::Device, info: *const vk::
         let i = &*info;
         let s = (0..i.semaphore_count as usize).map(|k| sem_serial(tw, *i.p_semaphores.add(k), *i.p_values.add(k))).max().unwrap_or(0);
         wait_serial(tw, s, "game waits for a semaphore");
+        read_back(tw, s);
     }
     r
 }
@@ -962,7 +983,9 @@ pub unsafe extern "system" fn get_semaphore_counter_value(dev: vk::Device, sem: 
     let f = a.vkGetSemaphoreCounterValue.unwrap();
     let r = f(dev, sem, out);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
-        wait_serial(tw, sem_serial(tw, sem, *out), "game reads a semaphore");
+        let s = sem_serial(tw, sem, *out);
+        wait_serial(tw, s, "game reads a semaphore");
+        read_back(tw, s);
     }
     r
 }
@@ -1029,23 +1052,28 @@ pub unsafe extern "system" fn queue_submit2(q: vk::Queue, n: u32, submits: *cons
 
 pub unsafe extern "system" fn queue_wait_idle(q: vk::Queue) -> vk::Result {
     let (a, tw) = ctx!(q);
+    let r = (a.vkQueueWaitIdle.unwrap())(q);
     if let Some(tw) = tw {
         wait_twin(tw, "vkQueueWaitIdle");
+        read_back(tw, u64::MAX);
     }
-    (a.vkQueueWaitIdle.unwrap())(q)
+    r
 }
 
 pub unsafe extern "system" fn device_wait_idle(dev: vk::Device) -> vk::Result {
     let (a, tw) = ctx!(dev);
+    let r = (a.vkDeviceWaitIdle.unwrap())(dev);
     if let Some(tw) = tw {
         (tw.fns.vkDeviceWaitIdle.unwrap())(tw.device);
+        read_back(tw, u64::MAX);
     }
-    (a.vkDeviceWaitIdle.unwrap())(dev)
+    r
 }
 
 /// After the game presents: keep the twin in step (stage 1: wait for it).
 pub unsafe fn after_present(tw: &Twin) -> u64 {
     wait_twin(tw, "after present");
+    save_cache(tw, false);
     state(tw).frames.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
 }
 
@@ -1113,6 +1141,13 @@ pub fn special_lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkQueueWaitIdle" => queue_wait_idle as *const (),
             b"vkDeviceWaitIdle" => device_wait_idle as *const (),
             b"vkWaitForFences" => wait_for_fences as *const (),
+            b"vkCmdCopyBuffer" => cmd_copy_buffer as *const (),
+            b"vkCmdCopyBuffer2" | b"vkCmdCopyBuffer2KHR" => cmd_copy_buffer2 as *const (),
+            b"vkCmdCopyImageToBuffer" => cmd_copy_image_to_buffer as *const (),
+            b"vkCmdCopyImageToBuffer2" | b"vkCmdCopyImageToBuffer2KHR" => cmd_copy_image_to_buffer2 as *const (),
+            b"vkCmdCopyQueryPoolResults" => cmd_copy_query_pool_results as *const (),
+            b"vkCmdFillBuffer" => cmd_fill_buffer as *const (),
+            b"vkCmdUpdateBuffer" => cmd_update_buffer as *const (),
             b"vkGetFenceStatus" => get_fence_status as *const (),
             b"vkWaitSemaphores" | b"vkWaitSemaphoresKHR" => wait_semaphores as *const (),
             b"vkGetSemaphoreCounterValue" | b"vkGetSemaphoreCounterValueKHR" => get_semaphore_counter_value as *const (),
@@ -1201,7 +1236,8 @@ pub fn probe(game_gpu_name: &str, which: &str) -> Option<&'static Probe> {
         let pd = pds.iter().copied().find(|&pd| {
             let (t, n) = info(pd);
             if which == "same" {
-                n == game_gpu_name
+                // The game's GPU (the layer may have renamed it for the game).
+                n == game_gpu_name || t == vk::PhysicalDeviceType::DISCRETE_GPU
             } else {
                 t == vk::PhysicalDeviceType::INTEGRATED_GPU || (t != vk::PhysicalDeviceType::CPU && n != game_gpu_name)
             }
@@ -1559,6 +1595,7 @@ pub unsafe fn wait_twin(tw: &Twin, place: &str) {
 /// Bounded fence wait on the twin (see wait_twin).
 pub unsafe fn wait_fence(tw: &Twin, fence: vk::Fence, place: &str) {
     let t0 = std::time::Instant::now();
+    let _late = Late(t0);
     loop {
         let r = (tw.fns.vkWaitForFences.unwrap())(tw.device, 1, &fence, vk::TRUE, 250_000_000);
         if r != vk::Result::TIMEOUT {
@@ -1704,4 +1741,243 @@ pub unsafe extern "system" fn update_descriptor_sets(
     if !out.is_empty() || !cs.is_empty() {
         (tw.fns.vkUpdateDescriptorSets.unwrap())(tw.device, out.len() as u32, out.as_ptr(), cs.len() as u32, cs.as_ptr());
     }
+}
+
+// ---- The twin's pipeline cache -----------------------------------------------
+//
+// Kept on disk next to the layer (cache\<second GPU>.bin): the second GPU
+// compiles each of the game's pipelines once, not on every launch.
+
+struct Cache {
+    cache: u64,
+    path: Option<std::path::PathBuf>,
+    saved: usize,
+    last_save: std::time::Instant,
+}
+
+fn caches() -> &'static Mutex<HashMap<u64, Cache>> {
+    static C: OnceLock<Mutex<HashMap<u64, Cache>>> = OnceLock::new();
+    C.get_or_init(Default::default)
+}
+
+fn cache_path(tw: &Twin) -> Option<std::path::PathBuf> {
+    let name: String = state(tw).name.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+    let exe = std::env::current_exe().ok()?.file_stem()?.to_string_lossy().into_owned();
+    Some(crate::dll_dir()?.join("cache").join(format!("{exe}-{name}.bin")))
+}
+
+/// The game's pipeline cache on the twin, or the twin's own when it has none.
+pub unsafe fn cache_or(tw: &Twin, c: vk::PipelineCache) -> vk::PipelineCache {
+    PIPELINES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    if c.as_raw() != 0 {
+        return c;
+    }
+    let mut all = caches().lock().unwrap();
+    let e = all.entry(tw.device.as_raw()).or_insert_with(|| {
+        let path = cache_path(tw);
+        let data = path.as_ref().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
+        let ci = vk::PipelineCacheCreateInfo::default().initial_data(&data);
+        let mut pc = vk::PipelineCache::null();
+        if (tw.fns.vkCreatePipelineCache.unwrap())(tw.device, &ci, std::ptr::null(), &mut pc) == vk::Result::SUCCESS {
+            crate::log_line(format!("Twin pipeline cache: {} loaded ({:.1} MB)", path.as_ref().map(|p| p.display().to_string()).unwrap_or_default(), data.len() as f64 / 1e6));
+        }
+        Cache { cache: pc.as_raw(), path, saved: data.len(), last_save: std::time::Instant::now() }
+    });
+    vk::PipelineCache::from_raw(e.cache)
+}
+
+/// Write the twin's cache to disk when it grew (at most every 30 s).
+pub unsafe fn save_cache(tw: &Twin, force: bool) {
+    let mut all = caches().lock().unwrap();
+    let Some(e) = all.get_mut(&tw.device.as_raw()) else { return };
+    if e.cache == 0 || (!force && e.last_save.elapsed().as_secs() < 30) {
+        return;
+    }
+    e.last_save = std::time::Instant::now();
+    let pc = vk::PipelineCache::from_raw(e.cache);
+    let mut size = 0usize;
+    (tw.fns.vkGetPipelineCacheData.unwrap())(tw.device, pc, &mut size, std::ptr::null_mut());
+    if size <= e.saved {
+        return;
+    }
+    let mut data = vec![0u8; size];
+    if (tw.fns.vkGetPipelineCacheData.unwrap())(tw.device, pc, &mut size, data.as_mut_ptr() as *mut c_void) != vk::Result::SUCCESS {
+        return;
+    }
+    data.truncate(size);
+    if let Some(p) = &e.path {
+        let _ = std::fs::create_dir_all(p.parent().unwrap());
+        let tmp = p.with_extension("tmp");
+        if std::fs::write(&tmp, &data).is_ok() && std::fs::rename(&tmp, p).is_ok() {
+            e.saved = size;
+        }
+    }
+}
+
+
+/// Pipeline creations on the twin (the bench uses it to tell loading apart
+/// from play: loading creates many).
+pub static PIPELINES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Adds the time of a wait for the twin to the split's lateness counter.
+struct Late(std::time::Instant);
+impl Drop for Late {
+    fn drop(&mut self) {
+        crate::split::LATE_NS.fetch_add(self.0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+
+// ---- CPU cost of mirroring (reported in split-stats.json) -------------------
+
+pub static SYNC_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static SYNC_CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static CACHED_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static SUBMIT_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Adds the time until it is dropped to a counter.
+pub struct CpuTimer(pub std::time::Instant, pub &'static std::sync::atomic::AtomicU64);
+impl Drop for CpuTimer {
+    fn drop(&mut self) {
+        self.1.fetch_add(self.0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// Total size of host-visible memory the game has mapped, shadowed and not.
+pub fn mapped_totals(tw: &Twin) -> (u64, u64, usize) {
+    let mems = state(tw).mems.lock().unwrap();
+    let mut sh = 0;
+    let mut other = 0;
+    let mut n = 0;
+    for m in mems.values() {
+        if m.mapped.is_some() {
+            n += 1;
+            if m.shadow.is_null() {
+                other += m.size;
+            } else {
+                sh += m.size;
+            }
+        }
+    }
+    (sh, other, n)
+}
+
+
+// ---- GPU results into shadowed memory -----------------------------------------
+//
+// The game reads its shadow, not the driver's mapping. Where the game GPU
+// writes into host-visible memory (copies to buffers, query results, fills,
+// updates), those ranges are noted per command buffer; once the game has
+// waited for that submission, they are copied from the driver's mapping
+// into the shadow, so the game reads the GPU's results.
+
+/// Game buffer -> (memory, offset, size) it is bound to.
+fn buffer_memory() -> &'static Mutex<HashMap<u64, (u64, u64, u64)>> {
+    static B: OnceLock<Mutex<HashMap<u64, (u64, u64, u64)>>> = OnceLock::new();
+    B.get_or_init(Default::default)
+}
+
+/// Ranges (memory, offset, size) the GPU writes, per game command buffer.
+fn gpu_writes() -> &'static Mutex<HashMap<u64, Vec<(u64, u64, u64)>>> {
+    static W: OnceLock<Mutex<HashMap<u64, Vec<(u64, u64, u64)>>>> = OnceLock::new();
+    W.get_or_init(Default::default)
+}
+
+/// Submitted GPU writes: (twin serial, memory, offset, size).
+fn in_flight() -> &'static Mutex<Vec<(u64, u64, u64, u64)>> {
+    static F: OnceLock<Mutex<Vec<(u64, u64, u64, u64)>>> = OnceLock::new();
+    F.get_or_init(Default::default)
+}
+
+pub static READBACK_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn note_gpu_write(cb: vk::CommandBuffer, buf: vk::Buffer) {
+    note_gpu_write_range(cb, buf, 0, vk::WHOLE_SIZE);
+}
+
+/// GPU writes bytes [at, at + len) of a buffer (len WHOLE_SIZE: to its end).
+fn note_gpu_write_range(cb: vk::CommandBuffer, buf: vk::Buffer, at: u64, len: u64) {
+    let Some(&(mem, off, size)) = buffer_memory().lock().unwrap().get(&buf.as_raw()) else { return };
+    if at >= size {
+        return;
+    }
+    let len = if len == vk::WHOLE_SIZE { size - at } else { len.min(size - at) };
+    gpu_writes().lock().unwrap().entry(cb.as_raw()).or_default().push((mem, off + at, len));
+}
+
+/// Copy finished GPU writes (submissions up to `upto`) into the shadows.
+unsafe fn read_back(tw: &Twin, upto: u64) {
+    let done: Vec<(u64, u64, u64, u64)> = {
+        let mut f = in_flight().lock().unwrap();
+        if f.is_empty() {
+            return;
+        }
+        let (d, keep): (Vec<_>, Vec<_>) = f.drain(..).partition(|e| e.0 <= upto);
+        *f = keep;
+        d
+    };
+    let mems = state(tw).mems.lock().unwrap();
+    for (_, mem, off, size) in done {
+        let Some(m) = mems.get(&mem) else { continue };
+        let (Some(real), false) = (m.mapped, m.shadow.is_null()) else { continue };
+        let n = size.min(m.size.saturating_sub(off)) as usize;
+        std::ptr::copy_nonoverlapping(real.add(off as usize), m.shadow.add(off as usize), n);
+        // Not written by the game: whole pages inside the range stay clean
+        // (the driver mapping already holds these bytes).
+        let p0 = (off + 4095) / 4096 * 4096;
+        let p1 = (off + n as u64) / 4096 * 4096;
+        if p1 > p0 {
+            ResetWriteWatch(m.shadow.add(p0 as usize) as *mut c_void, (p1 - p0) as usize);
+        }
+        READBACK_BYTES.fetch_add(n as u64, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+pub unsafe extern "system" fn cmd_copy_buffer(cb: vk::CommandBuffer, src: vk::Buffer, dst: vk::Buffer, n: u32, r: *const vk::BufferCopy) {
+    crate::gen::hooks::hook_vkCmdCopyBuffer(cb, src, dst, n, r);
+    for c in std::slice::from_raw_parts(r, n as usize) {
+        note_gpu_write_range(cb, dst, c.dst_offset, c.size);
+    }
+}
+
+pub unsafe extern "system" fn cmd_copy_buffer2(cb: vk::CommandBuffer, info: *const vk::CopyBufferInfo2) {
+    crate::gen::hooks::hook_vkCmdCopyBuffer2(cb, info);
+    let i = &*info;
+    for c in std::slice::from_raw_parts(i.p_regions, i.region_count as usize) {
+        note_gpu_write_range(cb, i.dst_buffer, c.dst_offset, c.size);
+    }
+}
+
+pub unsafe extern "system" fn cmd_copy_image_to_buffer(cb: vk::CommandBuffer, img: vk::Image, layout: vk::ImageLayout, dst: vk::Buffer, n: u32, r: *const vk::BufferImageCopy) {
+    crate::gen::hooks::hook_vkCmdCopyImageToBuffer(cb, img, layout, dst, n, r);
+    note_gpu_write(cb, dst);
+}
+
+pub unsafe extern "system" fn cmd_copy_image_to_buffer2(cb: vk::CommandBuffer, info: *const vk::CopyImageToBufferInfo2) {
+    crate::gen::hooks::hook_vkCmdCopyImageToBuffer2(cb, info);
+    note_gpu_write(cb, (*info).dst_buffer);
+}
+
+pub unsafe extern "system" fn cmd_copy_query_pool_results(
+    cb: vk::CommandBuffer,
+    pool: vk::QueryPool,
+    first: u32,
+    count: u32,
+    dst: vk::Buffer,
+    off: vk::DeviceSize,
+    stride: vk::DeviceSize,
+    flags: vk::QueryResultFlags,
+) {
+    crate::gen::hooks::hook_vkCmdCopyQueryPoolResults(cb, pool, first, count, dst, off, stride, flags);
+    note_gpu_write_range(cb, dst, off, stride * count as u64);
+}
+
+pub unsafe extern "system" fn cmd_fill_buffer(cb: vk::CommandBuffer, dst: vk::Buffer, off: vk::DeviceSize, size: vk::DeviceSize, data: u32) {
+    crate::gen::hooks::hook_vkCmdFillBuffer(cb, dst, off, size, data);
+    note_gpu_write_range(cb, dst, off, size);
+}
+
+pub unsafe extern "system" fn cmd_update_buffer(cb: vk::CommandBuffer, dst: vk::Buffer, off: vk::DeviceSize, size: vk::DeviceSize, data: *const c_void) {
+    crate::gen::hooks::hook_vkCmdUpdateBuffer(cb, dst, off, size, data);
+    note_gpu_write_range(cb, dst, off, size);
 }

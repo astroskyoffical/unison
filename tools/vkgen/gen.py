@@ -375,7 +375,9 @@ for n in dev_cmds:
             targs.append("tw_first")
             continue
         if m.type in handles and m.ptr == 0:
-            targs.append(f"map.get({pn})")
+            # Pipeline creation without a cache uses the twin's own on-disk
+            # cache, so the second GPU compiles each pipeline once, ever.
+            targs.append(f"twin::cache_or(tw, map.get({pn}))" if m.type == "VkPipelineCache" else f"map.get({pn})")
         elif m.type in handles and m.ptr == 1 and m.const and m.len:
             ln = m.len.split(",")[0]
             idx = [x.name for x in vkp].index(ln) if ln in [x.name for x in vkp] else None
