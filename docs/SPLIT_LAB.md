@@ -128,3 +128,18 @@ thread waiting), then sort-last.
   ~13 ms estimated from 2560x1440. Next: profile the iGPU under AFR
   (profiler is tied to the band path) and time the 19 MB frame handoff.
 - 5080 unlocked afterwards (tools/gpu/unlock-5080.ps1).
+
+## Metro GPU-max workload (2026-12-17, 5080 at stock clocks)
+
+- Metro accepts only its menu supersampling values (off, 0.25x, 0.5x, 2x,
+  3x, 4x = r_supersample 4.0); 6.25 and 9.0 are saved but render at 1x.
+- Heaviest windowed setup (games/metro-user.cfg.gpu-max, switch with
+  tools/bench/metro-config.ps1 -Mode gpu-max|owner): 3440x1440 windowed
+  (client 3424x1353), Very High, 4x SSAA, tessellation, SSGI, motion blur
+  high, Advanced PhysX off (CPU). Kitchen: 101 fps, 5080 99 % busy, 344 W of
+  a 360 W limit. GPU 9.72 ms/frame: supersampled scene 6848x2706 6.06 ms,
+  full-resolution passes 3.09 ms, the rest <0.6 ms. CPU ~3.5 threads busy.
+- V-Cache die = logical processors 0-15 (tools/cpu-l3.py). Process Lasso
+  (owner's) re-pins metro.exe to 0xFFFF0000 at once; not changed.
+- 60 fps in this game needs more pixels than a window allows: fullscreen
+  with NVIDIA DSR (about 1.78x: 4587x1920 + 4x SSAA ~ 57-60 fps).
