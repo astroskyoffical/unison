@@ -26,6 +26,7 @@ use std::time::Instant;
 mod gen;
 mod spirv;
 pub mod twin;
+mod split;
 
 use unison_core::live::{LiveStatus, StepState};
 use unison_core::trace::{Access, AccessMode, Format, Frame, GraphicsApi, Pass, PassKind, Resource, Trace};
@@ -319,6 +320,20 @@ struct Settings {
     twin: Option<String>,
     #[serde(default)]
     validate: bool,
+    /// Split frame: share of the frame's rows (from the bottom) the second
+    /// GPU renders; 0 = off (mirror only).
+    #[serde(default)]
+    split: f32,
+    /// Draw a thin line on the seam where the second GPU's part starts.
+    #[serde(default)]
+    split_marker: bool,
+    /// Diagnostic: paint the second GPU's image magenta before read-back.
+    #[serde(default)]
+    split_test: bool,
+}
+
+pub fn split_test() -> bool {
+    settings().split_test
 }
 
 fn settings() -> &'static Settings {
@@ -1024,6 +1039,8 @@ unsafe extern "system" fn get_swapchain_images(dev: vk::Device, sc: vk::Swapchai
     if (r == vk::Result::SUCCESS || r == vk::Result::INCOMPLETE) && !out.is_null() {
         if let Some(t) = twin::lookup_ctx(key(dev)).and_then(|c| c.twin.as_ref()) {
             twin::swapchain_images(t, std::slice::from_raw_parts(out, *count as usize));
+            let (fmt, ext, _) = *twin::state(t).swap_format.lock().unwrap();
+            split::note_swapchain_images(t, dev, sc, std::slice::from_raw_parts(out, *count as usize), fmt, ext);
         }
         let mut g = global();
         if let Some(d) = g.devices.get_mut(&key(dev)) {
@@ -1242,8 +1259,13 @@ unsafe extern "system" fn cmd_trace_rays(
 ) {
     let f = dev_fns!(cb);
     begin_pass_event(cb, |d| EventKind::TraceRays { w, h, accesses: bound_accesses(d, cb, vk::PipelineBindPoint::RAY_TRACING_KHR) });
-    if let Some(next) = f.trace_rays {
-        next(cb, rg, miss, hit, call, w, h, depth);
+    match tw::<vk::PFN_vkCmdTraceRaysKHR, _>(cb, b"vkCmdTraceRaysKHR") {
+        Some(hk) => hk(cb, rg, miss, hit, call, w, h, depth),
+        None => {
+            if let Some(next) = f.trace_rays {
+                next(cb, rg, miss, hit, call, w, h, depth);
+            }
+        }
     }
     end_pass_event(cb);
 }
@@ -1408,7 +1430,7 @@ fn add_wait(t: Instant) {
 unsafe extern "system" fn wait_for_fences(dev: vk::Device, n: u32, f: *const vk::Fence, all: vk::Bool32, timeout: u64) -> vk::Result {
     let fns = dev_fns!(dev);
     let t = Instant::now();
-    let r = (fns.wait_fences)(dev, n, f, all, timeout);
+    let r = match tw::<vk::PFN_vkWaitForFences, _>(dev, b"vkWaitForFences") { Some(h) => h(dev, n, f, all, timeout), None => (fns.wait_fences)(dev, n, f, all, timeout) };
     add_wait(t);
     r
 }
@@ -1443,9 +1465,12 @@ unsafe extern "system" fn device_wait_idle(dev: vk::Device) -> vk::Result {
 unsafe extern "system" fn wait_semaphores(dev: vk::Device, info: *const vk::SemaphoreWaitInfo, timeout: u64) -> vk::Result {
     let fns = dev_fns!(dev);
     let t = Instant::now();
-    let r = match fns.wait_semaphores {
-        Some(next) => next(dev, info, timeout),
-        None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
+    let r = match tw::<vk::PFN_vkWaitSemaphores, _>(dev, b"vkWaitSemaphores") {
+        Some(h) => h(dev, info, timeout),
+        None => match fns.wait_semaphores {
+            Some(next) => next(dev, info, timeout),
+            None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
+        },
     };
     add_wait(t);
     r
@@ -1493,9 +1518,13 @@ unsafe extern "system" fn queue_submit2(q: vk::Queue, n: u32, submits: *const vk
             }
         }
     }
-    match f.queue_submit2 {
-        Some(next) => next(q, n, submits, fence),
-        None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
+    // Through the twin when one runs (it submits the twin's copies too).
+    match tw::<vk::PFN_vkQueueSubmit2, _>(q, b"vkQueueSubmit2") {
+        Some(h) => h(q, n, submits, fence),
+        None => match f.queue_submit2 {
+            Some(next) => next(q, n, submits, fence),
+            None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
+        },
     }
 }
 
@@ -1645,9 +1674,22 @@ fn build_trace(g: &Global, d: &Dev) -> Trace {
 
 unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentInfoKHR) -> vk::Result {
     let f = dev_fns!(q);
+    // Split frame: the second GPU's strip is stitched in before the image is
+    // shown. That submission waited on the present's semaphores already.
+    let mut stitched = *info;
+    if let Some(ctx) = twin::lookup_ctx(key(q)) {
+        if let Some(t) = ctx.twin.as_ref() {
+            let sp = settings();
+            let frac = std::env::var("UNISON_SPLIT").ok().and_then(|v| v.parse().ok()).unwrap_or(sp.split);
+            if split::before_present(t, &ctx.a, q, &*info, frac, sp.split_marker) {
+                stitched.wait_semaphore_count = 0;
+                stitched.p_wait_semaphores = std::ptr::null();
+            }
+        }
+    }
     let t0 = Instant::now();
     let result = match f.queue_present {
-        Some(next) => next(q, info),
+        Some(next) => next(q, &stitched),
         None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
     };
     let t1 = Instant::now();
@@ -1662,6 +1704,12 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
             st.state = StepState::Running;
             st.progress = -1.0;
             st.detail = format!("Every call mirrored on {name}: frame {n}, {objects} objects mirrored; waits for it each frame");
+            if let Some(line) = split::status(tw_ref) {
+                let sp = guard.live.step_mut("Split frame");
+                sp.state = StepState::Running;
+                sp.progress = -1.0;
+                sp.detail = line;
+            }
         }
         let g = &mut *guard;
         g.present_thread.get_or_insert(std::thread::current().id());

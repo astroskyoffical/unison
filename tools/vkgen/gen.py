@@ -449,7 +449,7 @@ for n in dev_cmds:
     lines.append("        let mut map = tw.map.lock().unwrap();")
     lines.append("        let mut ar = Arena::default();")
     if vkp[0].type == "VkCommandBuffer":
-        lines.append(f"        if map.get_dispatch({first}.as_raw()) != 0 {{")
+        lines.append(f"        if map.get_dispatch({first}.as_raw()) == 0 {{ twin::count_no_cb(\"{n}\"); }} else {{ twin::count_cmd();")
     else:
         lines.append("        {")
     lines.append(f"        let tw_first = {first_tw};")

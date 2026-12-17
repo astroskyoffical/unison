@@ -33,6 +33,14 @@ impl Map {
         }
         H::from_raw(self.get_raw(raw))
     }
+    /// Like get_raw, without counting a miss.
+    pub fn get_raw_quiet(&self, raw: u64) -> u64 {
+        if raw == 0 {
+            0
+        } else {
+            self.handles.get(&raw).copied().unwrap_or(0)
+        }
+    }
     pub fn clear_missing(&self) {
         self.missing.set(0);
     }
@@ -204,8 +212,16 @@ pub struct MemInfo {
     pub host_visible: bool,
     /// Mapped pointer for offset 0 of the allocation, while the game has it mapped.
     pub mapped: Option<*mut u8>,
-    /// Resources bound into host-visible memory: (offset, size, twin mapping).
+    /// Resources bound into host-visible memory: (offset, size, twin
+    /// mapping), sorted by offset.
     pub bound: Vec<(u64, u64, *mut u8)>,
+    /// Largest bound size (bounds the backwards search in `bound`).
+    pub max_bound: u64,
+    /// Host-cached memory (readback): mapped straight through.
+    pub cached: bool,
+    /// Write-watched shadow of the whole allocation that the game writes
+    /// instead of the driver's mapping (write-combined memory only).
+    pub shadow: *mut u8,
 }
 unsafe impl Send for MemInfo {}
 
@@ -346,6 +362,7 @@ macro_rules! ctx {
 pub unsafe extern "system" fn get_device_queue(dev: vk::Device, fam: u32, idx: u32, out: *mut vk::Queue) {
     let (a, tw) = ctx!(dev);
     (a.vkGetDeviceQueue.unwrap())(dev, fam, idx, out);
+    crate::split::note_queue(*out, fam);
     if let Some(tw) = tw {
         tw.map.lock().unwrap().put_dispatch((*out).as_raw(), tw.queue_b.as_raw());
     }
@@ -354,6 +371,7 @@ pub unsafe extern "system" fn get_device_queue(dev: vk::Device, fam: u32, idx: u
 pub unsafe extern "system" fn get_device_queue2(dev: vk::Device, info: *const vk::DeviceQueueInfo2, out: *mut vk::Queue) {
     let (a, tw) = ctx!(dev);
     (a.vkGetDeviceQueue2.unwrap())(dev, info, out);
+    crate::split::note_queue(*out, (*info).queue_family_index);
     if let Some(tw) = tw {
         tw.map.lock().unwrap().put_dispatch((*out).as_raw(), tw.queue_b.as_raw());
     }
@@ -461,7 +479,15 @@ pub unsafe extern "system" fn allocate_memory(dev: vk::Device, info: *const vk::
         st.mems
             .lock()
             .unwrap()
-            .insert((*out).as_raw(), MemInfo { size: (*info).allocation_size, host_visible, mapped: None, bound: Vec::new() });
+            .insert((*out).as_raw(), MemInfo {
+                size: (*info).allocation_size,
+                host_visible,
+                mapped: None,
+                bound: Vec::new(),
+                max_bound: 0,
+                cached: st.game_mem_props.memory_types[ty].property_flags.contains(vk::MemoryPropertyFlags::HOST_CACHED),
+                shadow: std::ptr::null_mut(),
+            });
     }
     r
 }
@@ -469,7 +495,11 @@ pub unsafe extern "system" fn allocate_memory(dev: vk::Device, info: *const vk::
 pub unsafe extern "system" fn free_memory(dev: vk::Device, mem: vk::DeviceMemory, alloc: *const vk::AllocationCallbacks) {
     let (a, tw) = ctx!(dev);
     if let Some(tw) = tw {
-        state(tw).mems.lock().unwrap().remove(&mem.as_raw());
+        if let Some(m) = state(tw).mems.lock().unwrap().remove(&mem.as_raw()) {
+            if !m.shadow.is_null() {
+                VirtualFree(m.shadow as *mut c_void, 0, MEM_RELEASE);
+            }
+        }
     }
     (a.vkFreeMemory.unwrap())(dev, mem, alloc);
 }
@@ -478,11 +508,137 @@ pub unsafe extern "system" fn map_memory(dev: vk::Device, mem: vk::DeviceMemory,
     let (a, tw) = ctx!(dev);
     let r = (a.vkMapMemory.unwrap())(dev, mem, off, size, flags, pp);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
-        if let Some(m) = state(tw).mems.lock().unwrap().get_mut(&mem.as_raw()) {
-            m.mapped = Some(((*pp) as *mut u8).wrapping_sub(off as usize));
-        }
+        shadow_map(tw, mem, off, pp);
     }
     r
+}
+
+pub unsafe extern "system" fn map_memory2(dev: vk::Device, info: *const vk::MemoryMapInfoKHR, pp: *mut *mut c_void) -> vk::Result {
+    let (a, tw) = ctx!(dev);
+    let r = (a.vkMapMemory2KHR.unwrap())(dev, info, pp);
+    if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
+        shadow_map(tw, (*info).memory, (*info).offset, pp);
+    }
+    r
+}
+
+pub unsafe extern "system" fn unmap_memory2(dev: vk::Device, info: *const vk::MemoryUnmapInfoKHR) -> vk::Result {
+    let (a, tw) = ctx!(dev);
+    if let Some(tw) = tw {
+        let mem = (*info).memory;
+        sync_mapped(tw, Some(mem.as_raw()));
+        if let Some(m) = state(tw).mems.lock().unwrap().get_mut(&mem.as_raw()) {
+            m.mapped = None;
+        }
+    }
+    (a.vkUnmapMemory2KHR.unwrap())(dev, info)
+}
+
+// ---- Shadowed mappings ------------------------------------------------------
+//
+// Write-combined memory is fast for the CPU to write and very slow to read.
+// The game gets a write-watched shadow in ordinary RAM instead; at each
+// submit only the pages it wrote since the last one are copied, to the
+// driver's real mapping and to the twin's copies. Nothing is read back from
+// write-combined memory.
+
+const MEM_COMMIT: u32 = 0x1000;
+const MEM_RESERVE: u32 = 0x2000;
+const MEM_WRITE_WATCH: u32 = 0x20_0000;
+const MEM_RELEASE: u32 = 0x8000;
+const PAGE_READWRITE: u32 = 0x04;
+const WRITE_WATCH_FLAG_RESET: u32 = 1;
+
+#[link(name = "kernel32")]
+extern "system" {
+    fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, protect: u32) -> *mut c_void;
+    fn VirtualFree(addr: *mut c_void, size: usize, ty: u32) -> i32;
+    fn GetWriteWatch(flags: u32, base: *mut c_void, size: usize, addrs: *mut *mut c_void, count: *mut usize, gran: *mut u32) -> u32;
+    fn ResetWriteWatch(base: *mut c_void, size: usize) -> u32;
+}
+
+unsafe fn shadow_map(tw: &Twin, mem: vk::DeviceMemory, off: u64, pp: *mut *mut c_void) {
+    let mut mems = state(tw).mems.lock().unwrap();
+    let Some(m) = mems.get_mut(&mem.as_raw()) else { return };
+    m.mapped = Some(((*pp) as *mut u8).wrapping_sub(off as usize));
+    if !m.host_visible || m.cached || std::env::var("UNISON_NO_SHADOW").is_ok() {
+        return;
+    }
+    if m.shadow.is_null() {
+        let p = VirtualAlloc(std::ptr::null_mut(), m.size as usize, MEM_RESERVE | MEM_COMMIT | MEM_WRITE_WATCH, PAGE_READWRITE);
+        if p.is_null() {
+            return;
+        }
+        ResetWriteWatch(p, m.size as usize);
+        m.shadow = p as *mut u8;
+    }
+    *pp = m.shadow.add(off as usize) as *mut c_void;
+}
+
+/// Bytes copied by the last syncs (shown in the twin log now and then).
+pub static SYNC_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Copy [start, end) of a shadowed allocation to the real mapping and to the
+/// twin resources bound across it.
+unsafe fn push_range(m: &MemInfo, real: *mut u8, start: u64, end: u64) {
+    std::ptr::copy_nonoverlapping(m.shadow.add(start as usize), real.add(start as usize), (end - start) as usize);
+    let mut n = (end - start) as u64;
+    // Bound ranges overlapping [start, end): sorted by offset, none longer
+    // than max_bound, so only those starting in (start - max_bound, end).
+    let hi = m.bound.partition_point(|r| r.0 < end);
+    let lo_off = start.saturating_sub(m.max_bound);
+    let lo = m.bound.partition_point(|r| r.0 < lo_off);
+    for &(boff, bsize, b) in &m.bound[lo..hi] {
+        let s = start.max(boff);
+        let e = end.min(boff + bsize);
+        if s < e {
+            std::ptr::copy_nonoverlapping(m.shadow.add(s as usize), b.add((s - boff) as usize), (e - s) as usize);
+            n += e - s;
+        }
+    }
+    SYNC_BYTES.fetch_add(n, std::sync::atomic::Ordering::Relaxed);
+}
+
+unsafe fn sync_shadow(m: &MemInfo, real: *mut u8, scratch: &mut Vec<*mut c_void>) {
+    let size = m.size as usize;
+    let pages = size.div_ceil(4096).max(1);
+    scratch.resize(pages.min(65536), std::ptr::null_mut());
+    let mut base = m.shadow as *mut c_void;
+    let end_all = m.shadow.add(size);
+    loop {
+        let left = end_all as usize - base as usize;
+        if left == 0 {
+            break;
+        }
+        let mut count = scratch.len();
+        let mut gran = 0u32;
+        if GetWriteWatch(WRITE_WATCH_FLAG_RESET, base, left, scratch.as_mut_ptr(), &mut count, &mut gran) != 0 {
+            return;
+        }
+        // Merge consecutive dirty pages into runs.
+        let g = gran.max(1) as u64;
+        let mut run: Option<(u64, u64)> = None;
+        for &a in &scratch[..count] {
+            let off = a as u64 - m.shadow as u64;
+            let e = (off + g).min(m.size);
+            run = match run {
+                Some((s, re)) if re == off => Some((s, e)),
+                Some((s, re)) => {
+                    push_range(m, real, s, re);
+                    Some((off, e))
+                }
+                None => Some((off, e)),
+            };
+        }
+        if let Some((s, e)) = run {
+            push_range(m, real, s, e);
+        }
+        if count < scratch.len() {
+            break;
+        }
+        // The buffer was full: continue after the last page reported.
+        base = (scratch[count - 1] as *mut u8).add(g as usize) as *mut c_void;
+    }
 }
 
 /// Copy what the game wrote into host-visible memory to the twin's copies of
@@ -490,11 +646,16 @@ pub unsafe extern "system" fn map_memory(dev: vk::Device, mem: vk::DeviceMemory,
 pub unsafe fn sync_mapped(tw: &Twin, only: Option<u64>) {
     let st = state(tw);
     let mems = st.mems.lock().unwrap();
+    let mut scratch = Vec::new();
     for (k, m) in mems.iter() {
         if only.is_some_and(|o| o != *k) {
             continue;
         }
         let Some(base) = m.mapped else { continue };
+        if !m.shadow.is_null() {
+            sync_shadow(m, base, &mut scratch);
+            continue;
+        }
         for &(off, size, b) in &m.bound {
             let size = size.min(m.size.saturating_sub(off));
             std::ptr::copy_nonoverlapping(base.add(off as usize), b, size as usize);
@@ -562,7 +723,14 @@ unsafe fn bind_buffer_twin(tw: &Twin, buf: vk::Buffer, mem: vk::DeviceMemory, of
         (tw.fns.vkBindBufferMemory.unwrap())(tw.device, tb, bm, 0);
         if host_visible && !ptr.is_null() {
             if let Some(m) = state(tw).mems.lock().unwrap().get_mut(&mem.as_raw()) {
-                m.bound.push((off, a_size, ptr));
+                let i = m.bound.partition_point(|r| r.0 < off);
+                m.bound.insert(i, (off, a_size, ptr));
+                m.max_bound = m.max_bound.max(a_size);
+                // Already written by the game: the twin copy starts equal.
+                if let (false, Some(_)) = (m.shadow.is_null(), m.mapped) {
+                    let len = a_size.min(m.size.saturating_sub(off));
+                    std::ptr::copy_nonoverlapping(m.shadow.add(off as usize), ptr, len as usize);
+                }
             }
         }
     }
@@ -629,17 +797,174 @@ pub unsafe extern "system" fn bind_image_memory2(dev: vk::Device, n: u32, infos:
 
 // ---- Submission ----------------------------------------------------------------
 
-unsafe fn submit_twin(tw: &Twin, cbs: Vec<vk::CommandBuffer>) {
+/// Submit the twin's copies of a game submission. Returns its number on the
+/// twin's timeline (0 when there is no timeline).
+unsafe fn submit_twin(tw: &Twin, cbs: Vec<vk::CommandBuffer>) -> u64 {
     sync_mapped(tw, None);
     let tl: Vec<vk::CommandBuffer> = cbs.into_iter().filter_map(|c| twin_cb(tw, c)).collect();
-    if tl.is_empty() {
-        return;
+    let sem = timeline(tw);
+    let _q = queue_lock();
+    let mut ls = lockstep().lock().unwrap();
+    let e = ls.entry(tw.device.as_raw()).or_default();
+    if tl.is_empty() && sem.is_none() {
+        return e.last;
     }
-    let si = vk::SubmitInfo::default().command_buffers(&tl);
+    let serial = e.last + 1;
+    let vals = [serial];
+    let sems = sem.map(|s| [s]);
+    let mut ts = vk::TimelineSemaphoreSubmitInfo::default().signal_semaphore_values(&vals);
+    let mut si = vk::SubmitInfo::default().command_buffers(&tl);
+    if let Some(s) = sems.as_ref() {
+        si = si.signal_semaphores(s).push_next(&mut ts);
+    }
     let r = (tw.fns.vkQueueSubmit.unwrap())(tw.queue_b, 1, &si, vk::Fence::null());
     if r != vk::Result::SUCCESS {
         note_mismatch("vkQueueSubmit", r);
+        return e.last;
     }
+    e.last = serial;
+    serial
+}
+
+// ---- Lockstep: the game's "GPU finished" means both GPUs finished ----------
+//
+// Every twin submission gets the next number on a timeline semaphore of the
+// twin. Fences and semaphores the game's submission signals are noted with
+// that number; when the game waits for one (or asks for its status), the
+// twin must have reached the number too. So command buffers, pools, query
+// pools and resources the game reuses or destroys after waiting are never
+// still in use on the twin.
+
+#[derive(Default)]
+struct Lockstep {
+    last: u64,
+    fences: HashMap<u64, u64>,
+    /// Signalled (value, twin serial) per semaphore, most recent last.
+    sems: HashMap<u64, Vec<(u64, u64)>>,
+}
+
+fn lockstep() -> &'static Mutex<HashMap<u64, Lockstep>> {
+    static L: OnceLock<Mutex<HashMap<u64, Lockstep>>> = OnceLock::new();
+    L.get_or_init(Default::default)
+}
+
+/// The twin's timeline semaphore (None if it could not be made).
+fn timeline(tw: &Twin) -> Option<vk::Semaphore> {
+    static T: OnceLock<Mutex<HashMap<u64, u64>>> = OnceLock::new();
+    let mut t = T.get_or_init(Default::default).lock().unwrap();
+    let raw = *t.entry(tw.device.as_raw()).or_insert_with(|| unsafe {
+        let mut ty = vk::SemaphoreTypeCreateInfo::default().semaphore_type(vk::SemaphoreType::TIMELINE).initial_value(0);
+        let ci = vk::SemaphoreCreateInfo::default().push_next(&mut ty);
+        let mut sem = vk::Semaphore::null();
+        if (tw.fns.vkCreateSemaphore.unwrap())(tw.device, &ci, std::ptr::null(), &mut sem) != vk::Result::SUCCESS {
+            crate::log_line("Twin GPU: no timeline semaphore; waits fall back to idling the twin".into());
+        }
+        sem.as_raw()
+    });
+    (raw != 0).then(|| vk::Semaphore::from_raw(raw))
+}
+
+fn note_signals(tw: &Twin, serial: u64, fence: vk::Fence, sems: &[(vk::Semaphore, u64)]) {
+    let mut ls = lockstep().lock().unwrap();
+    let e = ls.entry(tw.device.as_raw()).or_default();
+    if fence.as_raw() != 0 {
+        e.fences.insert(fence.as_raw(), serial);
+    }
+    for &(s, v) in sems {
+        let list = e.sems.entry(s.as_raw()).or_default();
+        list.push((v, serial));
+        if list.len() > 64 {
+            list.drain(..list.len() - 64);
+        }
+    }
+}
+
+/// Wait until the twin has finished its submission `serial` (bounded).
+unsafe fn wait_serial(tw: &Twin, serial: u64, place: &str) {
+    if serial == 0 {
+        return;
+    }
+    let Some(sem) = timeline(tw) else {
+        wait_twin(tw, place);
+        return;
+    };
+    let t0 = std::time::Instant::now();
+    loop {
+        let info = vk::SemaphoreWaitInfo::default().semaphores(std::slice::from_ref(&sem)).values(std::slice::from_ref(&serial));
+        let r = (tw.fns.vkWaitSemaphores.unwrap())(tw.device, &info, 250_000_000);
+        if r != vk::Result::TIMEOUT {
+            break;
+        }
+        let s = t0.elapsed().as_secs_f32();
+        if s > 1.0 {
+            note_slow(place);
+        }
+        if s > 20.0 {
+            crate::log_line(format!("Twin GPU: gave up waiting after 20 s ({place})"));
+            break;
+        }
+    }
+}
+
+unsafe fn twin_done(tw: &Twin, serial: u64) -> bool {
+    let Some(sem) = timeline(tw) else { return true };
+    let mut v = 0u64;
+    (tw.fns.vkGetSemaphoreCounterValue.unwrap())(tw.device, sem, &mut v);
+    v >= serial
+}
+
+fn fence_serial(tw: &Twin, f: vk::Fence) -> u64 {
+    lockstep().lock().unwrap().get(&tw.device.as_raw()).and_then(|e| e.fences.get(&f.as_raw()).copied()).unwrap_or(0)
+}
+
+/// Twin serial of the submission that signalled `value` (or more) on `sem`.
+fn sem_serial(tw: &Twin, sem: vk::Semaphore, value: u64) -> u64 {
+    let ls = lockstep().lock().unwrap();
+    let Some(list) = ls.get(&tw.device.as_raw()).and_then(|e| e.sems.get(&sem.as_raw())) else { return 0 };
+    list.iter().find(|(v, _)| *v >= value).or(list.last()).map(|(_, s)| *s).unwrap_or(0)
+}
+
+pub unsafe extern "system" fn wait_for_fences(dev: vk::Device, n: u32, fences: *const vk::Fence, all: vk::Bool32, timeout: u64) -> vk::Result {
+    let (a, tw) = ctx!(dev);
+    let r = (a.vkWaitForFences.unwrap())(dev, n, fences, all, timeout);
+    if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
+        let s = (0..n as usize).map(|i| fence_serial(tw, *fences.add(i))).max().unwrap_or(0);
+        wait_serial(tw, s, "game waits for a fence");
+    }
+    r
+}
+
+pub unsafe extern "system" fn get_fence_status(dev: vk::Device, fence: vk::Fence) -> vk::Result {
+    let (a, tw) = ctx!(dev);
+    let r = (a.vkGetFenceStatus.unwrap())(dev, fence);
+    if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
+        if !twin_done(tw, fence_serial(tw, fence)) {
+            return vk::Result::NOT_READY;
+        }
+    }
+    r
+}
+
+pub unsafe extern "system" fn wait_semaphores(dev: vk::Device, info: *const vk::SemaphoreWaitInfo, timeout: u64) -> vk::Result {
+    let (a, tw) = ctx!(dev);
+    let f = a.vkWaitSemaphores.unwrap();
+    let r = f(dev, info, timeout);
+    if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
+        let i = &*info;
+        let s = (0..i.semaphore_count as usize).map(|k| sem_serial(tw, *i.p_semaphores.add(k), *i.p_values.add(k))).max().unwrap_or(0);
+        wait_serial(tw, s, "game waits for a semaphore");
+    }
+    r
+}
+
+pub unsafe extern "system" fn get_semaphore_counter_value(dev: vk::Device, sem: vk::Semaphore, out: *mut u64) -> vk::Result {
+    let (a, tw) = ctx!(dev);
+    let f = a.vkGetSemaphoreCounterValue.unwrap();
+    let r = f(dev, sem, out);
+    if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
+        wait_serial(tw, sem_serial(tw, sem, *out), "game reads a semaphore");
+    }
+    r
 }
 
 pub unsafe extern "system" fn queue_submit(q: vk::Queue, n: u32, submits: *const vk::SubmitInfo, fence: vk::Fence) -> vk::Result {
@@ -652,7 +977,27 @@ pub unsafe extern "system" fn queue_submit(q: vk::Queue, n: u32, submits: *const
                 cbs.push(*s.p_command_buffers.add(j));
             }
         }
-        submit_twin(tw, cbs);
+        let serial = submit_twin(tw, cbs);
+        let mut sig = Vec::new();
+        for i in 0..n as usize {
+            let s = &*submits.add(i);
+            // Timeline values, if any, come in a TimelineSemaphoreSubmitInfo.
+            let mut vals: *const u64 = std::ptr::null();
+            let mut p = s.p_next as *const vk::BaseInStructure;
+            while !p.is_null() {
+                if (*p).s_type == vk::StructureType::TIMELINE_SEMAPHORE_SUBMIT_INFO {
+                    let t = &*(p as *const vk::TimelineSemaphoreSubmitInfo);
+                    if t.signal_semaphore_value_count >= s.signal_semaphore_count {
+                        vals = t.p_signal_semaphore_values;
+                    }
+                }
+                p = (*p).p_next;
+            }
+            for j in 0..s.signal_semaphore_count as usize {
+                sig.push((*s.p_signal_semaphores.add(j), if vals.is_null() { 1 } else { *vals.add(j) }));
+            }
+        }
+        note_signals(tw, serial, fence, &sig);
     }
     (a.vkQueueSubmit.unwrap())(q, n, submits, fence)
 }
@@ -667,7 +1012,16 @@ pub unsafe extern "system" fn queue_submit2(q: vk::Queue, n: u32, submits: *cons
                 cbs.push((*s.p_command_buffer_infos.add(j)).command_buffer);
             }
         }
-        submit_twin(tw, cbs);
+        let serial = submit_twin(tw, cbs);
+        let mut sig = Vec::new();
+        for i in 0..n as usize {
+            let s = &*submits.add(i);
+            for j in 0..s.signal_semaphore_info_count as usize {
+                let si = &*s.p_signal_semaphore_infos.add(j);
+                sig.push((si.semaphore, si.value));
+            }
+        }
+        note_signals(tw, serial, fence, &sig);
     }
     let f = a.vkQueueSubmit2.unwrap();
     f(q, n, submits, fence)
@@ -676,7 +1030,7 @@ pub unsafe extern "system" fn queue_submit2(q: vk::Queue, n: u32, submits: *cons
 pub unsafe extern "system" fn queue_wait_idle(q: vk::Queue) -> vk::Result {
     let (a, tw) = ctx!(q);
     if let Some(tw) = tw {
-        (tw.fns.vkQueueWaitIdle.unwrap())(tw.queue_b);
+        wait_twin(tw, "vkQueueWaitIdle");
     }
     (a.vkQueueWaitIdle.unwrap())(q)
 }
@@ -691,7 +1045,7 @@ pub unsafe extern "system" fn device_wait_idle(dev: vk::Device) -> vk::Result {
 
 /// After the game presents: keep the twin in step (stage 1: wait for it).
 pub unsafe fn after_present(tw: &Twin) -> u64 {
-    (tw.fns.vkQueueWaitIdle.unwrap())(tw.queue_b);
+    wait_twin(tw, "after present");
     state(tw).frames.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
 }
 
@@ -706,6 +1060,11 @@ pub fn note_swapchain(tw: &Twin, format: vk::Format, extent: vk::Extent2D, usage
 pub unsafe fn swapchain_images(tw: &Twin, images: &[vk::Image]) {
     let (format, extent, usage) = *state(tw).swap_format.lock().unwrap();
     for &img in images {
+        // Games ask for the images more than once: keep the stand-in that
+        // the game's views and commands already refer to.
+        if tw.map.lock().unwrap().get_raw(img.as_raw()) != 0 {
+            continue;
+        }
         let info = vk::ImageCreateInfo::default()
             .image_type(vk::ImageType::TYPE_2D)
             .format(format)
@@ -741,6 +1100,8 @@ pub fn special_lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkAllocateMemory" => allocate_memory as *const (),
             b"vkFreeMemory" => free_memory as *const (),
             b"vkMapMemory" => map_memory as *const (),
+            b"vkMapMemory2KHR" | b"vkMapMemory2" => map_memory2 as *const (),
+            b"vkUnmapMemory2KHR" | b"vkUnmapMemory2" => unmap_memory2 as *const (),
             b"vkUnmapMemory" => unmap_memory as *const (),
             b"vkFlushMappedMemoryRanges" => flush_mapped as *const (),
             b"vkBindBufferMemory" => bind_buffer_memory as *const (),
@@ -751,8 +1112,13 @@ pub fn special_lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkQueueSubmit2" | b"vkQueueSubmit2KHR" => queue_submit2 as *const (),
             b"vkQueueWaitIdle" => queue_wait_idle as *const (),
             b"vkDeviceWaitIdle" => device_wait_idle as *const (),
+            b"vkWaitForFences" => wait_for_fences as *const (),
+            b"vkGetFenceStatus" => get_fence_status as *const (),
+            b"vkWaitSemaphores" | b"vkWaitSemaphoresKHR" => wait_semaphores as *const (),
+            b"vkGetSemaphoreCounterValue" | b"vkGetSemaphoreCounterValueKHR" => get_semaphore_counter_value as *const (),
             b"vkCreateDescriptorUpdateTemplate" | b"vkCreateDescriptorUpdateTemplateKHR" => create_update_template as *const (),
             b"vkCreateDescriptorPool" => create_descriptor_pool as *const (),
+            b"vkUpdateDescriptorSets" => update_descriptor_sets as *const (),
             b"vkUpdateDescriptorSetWithTemplate" | b"vkUpdateDescriptorSetWithTemplateKHR" => update_with_template as *const (),
             b"vkCmdPushDescriptorSetWithTemplateKHR" | b"vkCmdPushDescriptorSetWithTemplate" => cmd_push_with_template as *const (),
             b"vkCmdPushDescriptorSetWithTemplate2KHR" | b"vkCmdPushDescriptorSetWithTemplate2" => cmd_push_with_template2 as *const (),
@@ -1143,4 +1509,199 @@ pub unsafe extern "system" fn create_descriptor_pool(
     }
     map.put((*out).as_raw(), tp.as_raw());
     r
+}
+
+// ---- Diagnostics: commands recorded on the twin vs dropped -----------------
+
+pub static CMDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static NO_CB: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+pub fn count_cmd() {
+    CMDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// A command recorded on a game command buffer that has no twin command buffer.
+pub fn count_no_cb(call: &str) {
+    NO_CB.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    static SEEN: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
+    if SEEN.get_or_init(Default::default).lock().unwrap().insert(call.to_string()) && SEEN.get().unwrap().lock().unwrap().len() <= 5 {
+        crate::log_line(format!("Twin GPU: {call} recorded on a command buffer with no twin copy"));
+    }
+}
+
+
+// ---- The twin's one queue --------------------------------------------------
+
+/// The game may submit and present from different threads; the twin has one
+/// queue, which Vulkan requires to be used by one thread at a time.
+pub fn queue_lock() -> std::sync::MutexGuard<'static, ()> {
+    static L: Mutex<()> = Mutex::new(());
+    L.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Wait for everything submitted to the twin so far, without ever waiting
+/// forever: past one second it is logged (once per place), past 20 seconds
+/// the wait is abandoned so the game keeps running.
+pub unsafe fn wait_twin(tw: &Twin, place: &str) {
+    let f = &tw.fns;
+    let mut fence = vk::Fence::null();
+    if (f.vkCreateFence.unwrap())(tw.device, &vk::FenceCreateInfo::default(), std::ptr::null(), &mut fence) != vk::Result::SUCCESS {
+        return;
+    }
+    {
+        let _q = queue_lock();
+        (f.vkQueueSubmit.unwrap())(tw.queue_b, 0, std::ptr::null(), fence);
+    }
+    wait_fence(tw, fence, place);
+    (f.vkDestroyFence.unwrap())(tw.device, fence, std::ptr::null());
+}
+
+/// Bounded fence wait on the twin (see wait_twin).
+pub unsafe fn wait_fence(tw: &Twin, fence: vk::Fence, place: &str) {
+    let t0 = std::time::Instant::now();
+    loop {
+        let r = (tw.fns.vkWaitForFences.unwrap())(tw.device, 1, &fence, vk::TRUE, 250_000_000);
+        if r != vk::Result::TIMEOUT {
+            if r != vk::Result::SUCCESS {
+                note_mismatch(&format!("twin wait ({place})"), r);
+            }
+            break;
+        }
+        let s = t0.elapsed().as_secs_f32();
+        if s > 1.0 {
+            note_slow(place);
+        }
+        if s > 20.0 {
+            crate::log_line(format!("Twin GPU: gave up waiting after 20 s ({place})"));
+            break;
+        }
+    }
+}
+
+fn note_slow(place: &str) {
+    static SEEN: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
+    if SEEN.get_or_init(Default::default).lock().unwrap().insert(place.to_string()) {
+        crate::log_line(format!("Twin GPU: still busy after 1 s ({place})"));
+    }
+}
+
+// ---- Descriptor writes ---------------------------------------------------------
+//
+// Only the fields Vulkan reads for a write's descriptor type are translated:
+// the others are ignored by the driver and may hold stale values. A write
+// whose used handles have no twin copy is skipped alone (and logged), never
+// the whole call.
+
+static DESC_SKIPPED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+fn note_desc_skip(what: String) {
+    let n = DESC_SKIPPED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    if n < 8 {
+        crate::log_line(format!("Twin GPU: descriptor write skipped: {what}"));
+    }
+}
+
+pub unsafe extern "system" fn update_descriptor_sets(
+    dev: vk::Device,
+    nw: u32,
+    writes: *const vk::WriteDescriptorSet,
+    nc: u32,
+    copies: *const vk::CopyDescriptorSet,
+) {
+    let (a, tw) = ctx!(dev);
+    (a.vkUpdateDescriptorSets.unwrap())(dev, nw, writes, nc, copies);
+    let Some(tw) = tw else { return };
+    let map = tw.map.lock().unwrap();
+    let mut ar = Arena::default();
+    let mut out: Vec<vk::WriteDescriptorSet> = Vec::with_capacity(nw as usize);
+    for i in 0..nw as usize {
+        let w = *writes.add(i);
+        let mut c = w;
+        c.dst_set = map.get(w.dst_set);
+        if c.dst_set.as_raw() == 0 {
+            note_desc_skip(format!("set {:#x} has no twin copy", w.dst_set.as_raw()));
+            continue;
+        }
+        map.clear_missing();
+        c.p_next = tr_chain(&map, &mut ar, w.p_next);
+        let n = w.descriptor_count as usize;
+        let mut bad: Option<String> = None;
+        c.p_image_info = std::ptr::null();
+        c.p_buffer_info = std::ptr::null();
+        c.p_texel_buffer_view = std::ptr::null();
+        match w.descriptor_type {
+            vk::DescriptorType::SAMPLER
+            | vk::DescriptorType::COMBINED_IMAGE_SAMPLER
+            | vk::DescriptorType::SAMPLED_IMAGE
+            | vk::DescriptorType::STORAGE_IMAGE
+            | vk::DescriptorType::INPUT_ATTACHMENT => {
+                let v = ar.copy_slice(w.p_image_info, n);
+                for ii in v.iter_mut() {
+                    let uses_sampler = matches!(w.descriptor_type, vk::DescriptorType::SAMPLER | vk::DescriptorType::COMBINED_IMAGE_SAMPLER);
+                    let uses_view = w.descriptor_type != vk::DescriptorType::SAMPLER;
+                    // Samplers: with immutable samplers the field is ignored,
+                    // so an unknown one becomes null rather than a failure.
+                    ii.sampler = if uses_sampler { vk::Sampler::from_raw(map.get_raw_quiet(ii.sampler.as_raw())) } else { vk::Sampler::null() };
+                    if uses_view {
+                        let t = map.get_raw_quiet(ii.image_view.as_raw());
+                        if t == 0 && ii.image_view.as_raw() != 0 {
+                            bad = Some(format!("{:?}: image view {:#x} has no twin copy", w.descriptor_type, ii.image_view.as_raw()));
+                        }
+                        ii.image_view = vk::ImageView::from_raw(t);
+                    } else {
+                        ii.image_view = vk::ImageView::null();
+                    }
+                }
+                c.p_image_info = v.as_ptr();
+            }
+            vk::DescriptorType::UNIFORM_BUFFER
+            | vk::DescriptorType::STORAGE_BUFFER
+            | vk::DescriptorType::UNIFORM_BUFFER_DYNAMIC
+            | vk::DescriptorType::STORAGE_BUFFER_DYNAMIC => {
+                let v = ar.copy_slice(w.p_buffer_info, n);
+                for bi in v.iter_mut() {
+                    let t = map.get_raw_quiet(bi.buffer.as_raw());
+                    if t == 0 && bi.buffer.as_raw() != 0 {
+                        bad = Some(format!("{:?}: buffer {:#x} has no twin copy", w.descriptor_type, bi.buffer.as_raw()));
+                    }
+                    bi.buffer = vk::Buffer::from_raw(t);
+                }
+                c.p_buffer_info = v.as_ptr();
+            }
+            vk::DescriptorType::UNIFORM_TEXEL_BUFFER | vk::DescriptorType::STORAGE_TEXEL_BUFFER => {
+                let v = ar.copy_slice(w.p_texel_buffer_view, n);
+                for bv in v.iter_mut() {
+                    let t = map.get_raw_quiet(bv.as_raw());
+                    if t == 0 && bv.as_raw() != 0 {
+                        bad = Some(format!("{:?}: buffer view {:#x} has no twin copy", w.descriptor_type, bv.as_raw()));
+                    }
+                    *bv = vk::BufferView::from_raw(t);
+                }
+                c.p_texel_buffer_view = v.as_ptr();
+            }
+            _ => {} // inline uniform blocks, acceleration structures: in pNext
+        }
+        if bad.is_none() && map.missing() > 0 {
+            bad = Some(format!("{:?}: a handle in its pNext has no twin copy", w.descriptor_type));
+        }
+        match bad {
+            Some(why) => note_desc_skip(why),
+            None => out.push(c),
+        }
+    }
+    let mut cs: Vec<vk::CopyDescriptorSet> = Vec::with_capacity(nc as usize);
+    for i in 0..nc as usize {
+        let mut c = *copies.add(i);
+        c.src_set = map.get(c.src_set);
+        c.dst_set = map.get(c.dst_set);
+        if c.src_set.as_raw() != 0 && c.dst_set.as_raw() != 0 {
+            cs.push(c);
+        } else {
+            note_desc_skip("copy between sets without twin copies".into());
+        }
+    }
+    drop(map);
+    if !out.is_empty() || !cs.is_empty() {
+        (tw.fns.vkUpdateDescriptorSets.unwrap())(tw.device, out.len() as u32, out.as_ptr(), cs.len() as u32, cs.as_ptr());
+    }
 }

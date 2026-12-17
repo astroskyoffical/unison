@@ -199,7 +199,7 @@ pub unsafe extern "system" fn hook_vkCmdBeginConditionalRenderingEXT(command_buf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBeginConditionalRenderingEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -220,7 +220,7 @@ pub unsafe extern "system" fn hook_vkCmdBeginDebugUtilsLabelEXT(command_buffer: 
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBeginDebugUtilsLabelEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -241,7 +241,7 @@ pub unsafe extern "system" fn hook_vkCmdBeginQuery(command_buffer: CommandBuffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBeginQuery"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdBeginQuery"); } else {
         map.clear_missing();
@@ -264,7 +264,7 @@ pub unsafe extern "system" fn hook_vkCmdBeginQueryIndexedEXT(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBeginQueryIndexedEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdBeginQueryIndexedEXT"); } else {
         map.clear_missing();
@@ -288,7 +288,7 @@ pub unsafe extern "system" fn hook_vkCmdBeginRenderPass(command_buffer: CommandB
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBeginRenderPass"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -310,7 +310,7 @@ pub unsafe extern "system" fn hook_vkCmdBeginRenderPass2(command_buffer: Command
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBeginRenderPass2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -332,7 +332,7 @@ pub unsafe extern "system" fn hook_vkCmdBeginRendering(command_buffer: CommandBu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBeginRendering"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -353,7 +353,7 @@ pub unsafe extern "system" fn hook_vkCmdBeginTransformFeedbackEXT(command_buffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBeginTransformFeedbackEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -377,7 +377,7 @@ pub unsafe extern "system" fn hook_vkCmdBeginVideoCodingKHR(command_buffer: Comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBeginVideoCodingKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -398,7 +398,7 @@ pub unsafe extern "system" fn hook_vkCmdBindDescriptorBufferEmbeddedSamplersEXT(
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindDescriptorBufferEmbeddedSamplersEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdBindDescriptorBufferEmbeddedSamplersEXT"); } else {
         map.clear_missing();
@@ -421,7 +421,7 @@ pub unsafe extern "system" fn hook_vkCmdBindDescriptorBuffersEXT(command_buffer:
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindDescriptorBuffersEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -443,7 +443,7 @@ pub unsafe extern "system" fn hook_vkCmdBindDescriptorSets(command_buffer: Comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindDescriptorSets"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdBindDescriptorSets"); } else {
         map.clear_missing();
@@ -470,7 +470,7 @@ pub unsafe extern "system" fn hook_vkCmdBindDescriptorSets2KHR(command_buffer: C
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindDescriptorSets2KHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -491,7 +491,7 @@ pub unsafe extern "system" fn hook_vkCmdBindIndexBuffer(command_buffer: CommandB
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindIndexBuffer"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdBindIndexBuffer"); } else {
         map.clear_missing();
@@ -514,7 +514,7 @@ pub unsafe extern "system" fn hook_vkCmdBindIndexBuffer2KHR(command_buffer: Comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindIndexBuffer2KHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdBindIndexBuffer2KHR"); } else {
         map.clear_missing();
@@ -538,7 +538,7 @@ pub unsafe extern "system" fn hook_vkCmdBindInvocationMaskHUAWEI(command_buffer:
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindInvocationMaskHUAWEI"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((image_view.as_raw() == 0 || map.get(image_view).as_raw() != 0)) { twin::note_skip("vkCmdBindInvocationMaskHUAWEI"); } else {
         map.clear_missing();
@@ -560,7 +560,7 @@ pub unsafe extern "system" fn hook_vkCmdBindPipeline(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindPipeline"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((pipeline.as_raw() == 0 || map.get(pipeline).as_raw() != 0)) { twin::note_skip("vkCmdBindPipeline"); } else {
         map.clear_missing();
@@ -582,7 +582,7 @@ pub unsafe extern "system" fn hook_vkCmdBindPipelineShaderGroupNV(command_buffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindPipelineShaderGroupNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((pipeline.as_raw() == 0 || map.get(pipeline).as_raw() != 0)) { twin::note_skip("vkCmdBindPipelineShaderGroupNV"); } else {
         map.clear_missing();
@@ -605,7 +605,7 @@ pub unsafe extern "system" fn hook_vkCmdBindShadersEXT(command_buffer: CommandBu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindShadersEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -628,7 +628,7 @@ pub unsafe extern "system" fn hook_vkCmdBindShadingRateImageNV(command_buffer: C
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindShadingRateImageNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((image_view.as_raw() == 0 || map.get(image_view).as_raw() != 0)) { twin::note_skip("vkCmdBindShadingRateImageNV"); } else {
         map.clear_missing();
@@ -650,7 +650,7 @@ pub unsafe extern "system" fn hook_vkCmdBindTransformFeedbackBuffersEXT(command_
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindTransformFeedbackBuffersEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -675,7 +675,7 @@ pub unsafe extern "system" fn hook_vkCmdBindVertexBuffers(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindVertexBuffers"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -699,7 +699,7 @@ pub unsafe extern "system" fn hook_vkCmdBindVertexBuffers2(command_buffer: Comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBindVertexBuffers2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -725,7 +725,7 @@ pub unsafe extern "system" fn hook_vkCmdBlitImage(command_buffer: CommandBuffer,
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBlitImage"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((src_image.as_raw() == 0 || map.get(src_image).as_raw() != 0) && (dst_image.as_raw() == 0 || map.get(dst_image).as_raw() != 0)) { twin::note_skip("vkCmdBlitImage"); } else {
         map.clear_missing();
@@ -752,7 +752,7 @@ pub unsafe extern "system" fn hook_vkCmdBlitImage2(command_buffer: CommandBuffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBlitImage2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -773,7 +773,7 @@ pub unsafe extern "system" fn hook_vkCmdBuildAccelerationStructureNV(command_buf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBuildAccelerationStructureNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((instance_data.as_raw() == 0 || map.get(instance_data).as_raw() != 0) && (dst.as_raw() == 0 || map.get(dst).as_raw() != 0) && (src.as_raw() == 0 || map.get(src).as_raw() != 0) && (scratch.as_raw() == 0 || map.get(scratch).as_raw() != 0)) { twin::note_skip("vkCmdBuildAccelerationStructureNV"); } else {
         map.clear_missing();
@@ -801,7 +801,7 @@ pub unsafe extern "system" fn hook_vkCmdBuildMicromapsEXT(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdBuildMicromapsEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -823,7 +823,7 @@ pub unsafe extern "system" fn hook_vkCmdClearAttachments(command_buffer: Command
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdClearAttachments"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -847,7 +847,7 @@ pub unsafe extern "system" fn hook_vkCmdClearColorImage(command_buffer: CommandB
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdClearColorImage"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((image.as_raw() == 0 || map.get(image).as_raw() != 0)) { twin::note_skip("vkCmdClearColorImage"); } else {
         map.clear_missing();
@@ -872,7 +872,7 @@ pub unsafe extern "system" fn hook_vkCmdClearDepthStencilImage(command_buffer: C
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdClearDepthStencilImage"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((image.as_raw() == 0 || map.get(image).as_raw() != 0)) { twin::note_skip("vkCmdClearDepthStencilImage"); } else {
         map.clear_missing();
@@ -897,7 +897,7 @@ pub unsafe extern "system" fn hook_vkCmdControlVideoCodingKHR(command_buffer: Co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdControlVideoCodingKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -918,7 +918,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyAccelerationStructureKHR(command_buf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyAccelerationStructureKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -939,7 +939,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyAccelerationStructureNV(command_buff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyAccelerationStructureNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((dst.as_raw() == 0 || map.get(dst).as_raw() != 0) && (src.as_raw() == 0 || map.get(src).as_raw() != 0)) { twin::note_skip("vkCmdCopyAccelerationStructureNV"); } else {
         map.clear_missing();
@@ -962,7 +962,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyAccelerationStructureToMemoryKHR(com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyAccelerationStructureToMemoryKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -983,7 +983,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyBuffer(command_buffer: CommandBuffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyBuffer"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((src_buffer.as_raw() == 0 || map.get(src_buffer).as_raw() != 0) && (dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdCopyBuffer"); } else {
         map.clear_missing();
@@ -1007,7 +1007,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyBuffer2(command_buffer: CommandBuffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyBuffer2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1028,7 +1028,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyBufferToImage(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyBufferToImage"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((src_buffer.as_raw() == 0 || map.get(src_buffer).as_raw() != 0) && (dst_image.as_raw() == 0 || map.get(dst_image).as_raw() != 0)) { twin::note_skip("vkCmdCopyBufferToImage"); } else {
         map.clear_missing();
@@ -1053,7 +1053,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyBufferToImage2(command_buffer: Comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyBufferToImage2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1074,7 +1074,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyImage(command_buffer: CommandBuffer,
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyImage"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((src_image.as_raw() == 0 || map.get(src_image).as_raw() != 0) && (dst_image.as_raw() == 0 || map.get(dst_image).as_raw() != 0)) { twin::note_skip("vkCmdCopyImage"); } else {
         map.clear_missing();
@@ -1100,7 +1100,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyImage2(command_buffer: CommandBuffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyImage2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1121,7 +1121,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyImageToBuffer(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyImageToBuffer"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((src_image.as_raw() == 0 || map.get(src_image).as_raw() != 0) && (dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdCopyImageToBuffer"); } else {
         map.clear_missing();
@@ -1146,7 +1146,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyImageToBuffer2(command_buffer: Comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyImageToBuffer2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1167,7 +1167,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyMemoryIndirectNV(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyMemoryIndirectNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1190,7 +1190,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyMemoryToAccelerationStructureKHR(com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyMemoryToAccelerationStructureKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1211,7 +1211,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyMemoryToImageIndirectNV(command_buff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyMemoryToImageIndirectNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((dst_image.as_raw() == 0 || map.get(dst_image).as_raw() != 0)) { twin::note_skip("vkCmdCopyMemoryToImageIndirectNV"); } else {
         map.clear_missing();
@@ -1237,7 +1237,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyMemoryToMicromapEXT(command_buffer: 
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyMemoryToMicromapEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1258,7 +1258,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyMicromapEXT(command_buffer: CommandB
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyMicromapEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1279,7 +1279,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyMicromapToMemoryEXT(command_buffer: 
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyMicromapToMemoryEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1300,7 +1300,7 @@ pub unsafe extern "system" fn hook_vkCmdCopyQueryPoolResults(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCopyQueryPoolResults"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0) && (dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdCopyQueryPoolResults"); } else {
         map.clear_missing();
@@ -1327,7 +1327,7 @@ pub unsafe extern "system" fn hook_vkCmdCuLaunchKernelNVX(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCuLaunchKernelNVX"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1348,7 +1348,7 @@ pub unsafe extern "system" fn hook_vkCmdCudaLaunchKernelNV(command_buffer: Comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdCudaLaunchKernelNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1369,7 +1369,7 @@ pub unsafe extern "system" fn hook_vkCmdDebugMarkerBeginEXT(command_buffer: Comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDebugMarkerBeginEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1390,7 +1390,7 @@ pub unsafe extern "system" fn hook_vkCmdDebugMarkerEndEXT(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDebugMarkerEndEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1410,7 +1410,7 @@ pub unsafe extern "system" fn hook_vkCmdDebugMarkerInsertEXT(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDebugMarkerInsertEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1431,7 +1431,7 @@ pub unsafe extern "system" fn hook_vkCmdDecodeVideoKHR(command_buffer: CommandBu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDecodeVideoKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1452,7 +1452,7 @@ pub unsafe extern "system" fn hook_vkCmdDecompressMemoryIndirectCountNV(command_
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDecompressMemoryIndirectCountNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1475,7 +1475,7 @@ pub unsafe extern "system" fn hook_vkCmdDecompressMemoryNV(command_buffer: Comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDecompressMemoryNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1497,7 +1497,7 @@ pub unsafe extern "system" fn hook_vkCmdDispatch(command_buffer: CommandBuffer, 
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDispatch"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1520,7 +1520,7 @@ pub unsafe extern "system" fn hook_vkCmdDispatchBase(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDispatchBase"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1546,7 +1546,7 @@ pub unsafe extern "system" fn hook_vkCmdDispatchIndirect(command_buffer: Command
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDispatchIndirect"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDispatchIndirect"); } else {
         map.clear_missing();
@@ -1568,7 +1568,7 @@ pub unsafe extern "system" fn hook_vkCmdDraw(command_buffer: CommandBuffer, vert
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDraw"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1592,7 +1592,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawClusterHUAWEI(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawClusterHUAWEI"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1615,7 +1615,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawClusterIndirectHUAWEI(command_buffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawClusterIndirectHUAWEI"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawClusterIndirectHUAWEI"); } else {
         map.clear_missing();
@@ -1637,7 +1637,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndexed(command_buffer: CommandBuffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawIndexed"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1662,7 +1662,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndexedIndirect(command_buffer: Comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawIndexedIndirect"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawIndexedIndirect"); } else {
         map.clear_missing();
@@ -1686,7 +1686,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndexedIndirectCount(command_buffer:
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawIndexedIndirectCount"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0) && (count_buffer.as_raw() == 0 || map.get(count_buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawIndexedIndirectCount"); } else {
         map.clear_missing();
@@ -1712,7 +1712,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndirect(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawIndirect"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawIndirect"); } else {
         map.clear_missing();
@@ -1736,7 +1736,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndirectByteCountEXT(command_buffer:
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawIndirectByteCountEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((counter_buffer.as_raw() == 0 || map.get(counter_buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawIndirectByteCountEXT"); } else {
         map.clear_missing();
@@ -1762,7 +1762,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndirectCount(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawIndirectCount"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0) && (count_buffer.as_raw() == 0 || map.get(count_buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawIndirectCount"); } else {
         map.clear_missing();
@@ -1788,7 +1788,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksEXT(command_buffer: Command
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawMeshTasksEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1811,7 +1811,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectCountEXT(command_bu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawMeshTasksIndirectCountEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0) && (count_buffer.as_raw() == 0 || map.get(count_buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawMeshTasksIndirectCountEXT"); } else {
         map.clear_missing();
@@ -1837,7 +1837,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectCountNV(command_buf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawMeshTasksIndirectCountNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0) && (count_buffer.as_raw() == 0 || map.get(count_buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawMeshTasksIndirectCountNV"); } else {
         map.clear_missing();
@@ -1863,7 +1863,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectEXT(command_buffer:
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawMeshTasksIndirectEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawMeshTasksIndirectEXT"); } else {
         map.clear_missing();
@@ -1887,7 +1887,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectNV(command_buffer: 
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawMeshTasksIndirectNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawMeshTasksIndirectNV"); } else {
         map.clear_missing();
@@ -1911,7 +1911,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksNV(command_buffer: CommandB
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawMeshTasksNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1933,7 +1933,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawMultiEXT(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawMultiEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1958,7 +1958,7 @@ pub unsafe extern "system" fn hook_vkCmdDrawMultiIndexedEXT(command_buffer: Comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdDrawMultiIndexedEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -1984,7 +1984,7 @@ pub unsafe extern "system" fn hook_vkCmdEncodeVideoKHR(command_buffer: CommandBu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdEncodeVideoKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2005,7 +2005,7 @@ pub unsafe extern "system" fn hook_vkCmdEndConditionalRenderingEXT(command_buffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdEndConditionalRenderingEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2025,7 +2025,7 @@ pub unsafe extern "system" fn hook_vkCmdEndDebugUtilsLabelEXT(command_buffer: Co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdEndDebugUtilsLabelEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2045,7 +2045,7 @@ pub unsafe extern "system" fn hook_vkCmdEndQuery(command_buffer: CommandBuffer, 
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdEndQuery"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdEndQuery"); } else {
         map.clear_missing();
@@ -2067,7 +2067,7 @@ pub unsafe extern "system" fn hook_vkCmdEndQueryIndexedEXT(command_buffer: Comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdEndQueryIndexedEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdEndQueryIndexedEXT"); } else {
         map.clear_missing();
@@ -2090,7 +2090,7 @@ pub unsafe extern "system" fn hook_vkCmdEndRenderPass(command_buffer: CommandBuf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdEndRenderPass"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2110,7 +2110,7 @@ pub unsafe extern "system" fn hook_vkCmdEndRenderPass2(command_buffer: CommandBu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdEndRenderPass2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2131,7 +2131,7 @@ pub unsafe extern "system" fn hook_vkCmdEndRendering(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdEndRendering"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2151,7 +2151,7 @@ pub unsafe extern "system" fn hook_vkCmdEndTransformFeedbackEXT(command_buffer: 
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdEndTransformFeedbackEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2175,7 +2175,7 @@ pub unsafe extern "system" fn hook_vkCmdEndVideoCodingKHR(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdEndVideoCodingKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2196,7 +2196,7 @@ pub unsafe extern "system" fn hook_vkCmdExecuteGeneratedCommandsNV(command_buffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdExecuteGeneratedCommandsNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2218,7 +2218,7 @@ pub unsafe extern "system" fn hook_vkCmdFillBuffer(command_buffer: CommandBuffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdFillBuffer"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdFillBuffer"); } else {
         map.clear_missing();
@@ -2242,7 +2242,7 @@ pub unsafe extern "system" fn hook_vkCmdInsertDebugUtilsLabelEXT(command_buffer:
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdInsertDebugUtilsLabelEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2263,7 +2263,7 @@ pub unsafe extern "system" fn hook_vkCmdNextSubpass(command_buffer: CommandBuffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdNextSubpass"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2284,7 +2284,7 @@ pub unsafe extern "system" fn hook_vkCmdNextSubpass2(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdNextSubpass2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2306,7 +2306,7 @@ pub unsafe extern "system" fn hook_vkCmdOpticalFlowExecuteNV(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdOpticalFlowExecuteNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((session.as_raw() == 0 || map.get(session).as_raw() != 0)) { twin::note_skip("vkCmdOpticalFlowExecuteNV"); } else {
         map.clear_missing();
@@ -2328,7 +2328,7 @@ pub unsafe extern "system" fn hook_vkCmdPipelineBarrier(command_buffer: CommandB
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdPipelineBarrier"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2357,7 +2357,7 @@ pub unsafe extern "system" fn hook_vkCmdPipelineBarrier2(command_buffer: Command
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdPipelineBarrier2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2378,7 +2378,7 @@ pub unsafe extern "system" fn hook_vkCmdPreprocessGeneratedCommandsNV(command_bu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdPreprocessGeneratedCommandsNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2399,7 +2399,7 @@ pub unsafe extern "system" fn hook_vkCmdPushConstants(command_buffer: CommandBuf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdPushConstants"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdPushConstants"); } else {
         map.clear_missing();
@@ -2424,7 +2424,7 @@ pub unsafe extern "system" fn hook_vkCmdPushConstants2KHR(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdPushConstants2KHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2445,7 +2445,7 @@ pub unsafe extern "system" fn hook_vkCmdPushDescriptorSet2KHR(command_buffer: Co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdPushDescriptorSet2KHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2466,7 +2466,7 @@ pub unsafe extern "system" fn hook_vkCmdPushDescriptorSetKHR(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdPushDescriptorSetKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdPushDescriptorSetKHR"); } else {
         map.clear_missing();
@@ -2491,7 +2491,7 @@ pub unsafe extern "system" fn hook_vkCmdPushDescriptorSetWithTemplate2KHR(comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdPushDescriptorSetWithTemplate2KHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2512,7 +2512,7 @@ pub unsafe extern "system" fn hook_vkCmdPushDescriptorSetWithTemplateKHR(command
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdPushDescriptorSetWithTemplateKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((descriptor_update_template.as_raw() == 0 || map.get(descriptor_update_template).as_raw() != 0) && (layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdPushDescriptorSetWithTemplateKHR"); } else {
         map.clear_missing();
@@ -2536,7 +2536,7 @@ pub unsafe extern "system" fn hook_vkCmdResetEvent(command_buffer: CommandBuffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdResetEvent"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((event.as_raw() == 0 || map.get(event).as_raw() != 0)) { twin::note_skip("vkCmdResetEvent"); } else {
         map.clear_missing();
@@ -2558,7 +2558,7 @@ pub unsafe extern "system" fn hook_vkCmdResetEvent2(command_buffer: CommandBuffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdResetEvent2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((event.as_raw() == 0 || map.get(event).as_raw() != 0)) { twin::note_skip("vkCmdResetEvent2"); } else {
         map.clear_missing();
@@ -2580,7 +2580,7 @@ pub unsafe extern "system" fn hook_vkCmdResetQueryPool(command_buffer: CommandBu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdResetQueryPool"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdResetQueryPool"); } else {
         map.clear_missing();
@@ -2603,7 +2603,7 @@ pub unsafe extern "system" fn hook_vkCmdResolveImage(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdResolveImage"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((src_image.as_raw() == 0 || map.get(src_image).as_raw() != 0) && (dst_image.as_raw() == 0 || map.get(dst_image).as_raw() != 0)) { twin::note_skip("vkCmdResolveImage"); } else {
         map.clear_missing();
@@ -2629,7 +2629,7 @@ pub unsafe extern "system" fn hook_vkCmdResolveImage2(command_buffer: CommandBuf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdResolveImage2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2650,7 +2650,7 @@ pub unsafe extern "system" fn hook_vkCmdSetAlphaToCoverageEnableEXT(command_buff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetAlphaToCoverageEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2671,7 +2671,7 @@ pub unsafe extern "system" fn hook_vkCmdSetAlphaToOneEnableEXT(command_buffer: C
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetAlphaToOneEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2692,7 +2692,7 @@ pub unsafe extern "system" fn hook_vkCmdSetAttachmentFeedbackLoopEnableEXT(comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetAttachmentFeedbackLoopEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2713,7 +2713,7 @@ pub unsafe extern "system" fn hook_vkCmdSetBlendConstants(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetBlendConstants"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2734,7 +2734,7 @@ pub unsafe extern "system" fn hook_vkCmdSetCheckpointNV(command_buffer: CommandB
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetCheckpointNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2755,7 +2755,7 @@ pub unsafe extern "system" fn hook_vkCmdSetCoarseSampleOrderNV(command_buffer: C
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetCoarseSampleOrderNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2778,7 +2778,7 @@ pub unsafe extern "system" fn hook_vkCmdSetColorBlendAdvancedEXT(command_buffer:
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetColorBlendAdvancedEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2801,7 +2801,7 @@ pub unsafe extern "system" fn hook_vkCmdSetColorBlendEnableEXT(command_buffer: C
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetColorBlendEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2824,7 +2824,7 @@ pub unsafe extern "system" fn hook_vkCmdSetColorBlendEquationEXT(command_buffer:
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetColorBlendEquationEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2847,7 +2847,7 @@ pub unsafe extern "system" fn hook_vkCmdSetColorWriteEnableEXT(command_buffer: C
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetColorWriteEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2869,7 +2869,7 @@ pub unsafe extern "system" fn hook_vkCmdSetColorWriteMaskEXT(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetColorWriteMaskEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2892,7 +2892,7 @@ pub unsafe extern "system" fn hook_vkCmdSetConservativeRasterizationModeEXT(comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetConservativeRasterizationModeEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2913,7 +2913,7 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageModulationModeNV(command_buff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetCoverageModulationModeNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2934,7 +2934,7 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageModulationTableEnableNV(comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetCoverageModulationTableEnableNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2955,7 +2955,7 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageModulationTableNV(command_buf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetCoverageModulationTableNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2977,7 +2977,7 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageReductionModeNV(command_buffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetCoverageReductionModeNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -2998,7 +2998,7 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageToColorEnableNV(command_buffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetCoverageToColorEnableNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3019,7 +3019,7 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageToColorLocationNV(command_buf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetCoverageToColorLocationNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3040,7 +3040,7 @@ pub unsafe extern "system" fn hook_vkCmdSetCullMode(command_buffer: CommandBuffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetCullMode"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3061,7 +3061,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthBias(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthBias"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3084,7 +3084,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthBias2EXT(command_buffer: Command
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthBias2EXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3105,7 +3105,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthBiasEnable(command_buffer: Comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthBiasEnable"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3126,7 +3126,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthBounds(command_buffer: CommandBu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthBounds"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3148,7 +3148,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthBoundsTestEnable(command_buffer:
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthBoundsTestEnable"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3169,7 +3169,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthClampEnableEXT(command_buffer: C
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthClampEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3190,7 +3190,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthClipEnableEXT(command_buffer: Co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthClipEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3211,7 +3211,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthClipNegativeOneToOneEXT(command_
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthClipNegativeOneToOneEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3232,7 +3232,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthCompareOp(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthCompareOp"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3253,7 +3253,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthTestEnable(command_buffer: Comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthTestEnable"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3274,7 +3274,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthWriteEnable(command_buffer: Comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDepthWriteEnable"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3295,7 +3295,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDescriptorBufferOffsets2EXT(command_b
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDescriptorBufferOffsets2EXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3316,7 +3316,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDescriptorBufferOffsetsEXT(command_bu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDescriptorBufferOffsetsEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdSetDescriptorBufferOffsetsEXT"); } else {
         map.clear_missing();
@@ -3342,7 +3342,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDeviceMask(command_buffer: CommandBuf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDeviceMask"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3363,7 +3363,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDiscardRectangleEXT(command_buffer: C
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDiscardRectangleEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3386,7 +3386,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDiscardRectangleEnableEXT(command_buf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDiscardRectangleEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3407,7 +3407,7 @@ pub unsafe extern "system" fn hook_vkCmdSetDiscardRectangleModeEXT(command_buffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetDiscardRectangleModeEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3428,7 +3428,7 @@ pub unsafe extern "system" fn hook_vkCmdSetEvent(command_buffer: CommandBuffer, 
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetEvent"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((event.as_raw() == 0 || map.get(event).as_raw() != 0)) { twin::note_skip("vkCmdSetEvent"); } else {
         map.clear_missing();
@@ -3450,7 +3450,7 @@ pub unsafe extern "system" fn hook_vkCmdSetEvent2(command_buffer: CommandBuffer,
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetEvent2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((event.as_raw() == 0 || map.get(event).as_raw() != 0)) { twin::note_skip("vkCmdSetEvent2"); } else {
         map.clear_missing();
@@ -3472,7 +3472,7 @@ pub unsafe extern "system" fn hook_vkCmdSetExclusiveScissorEnableNV(command_buff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetExclusiveScissorEnableNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3495,7 +3495,7 @@ pub unsafe extern "system" fn hook_vkCmdSetExclusiveScissorNV(command_buffer: Co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetExclusiveScissorNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3518,7 +3518,7 @@ pub unsafe extern "system" fn hook_vkCmdSetExtraPrimitiveOverestimationSizeEXT(c
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetExtraPrimitiveOverestimationSizeEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3539,7 +3539,7 @@ pub unsafe extern "system" fn hook_vkCmdSetFragmentShadingRateEnumNV(command_buf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetFragmentShadingRateEnumNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3561,7 +3561,7 @@ pub unsafe extern "system" fn hook_vkCmdSetFragmentShadingRateKHR(command_buffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetFragmentShadingRateKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3583,7 +3583,7 @@ pub unsafe extern "system" fn hook_vkCmdSetFrontFace(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetFrontFace"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3604,7 +3604,7 @@ pub unsafe extern "system" fn hook_vkCmdSetLineRasterizationModeEXT(command_buff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetLineRasterizationModeEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3625,7 +3625,7 @@ pub unsafe extern "system" fn hook_vkCmdSetLineStippleEnableEXT(command_buffer: 
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetLineStippleEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3646,7 +3646,7 @@ pub unsafe extern "system" fn hook_vkCmdSetLineStippleKHR(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetLineStippleKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3668,7 +3668,7 @@ pub unsafe extern "system" fn hook_vkCmdSetLineWidth(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetLineWidth"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3689,7 +3689,7 @@ pub unsafe extern "system" fn hook_vkCmdSetLogicOpEXT(command_buffer: CommandBuf
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetLogicOpEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3710,7 +3710,7 @@ pub unsafe extern "system" fn hook_vkCmdSetLogicOpEnableEXT(command_buffer: Comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetLogicOpEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3731,7 +3731,7 @@ pub unsafe extern "system" fn hook_vkCmdSetPatchControlPointsEXT(command_buffer:
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetPatchControlPointsEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3752,7 +3752,7 @@ pub unsafe extern "system" fn hook_vkCmdSetPerformanceMarkerINTEL(command_buffer
     if let Some(tw) = tw { if r == vk::Result::SUCCESS {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetPerformanceMarkerINTEL"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3773,7 +3773,7 @@ pub unsafe extern "system" fn hook_vkCmdSetPerformanceOverrideINTEL(command_buff
     if let Some(tw) = tw { if r == vk::Result::SUCCESS {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetPerformanceOverrideINTEL"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3794,7 +3794,7 @@ pub unsafe extern "system" fn hook_vkCmdSetPerformanceStreamMarkerINTEL(command_
     if let Some(tw) = tw { if r == vk::Result::SUCCESS {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetPerformanceStreamMarkerINTEL"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3815,7 +3815,7 @@ pub unsafe extern "system" fn hook_vkCmdSetPolygonModeEXT(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetPolygonModeEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3836,7 +3836,7 @@ pub unsafe extern "system" fn hook_vkCmdSetPrimitiveRestartEnable(command_buffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetPrimitiveRestartEnable"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3857,7 +3857,7 @@ pub unsafe extern "system" fn hook_vkCmdSetPrimitiveTopology(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetPrimitiveTopology"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3878,7 +3878,7 @@ pub unsafe extern "system" fn hook_vkCmdSetProvokingVertexModeEXT(command_buffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetProvokingVertexModeEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3899,7 +3899,7 @@ pub unsafe extern "system" fn hook_vkCmdSetRasterizationSamplesEXT(command_buffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetRasterizationSamplesEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3920,7 +3920,7 @@ pub unsafe extern "system" fn hook_vkCmdSetRasterizationStreamEXT(command_buffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetRasterizationStreamEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3941,7 +3941,7 @@ pub unsafe extern "system" fn hook_vkCmdSetRasterizerDiscardEnable(command_buffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetRasterizerDiscardEnable"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3962,7 +3962,7 @@ pub unsafe extern "system" fn hook_vkCmdSetRayTracingPipelineStackSizeKHR(comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetRayTracingPipelineStackSizeKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -3983,7 +3983,7 @@ pub unsafe extern "system" fn hook_vkCmdSetRenderingAttachmentLocationsKHR(comma
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetRenderingAttachmentLocationsKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4004,7 +4004,7 @@ pub unsafe extern "system" fn hook_vkCmdSetRenderingInputAttachmentIndicesKHR(co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetRenderingInputAttachmentIndicesKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4025,7 +4025,7 @@ pub unsafe extern "system" fn hook_vkCmdSetRepresentativeFragmentTestEnableNV(co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetRepresentativeFragmentTestEnableNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4046,7 +4046,7 @@ pub unsafe extern "system" fn hook_vkCmdSetSampleLocationsEXT(command_buffer: Co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetSampleLocationsEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4067,7 +4067,7 @@ pub unsafe extern "system" fn hook_vkCmdSetSampleLocationsEnableEXT(command_buff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetSampleLocationsEnableEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4088,7 +4088,7 @@ pub unsafe extern "system" fn hook_vkCmdSetSampleMaskEXT(command_buffer: Command
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetSampleMaskEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4110,7 +4110,7 @@ pub unsafe extern "system" fn hook_vkCmdSetScissor(command_buffer: CommandBuffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetScissor"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4133,7 +4133,7 @@ pub unsafe extern "system" fn hook_vkCmdSetScissorWithCount(command_buffer: Comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetScissorWithCount"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4155,7 +4155,7 @@ pub unsafe extern "system" fn hook_vkCmdSetShadingRateImageEnableNV(command_buff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetShadingRateImageEnableNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4176,7 +4176,7 @@ pub unsafe extern "system" fn hook_vkCmdSetStencilCompareMask(command_buffer: Co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetStencilCompareMask"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4198,7 +4198,7 @@ pub unsafe extern "system" fn hook_vkCmdSetStencilOp(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetStencilOp"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4223,7 +4223,7 @@ pub unsafe extern "system" fn hook_vkCmdSetStencilReference(command_buffer: Comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetStencilReference"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4245,7 +4245,7 @@ pub unsafe extern "system" fn hook_vkCmdSetStencilTestEnable(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetStencilTestEnable"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4266,7 +4266,7 @@ pub unsafe extern "system" fn hook_vkCmdSetStencilWriteMask(command_buffer: Comm
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetStencilWriteMask"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4288,7 +4288,7 @@ pub unsafe extern "system" fn hook_vkCmdSetTessellationDomainOriginEXT(command_b
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetTessellationDomainOriginEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4309,7 +4309,7 @@ pub unsafe extern "system" fn hook_vkCmdSetVertexInputEXT(command_buffer: Comman
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetVertexInputEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4333,7 +4333,7 @@ pub unsafe extern "system" fn hook_vkCmdSetViewport(command_buffer: CommandBuffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetViewport"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4356,7 +4356,7 @@ pub unsafe extern "system" fn hook_vkCmdSetViewportShadingRatePaletteNV(command_
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetViewportShadingRatePaletteNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4379,7 +4379,7 @@ pub unsafe extern "system" fn hook_vkCmdSetViewportSwizzleNV(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetViewportSwizzleNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4402,7 +4402,7 @@ pub unsafe extern "system" fn hook_vkCmdSetViewportWScalingEnableNV(command_buff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetViewportWScalingEnableNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4423,7 +4423,7 @@ pub unsafe extern "system" fn hook_vkCmdSetViewportWScalingNV(command_buffer: Co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetViewportWScalingNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4446,7 +4446,7 @@ pub unsafe extern "system" fn hook_vkCmdSetViewportWithCount(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSetViewportWithCount"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4468,7 +4468,7 @@ pub unsafe extern "system" fn hook_vkCmdSubpassShadingHUAWEI(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdSubpassShadingHUAWEI"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4488,7 +4488,7 @@ pub unsafe extern "system" fn hook_vkCmdTraceRaysNV(command_buffer: CommandBuffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdTraceRaysNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((raygen_shader_binding_table_buffer.as_raw() == 0 || map.get(raygen_shader_binding_table_buffer).as_raw() != 0) && (miss_shader_binding_table_buffer.as_raw() == 0 || map.get(miss_shader_binding_table_buffer).as_raw() != 0) && (hit_shader_binding_table_buffer.as_raw() == 0 || map.get(hit_shader_binding_table_buffer).as_raw() != 0) && (callable_shader_binding_table_buffer.as_raw() == 0 || map.get(callable_shader_binding_table_buffer).as_raw() != 0)) { twin::note_skip("vkCmdTraceRaysNV"); } else {
         map.clear_missing();
@@ -4522,7 +4522,7 @@ pub unsafe extern "system" fn hook_vkCmdUpdateBuffer(command_buffer: CommandBuff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdUpdateBuffer"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdUpdateBuffer"); } else {
         map.clear_missing();
@@ -4546,7 +4546,7 @@ pub unsafe extern "system" fn hook_vkCmdUpdatePipelineIndirectBufferNV(command_b
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdUpdatePipelineIndirectBufferNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((pipeline.as_raw() == 0 || map.get(pipeline).as_raw() != 0)) { twin::note_skip("vkCmdUpdatePipelineIndirectBufferNV"); } else {
         map.clear_missing();
@@ -4568,7 +4568,7 @@ pub unsafe extern "system" fn hook_vkCmdWaitEvents(command_buffer: CommandBuffer
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdWaitEvents"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4598,7 +4598,7 @@ pub unsafe extern "system" fn hook_vkCmdWaitEvents2(command_buffer: CommandBuffe
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdWaitEvents2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         {
         map.clear_missing();
@@ -4621,7 +4621,7 @@ pub unsafe extern "system" fn hook_vkCmdWriteAccelerationStructuresPropertiesKHR
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdWriteAccelerationStructuresPropertiesKHR"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdWriteAccelerationStructuresPropertiesKHR"); } else {
         map.clear_missing();
@@ -4646,7 +4646,7 @@ pub unsafe extern "system" fn hook_vkCmdWriteAccelerationStructuresPropertiesNV(
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdWriteAccelerationStructuresPropertiesNV"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdWriteAccelerationStructuresPropertiesNV"); } else {
         map.clear_missing();
@@ -4671,7 +4671,7 @@ pub unsafe extern "system" fn hook_vkCmdWriteBufferMarker2AMD(command_buffer: Co
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdWriteBufferMarker2AMD"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdWriteBufferMarker2AMD"); } else {
         map.clear_missing();
@@ -4695,7 +4695,7 @@ pub unsafe extern "system" fn hook_vkCmdWriteBufferMarkerAMD(command_buffer: Com
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdWriteBufferMarkerAMD"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdWriteBufferMarkerAMD"); } else {
         map.clear_missing();
@@ -4719,7 +4719,7 @@ pub unsafe extern "system" fn hook_vkCmdWriteMicromapsPropertiesEXT(command_buff
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdWriteMicromapsPropertiesEXT"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdWriteMicromapsPropertiesEXT"); } else {
         map.clear_missing();
@@ -4744,7 +4744,7 @@ pub unsafe extern "system" fn hook_vkCmdWriteTimestamp(command_buffer: CommandBu
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdWriteTimestamp"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdWriteTimestamp"); } else {
         map.clear_missing();
@@ -4767,7 +4767,7 @@ pub unsafe extern "system" fn hook_vkCmdWriteTimestamp2(command_buffer: CommandB
     if let Some(tw) = tw { if true {
         let mut map = tw.map.lock().unwrap();
         let mut ar = Arena::default();
-        if map.get_dispatch(command_buffer.as_raw()) != 0 {
+        if map.get_dispatch(command_buffer.as_raw()) == 0 { twin::count_no_cb("vkCmdWriteTimestamp2"); } else { twin::count_cmd();
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
         if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdWriteTimestamp2"); } else {
         map.clear_missing();
