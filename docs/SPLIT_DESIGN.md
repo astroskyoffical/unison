@@ -1,5 +1,9 @@
 # Split rendering in the Unison layer (no game support needed)
 
+See docs/CHARTER.md for the agreed goal and decisions. In particular the
+mirroring code is generated from Khronos' vk.xml for every function and
+structure; the Quake II RTX inventory below is only the first test list.
+
 Owner's rule: the Unison layer does ALL of the multi-GPU work. A game's own
 multi-GPU code (for example Quake II RTX's device-group SLI) is never used;
 the game keeps seeing one GPU. First target: Quake II RTX (Vulkan, path
