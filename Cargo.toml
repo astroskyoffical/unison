@@ -20,3 +20,5 @@ slint-build = "=1.19.1"
 
 [profile.release]
 lto = "thin"
+# Function names and lines in watchdog backtraces (PDB only; no speed cost).
+debug = "line-tables-only"

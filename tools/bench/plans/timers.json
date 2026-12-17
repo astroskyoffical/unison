@@ -1,0 +1,1 @@
+[ { "name": "same clipped 25% (timers)", "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true } } ]

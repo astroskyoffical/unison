@@ -338,6 +338,10 @@ fn write_stats(tw: &Twin, s: &mut Split, lv: &crate::Live) {
             "cmds_per_frame": (twin::CMDS.load(Ordering::Relaxed) - s.stats.cmds0) as f64 / s.stats.frames as f64,
             // CPU cost of mirroring, per frame.
             "sync_ms": twin::SYNC_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
+            "drain_ms": crate::replay::DRAIN_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
+            "worker_ms": crate::replay::WORK_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
+            "cmd_ms": twin::CMD_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
+            "drv_ms": twin::DRV_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "submit_ms": twin::SUBMIT_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "syncs": twin::SYNC_CALLS.swap(0, Ordering::Relaxed) as f64 / s.stats.frames as f64,
             "shared_mb": twin::SHARED_BYTES.load(Ordering::Relaxed) as f64 / 1e6,
@@ -390,6 +394,8 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
         }
     }
     let s = all.get_mut(&key).unwrap();
+    crate::replay::set(lv.async_replay);
+    twin::TIMERS.store(lv.timers, Ordering::Relaxed);
     crate::quad::ON.store(lv.quad_on, Ordering::Relaxed);
     crate::quad::ONLY_W.store(lv.quad_only_w as u64, Ordering::Relaxed);
     crate::quad::MAX_PASS.store(lv.quad_max_pass as u64, Ordering::Relaxed);
@@ -427,6 +433,9 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     // (A GPU wait on a value the CPU signals later froze Metro in NVIDIA's
     // present: the band is waited for on the CPU, only the band itself.)
     let sync = lv.sync || lv.profile;
+    // The frame's twin submits (async replay: worker jobs) go before the
+    // band copy on the twin's queue.
+    crate::replay::drain_at("present");
     if sync {
         twin::wait_twin(tw, "split: twin frame");
     }
@@ -732,8 +741,12 @@ pub unsafe extern "system" fn cmd_begin_rendering(cb: vk::CommandBuffer, info: *
         return;
     }
     drop(map);
-    (tw.fns.vkCmdBeginRendering.unwrap())(tb, ti);
-    crate::profile::pass_begin(tw, tb, i.render_area.extent.width, i.render_area.extent.height);
+    let (w, h) = (i.render_area.extent.width, i.render_area.extent.height);
+    crate::replay::run("begin rendering (split)", move || {
+        let _ar = ar;
+        (tw.fns.vkCmdBeginRendering.unwrap())(tb, ti);
+        crate::profile::pass_begin(tw, tb, w, h);
+    });
     crate::quad::pass_begin(cb, i.render_area.extent.width, i.render_area.extent.height, &describe(&i));
 }
 
@@ -752,7 +765,7 @@ unsafe fn profile_pass_end(cb: vk::CommandBuffer) {
     let (_, tw) = twin::context(cb);
     if let Some(tw) = tw {
         if let Some(tb) = twin::twin_cb(tw, cb) {
-            crate::profile::pass_end(tw, tb);
+            crate::replay::run("pass end (profile)", move || crate::profile::pass_end(tw, tb));
         }
     }
 }
@@ -767,21 +780,25 @@ pub unsafe extern "system" fn cmd_begin_render_pass(cb: vk::CommandBuffer, info:
     begin_pass_common(cb, info, |c, i| {
         let (a, _) = twin::context(c);
         (a.vkCmdBeginRenderPass.unwrap())(c, i, contents);
-    }, |tw, tb, ti| (tw.fns.vkCmdBeginRenderPass.unwrap())(tb, ti, contents));
+    }, move |tw, tb, ti| (tw.fns.vkCmdBeginRenderPass.unwrap())(tb, ti, contents));
 }
 
 pub unsafe extern "system" fn cmd_begin_render_pass2(cb: vk::CommandBuffer, info: *const vk::RenderPassBeginInfo, sub: *const vk::SubpassBeginInfo) {
     begin_pass_common(cb, info, |c, i| {
         let (a, _) = twin::context(c);
         (a.vkCmdBeginRenderPass2.unwrap())(c, i, sub);
-    }, |tw, tb, ti| (tw.fns.vkCmdBeginRenderPass2.unwrap())(tb, ti, sub));
+    }, {
+        // Owned copy (pNext dropped): the call may run on the replay worker.
+        let sb = if sub.is_null() { None } else { let mut c: vk::SubpassBeginInfo<'static> = std::mem::transmute(*sub); c.p_next = std::ptr::null(); Some(c) };
+        move |tw, tb, ti| (tw.fns.vkCmdBeginRenderPass2.unwrap())(tb, ti, sb.as_ref().map_or(std::ptr::null(), |c| c as *const _))
+    });
 }
 
 unsafe fn begin_pass_common(
     cb: vk::CommandBuffer,
     info: *const vk::RenderPassBeginInfo,
     game: impl Fn(vk::CommandBuffer, *const vk::RenderPassBeginInfo),
-    twin_call: impl Fn(&Twin, vk::CommandBuffer, *const vk::RenderPassBeginInfo),
+    twin_call: impl FnOnce(&'static Twin, vk::CommandBuffer, *const vk::RenderPassBeginInfo) + 'static,
 ) {
     let (_, tw) = twin::context(cb);
     let i = *info;
@@ -809,8 +826,12 @@ unsafe fn begin_pass_common(
         return;
     }
     drop(map);
-    twin_call(tw, tb, ti);
-    crate::profile::pass_begin(tw, tb, i.render_area.extent.width, i.render_area.extent.height);
+    let (w, h) = (i.render_area.extent.width, i.render_area.extent.height);
+    crate::replay::run("begin render pass (split)", move || {
+        let _ar = ar;
+        twin_call(tw, tb, ti);
+        crate::profile::pass_begin(tw, tb, w, h);
+    });
     crate::quad::pass_begin(cb, i.render_area.extent.width, i.render_area.extent.height, "render pass");
 }
 
@@ -839,8 +860,10 @@ pub unsafe extern "system" fn cmd_set_scissor(cb: vk::CommandBuffer, first: u32,
         return;
     };
     (a.vkCmdSetScissor.unwrap())(cb, first, n, g.as_ptr());
-    if let Some(tb) = tw.and_then(|tw| twin::twin_cb(tw, cb)) {
-        (tw.unwrap().fns.vkCmdSetScissor.unwrap())(tb, first, n, t.as_ptr());
+    if let Some(tw) = tw {
+        if let Some(tb) = twin::twin_cb(tw, cb) {
+            crate::replay::run("set scissor (split)", move || (tw.fns.vkCmdSetScissor.unwrap())(tb, first, n, t.as_ptr()));
+        }
     }
 }
 
@@ -851,8 +874,10 @@ pub unsafe extern "system" fn cmd_set_scissor_with_count(cb: vk::CommandBuffer, 
         return;
     };
     (a.vkCmdSetScissorWithCount.unwrap())(cb, n, g.as_ptr());
-    if let Some(tb) = tw.and_then(|tw| twin::twin_cb(tw, cb)) {
-        (tw.unwrap().fns.vkCmdSetScissorWithCount.unwrap())(tb, n, t.as_ptr());
+    if let Some(tw) = tw {
+        if let Some(tb) = twin::twin_cb(tw, cb) {
+            crate::replay::run("set scissor with count (split)", move || (tw.fns.vkCmdSetScissorWithCount.unwrap())(tb, n, t.as_ptr()));
+        }
     }
 }
 

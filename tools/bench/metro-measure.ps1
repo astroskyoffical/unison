@@ -62,6 +62,9 @@ foreach ($c in (Get-Content $Plan -Raw | ConvertFrom-Json)) {
         psnr = [Math]::Round((Median ($samples | Where-Object { $_.psnr } | ForEach-Object { $_.psnr })), 1)
         sync_ms = [Math]::Round((Median ($samples | ForEach-Object { $_.sync_ms })), 2)
         submit_ms = [Math]::Round((Median ($samples | ForEach-Object { $_.submit_ms })), 2)
+        cmd_ms = [Math]::Round((Median ($samples | ForEach-Object { $_.cmd_ms })), 2)
+        drain_ms = [Math]::Round((Median ($samples | ForEach-Object { $_.drain_ms })), 2)
+        worker_ms = [Math]::Round((Median ($samples | ForEach-Object { $_.worker_ms })), 2)
         res = "$($samples[-1].width)x$($samples[-1].height)"
         samples = $samples.Count
     }
@@ -69,5 +72,5 @@ foreach ($c in (Get-Content $Plan -Raw | ConvertFrom-Json)) {
     $results += $r
 }
 Write-Host "==== summary"
-$results | Format-Table name, res, fps, late_ms, band, exchange_ms, sync_ms, submit_ms, psnr, samples -AutoSize | Out-String | Write-Host
+$results | Format-Table name, res, fps, late_ms, band, exchange_ms, sync_ms, submit_ms, cmd_ms, drain_ms, worker_ms, psnr, samples -AutoSize | Out-String | Write-Host
 if ($Out) { $results | ConvertTo-Json | Out-File -Encoding utf8 $Out }

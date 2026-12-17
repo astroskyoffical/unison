@@ -344,3 +344,49 @@ games/metro-appdata-user.cfg.before-gpubound-20261217-124154.
   NVIDIA's driver doing alternate-frame rendering (implicit SLI) with a
   profile, on identical bridged cards; the game at most hinted. Under DXVK
   the real nvapi64 cannot talk to DXVK's devices anyway.
+
+## Async replay (2026-12-17)
+
+Goal: the twin's command recording off the game's threads. Live setting
+`async_replay` (default off). Code: crates/unison-layer/src/replay.rs, the
+generator (tools/vkgen/gen.py: `defer_cmd`, `copy_expr`, `map.deep()`), and
+hand-written twin calls through `replay::run`.
+
+Design: command hooks make the game's call, deep-copy pointed-to data on the
+game's thread (the generated translators run with an identity Map act as
+deep copiers), queue a closure; one worker translates and calls the twin's
+driver in order. Drains (wait for the worker) before submits, command pool
+reset/destroy, command buffer allocate/free and on switching.
+
+Measured first (twin on the 5080, 720p, clipped 25 %, windowed): twin side
+of command hooks 1.19-1.33 ms/frame on the game's thread, of which only
+0.40 ms in the twin driver: translation (map lock, hash lookups, allocs) is
+two thirds, so translation moves to the worker too.
+
+Tried, in order:
+1. Plain worker: Metro froze at once. Watchdog in drain (2 s) + job names
+   showed the worker inside one job (vkCmdCopyImage2) for good.
+2. Debugger: cdb in Windows Kits is broken here (exits 0xC0000138 even for
+   -version). Wrote tools/re/stacks.py (dbghelp StackWalk64 on a live
+   process) and tools/re/minidump.py; release builds now keep line tables
+   (Cargo.toml debug = "line-tables-only") so Rust backtraces name functions.
+3. Stacks: the worker was running inside NVIDIA's vkCmdCopyImage2 (spinning
+   on garbage) while holding the twin map lock; game and present threads
+   waited for the lock. Cause: the translators only deep-copied members that
+   carry handles; pRegions (no handles) still pointed into the game's
+   memory, reused by the time the worker ran. Fix: translators deep-copy
+   every pointer member when map.deep() (arrays with a length, structs with
+   pNext chains, byte data, strings). The worker also releases the map lock
+   before the driver call.
+4. Logging no longer takes the global lock (file first, Live page copy only
+   with try_lock): a logging worker job could deadlock against a thread
+   holding it, and the watchdog itself could not report.
+5. Working but slower: 244.8 -> 225.5 fps (twin side of hooks 1.32 -> 1.73
+   ms on the game thread, drain 1.17 ms, worker 2.72 ms). Per-command channel
+   sends and worker wake-ups (~5,500 per frame) cost more than they moved.
+6. Batching per recording thread (256 commands, flushed at command buffer
+   end and on drain; only sent batches count for drain), worker spins before
+   sleeping: being measured.
+
+Side finding: windowed Metro runs ~245 fps with the twin on the 5080
+(fullscreen earlier: 158 fps) at the same settings.

@@ -1750,6 +1750,7 @@ pub unsafe fn tr_in_VkAccelerationStructureBuildGeometryInfoKHR<'a>(map: &Map, a
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.src_acceleration_structure = map.get(c.src_acceleration_structure);
     c.dst_acceleration_structure = map.get(c.dst_acceleration_structure);
+    if map.deep() && !c.p_geometries.is_null() && (c.geometry_count as usize) > 0 { let v = ar.copy_slice(c.p_geometries, (c.geometry_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_geometries = v.as_ptr(); }
 }
 pub unsafe fn tr_VkAccelerationStructureBuildGeometryInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::AccelerationStructureBuildGeometryInfoKHR<'a>) -> *const vk::AccelerationStructureBuildGeometryInfoKHR<'a> {
     if s.is_null() { return s; }
@@ -1862,6 +1863,7 @@ pub unsafe fn tr_slice_VkAccelerationStructureMemoryRequirementsInfoNV<'a>(map: 
 }
 pub unsafe fn tr_in_VkAccelerationStructureTrianglesDisplacementMicromapNV<'a>(map: &Map, ar: &mut Arena, c: &mut vk::AccelerationStructureTrianglesDisplacementMicromapNV<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if map.deep() && !c.p_usage_counts.is_null() && (c.usage_counts_count as usize) > 0 { c.p_usage_counts = ar.copy_slice(c.p_usage_counts, (c.usage_counts_count as usize)).as_ptr(); }
     c.micromap = map.get(c.micromap);
 }
 pub unsafe fn tr_VkAccelerationStructureTrianglesDisplacementMicromapNV<'a>(map: &Map, ar: &mut Arena, s: *const vk::AccelerationStructureTrianglesDisplacementMicromapNV<'a>) -> *const vk::AccelerationStructureTrianglesDisplacementMicromapNV<'a> {
@@ -1878,6 +1880,7 @@ pub unsafe fn tr_slice_VkAccelerationStructureTrianglesDisplacementMicromapNV<'a
 }
 pub unsafe fn tr_in_VkAccelerationStructureTrianglesOpacityMicromapEXT<'a>(map: &Map, ar: &mut Arena, c: &mut vk::AccelerationStructureTrianglesOpacityMicromapEXT<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if map.deep() && !c.p_usage_counts.is_null() && (c.usage_counts_count as usize) > 0 { c.p_usage_counts = ar.copy_slice(c.p_usage_counts, (c.usage_counts_count as usize)).as_ptr(); }
     c.micromap = map.get(c.micromap);
 }
 pub unsafe fn tr_VkAccelerationStructureTrianglesOpacityMicromapEXT<'a>(map: &Map, ar: &mut Arena, s: *const vk::AccelerationStructureTrianglesOpacityMicromapEXT<'a>) -> *const vk::AccelerationStructureTrianglesOpacityMicromapEXT<'a> {
@@ -1914,6 +1917,7 @@ pub unsafe fn tr_in_VkBindAccelerationStructureMemoryInfoNV<'a>(map: &Map, ar: &
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.acceleration_structure = map.get(c.acceleration_structure);
     c.memory = map.get(c.memory);
+    if map.deep() && !c.p_device_indices.is_null() && (c.device_index_count as usize) > 0 { c.p_device_indices = ar.copy_slice(c.p_device_indices, (c.device_index_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkBindAccelerationStructureMemoryInfoNV<'a>(map: &Map, ar: &mut Arena, s: *const vk::BindAccelerationStructureMemoryInfoNV<'a>) -> *const vk::BindAccelerationStructureMemoryInfoNV<'a> {
     if s.is_null() { return s; }
@@ -1964,6 +1968,7 @@ pub unsafe fn tr_in_VkBindDescriptorSetsInfo<'a>(map: &Map, ar: &mut Arena, c: &
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.layout = map.get(c.layout);
     if !c.p_descriptor_sets.is_null() { c.p_descriptor_sets = ar.map_handles(c.p_descriptor_sets, (c.descriptor_set_count as usize), map); }
+    if map.deep() && !c.p_dynamic_offsets.is_null() && (c.dynamic_offset_count as usize) > 0 { c.p_dynamic_offsets = ar.copy_slice(c.p_dynamic_offsets, (c.dynamic_offset_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkBindDescriptorSetsInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::BindDescriptorSetsInfoKHR<'a>) -> *const vk::BindDescriptorSetsInfoKHR<'a> {
     if s.is_null() { return s; }
@@ -2050,6 +2055,7 @@ pub unsafe fn tr_in_VkBlitImageInfo2<'a>(map: &Map, ar: &mut Arena, c: &mut vk::
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.src_image = map.get(c.src_image);
     c.dst_image = map.get(c.dst_image);
+    if map.deep() && !c.p_regions.is_null() && (c.region_count as usize) > 0 { let v = ar.copy_slice(c.p_regions, (c.region_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_regions = v.as_ptr(); }
 }
 pub unsafe fn tr_VkBlitImageInfo2<'a>(map: &Map, ar: &mut Arena, s: *const vk::BlitImageInfo2<'a>) -> *const vk::BlitImageInfo2<'a> {
     if s.is_null() { return s; }
@@ -2130,6 +2136,7 @@ pub unsafe fn tr_slice_VkBufferConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Ar
 pub unsafe fn tr_in_VkBufferCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::BufferCreateInfo<'a>) {
     if c.sharing_mode == vk::SharingMode::CONCURRENT { c.sharing_mode = vk::SharingMode::EXCLUSIVE; c.p_queue_family_indices = std::ptr::null(); c.queue_family_index_count = 0; }
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if map.deep() && !c.p_queue_family_indices.is_null() && (c.queue_family_index_count as usize) > 0 { c.p_queue_family_indices = ar.copy_slice(c.p_queue_family_indices, (c.queue_family_index_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkBufferCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::BufferCreateInfo<'a>) -> *const vk::BufferCreateInfo<'a> {
     if s.is_null() { return s; }
@@ -2363,6 +2370,7 @@ pub unsafe fn tr_in_VkCopyBufferInfo2<'a>(map: &Map, ar: &mut Arena, c: &mut vk:
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.src_buffer = map.get(c.src_buffer);
     c.dst_buffer = map.get(c.dst_buffer);
+    if map.deep() && !c.p_regions.is_null() && (c.region_count as usize) > 0 { let v = ar.copy_slice(c.p_regions, (c.region_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_regions = v.as_ptr(); }
 }
 pub unsafe fn tr_VkCopyBufferInfo2<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyBufferInfo2<'a>) -> *const vk::CopyBufferInfo2<'a> {
     if s.is_null() { return s; }
@@ -2380,6 +2388,7 @@ pub unsafe fn tr_in_VkCopyBufferToImageInfo2<'a>(map: &Map, ar: &mut Arena, c: &
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.src_buffer = map.get(c.src_buffer);
     c.dst_image = map.get(c.dst_image);
+    if map.deep() && !c.p_regions.is_null() && (c.region_count as usize) > 0 { let v = ar.copy_slice(c.p_regions, (c.region_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_regions = v.as_ptr(); }
 }
 pub unsafe fn tr_VkCopyBufferToImageInfo2<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyBufferToImageInfo2<'a>) -> *const vk::CopyBufferToImageInfo2<'a> {
     if s.is_null() { return s; }
@@ -2414,6 +2423,7 @@ pub unsafe fn tr_in_VkCopyImageInfo2<'a>(map: &Map, ar: &mut Arena, c: &mut vk::
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.src_image = map.get(c.src_image);
     c.dst_image = map.get(c.dst_image);
+    if map.deep() && !c.p_regions.is_null() && (c.region_count as usize) > 0 { let v = ar.copy_slice(c.p_regions, (c.region_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_regions = v.as_ptr(); }
 }
 pub unsafe fn tr_VkCopyImageInfo2<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyImageInfo2<'a>) -> *const vk::CopyImageInfo2<'a> {
     if s.is_null() { return s; }
@@ -2431,6 +2441,7 @@ pub unsafe fn tr_in_VkCopyImageToBufferInfo2<'a>(map: &Map, ar: &mut Arena, c: &
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.src_image = map.get(c.src_image);
     c.dst_buffer = map.get(c.dst_buffer);
+    if map.deep() && !c.p_regions.is_null() && (c.region_count as usize) > 0 { let v = ar.copy_slice(c.p_regions, (c.region_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_regions = v.as_ptr(); }
 }
 pub unsafe fn tr_VkCopyImageToBufferInfo2<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyImageToBufferInfo2<'a>) -> *const vk::CopyImageToBufferInfo2<'a> {
     if s.is_null() { return s; }
@@ -2448,6 +2459,7 @@ pub unsafe fn tr_in_VkCopyImageToImageInfo<'a>(map: &Map, ar: &mut Arena, c: &mu
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.src_image = map.get(c.src_image);
     c.dst_image = map.get(c.dst_image);
+    if map.deep() && !c.p_regions.is_null() && (c.region_count as usize) > 0 { let v = ar.copy_slice(c.p_regions, (c.region_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_regions = v.as_ptr(); }
 }
 pub unsafe fn tr_VkCopyImageToImageInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyImageToImageInfoEXT<'a>) -> *const vk::CopyImageToImageInfoEXT<'a> {
     if s.is_null() { return s; }
@@ -2464,6 +2476,7 @@ pub unsafe fn tr_slice_VkCopyImageToImageInfo<'a>(map: &Map, ar: &mut Arena, s: 
 pub unsafe fn tr_in_VkCopyImageToMemoryInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::CopyImageToMemoryInfoEXT<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.src_image = map.get(c.src_image);
+    if map.deep() && !c.p_regions.is_null() && (c.region_count as usize) > 0 { let v = ar.copy_slice(c.p_regions, (c.region_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_regions = v.as_ptr(); }
 }
 pub unsafe fn tr_VkCopyImageToMemoryInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyImageToMemoryInfoEXT<'a>) -> *const vk::CopyImageToMemoryInfoEXT<'a> {
     if s.is_null() { return s; }
@@ -2496,6 +2509,7 @@ pub unsafe fn tr_slice_VkCopyMemoryToAccelerationStructureInfoKHR<'a>(map: &Map,
 pub unsafe fn tr_in_VkCopyMemoryToImageInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::CopyMemoryToImageInfoEXT<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.dst_image = map.get(c.dst_image);
+    if map.deep() && !c.p_regions.is_null() && (c.region_count as usize) > 0 { let v = ar.copy_slice(c.p_regions, (c.region_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_regions = v.as_ptr(); }
 }
 pub unsafe fn tr_VkCopyMemoryToImageInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyMemoryToImageInfoEXT<'a>) -> *const vk::CopyMemoryToImageInfoEXT<'a> {
     if s.is_null() { return s; }
@@ -2561,6 +2575,7 @@ pub unsafe fn tr_slice_VkCopyMicromapToMemoryInfoEXT<'a>(map: &Map, ar: &mut Are
 pub unsafe fn tr_in_VkCuFunctionCreateInfoNVX<'a>(map: &Map, ar: &mut Arena, c: &mut vk::CuFunctionCreateInfoNVX<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.module = map.get(c.module);
+    if map.deep() && !c.p_name.is_null() { let b = std::ffi::CStr::from_ptr(c.p_name).to_bytes_with_nul(); c.p_name = ar.copy_slice(b.as_ptr(), b.len()).as_ptr() as _; }
 }
 pub unsafe fn tr_VkCuFunctionCreateInfoNVX<'a>(map: &Map, ar: &mut Arena, s: *const vk::CuFunctionCreateInfoNVX<'a>) -> *const vk::CuFunctionCreateInfoNVX<'a> {
     if s.is_null() { return s; }
@@ -2593,6 +2608,7 @@ pub unsafe fn tr_slice_VkCuLaunchInfoNVX<'a>(map: &Map, ar: &mut Arena, s: *cons
 pub unsafe fn tr_in_VkCudaFunctionCreateInfoNV<'a>(map: &Map, ar: &mut Arena, c: &mut vk::CudaFunctionCreateInfoNV<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.module = map.get(c.module);
+    if map.deep() && !c.p_name.is_null() { let b = std::ffi::CStr::from_ptr(c.p_name).to_bytes_with_nul(); c.p_name = ar.copy_slice(b.as_ptr(), b.len()).as_ptr() as _; }
 }
 pub unsafe fn tr_VkCudaFunctionCreateInfoNV<'a>(map: &Map, ar: &mut Arena, s: *const vk::CudaFunctionCreateInfoNV<'a>) -> *const vk::CudaFunctionCreateInfoNV<'a> {
     if s.is_null() { return s; }
@@ -2641,6 +2657,7 @@ pub unsafe fn tr_slice_VkDedicatedAllocationMemoryAllocateInfoNV<'a>(map: &Map, 
 }
 pub unsafe fn tr_in_VkDependencyInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::DependencyInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if map.deep() && !c.p_memory_barriers.is_null() && (c.memory_barrier_count as usize) > 0 { let v = ar.copy_slice(c.p_memory_barriers, (c.memory_barrier_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_memory_barriers = v.as_ptr(); }
     if !c.p_buffer_memory_barriers.is_null() { c.p_buffer_memory_barriers = tr_slice_VkBufferMemoryBarrier2(map, ar, c.p_buffer_memory_barriers, (c.buffer_memory_barrier_count as usize)); }
     if !c.p_image_memory_barriers.is_null() { c.p_image_memory_barriers = tr_slice_VkImageMemoryBarrier2(map, ar, c.p_image_memory_barriers, (c.image_memory_barrier_count as usize)); }
 }
@@ -2769,6 +2786,7 @@ pub unsafe fn tr_slice_VkDescriptorSetLayoutCreateInfo<'a>(map: &Map, ar: &mut A
 }
 pub unsafe fn tr_in_VkDescriptorUpdateTemplateCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::DescriptorUpdateTemplateCreateInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if map.deep() && !c.p_descriptor_update_entries.is_null() && (c.descriptor_update_entry_count as usize) > 0 { c.p_descriptor_update_entries = ar.copy_slice(c.p_descriptor_update_entries, (c.descriptor_update_entry_count as usize)).as_ptr(); }
     c.descriptor_set_layout = map.get(c.descriptor_set_layout);
     c.pipeline_layout = map.get(c.pipeline_layout);
 }
@@ -2819,6 +2837,7 @@ pub unsafe fn tr_slice_VkDeviceImageMemoryRequirements<'a>(map: &Map, ar: &mut A
 pub unsafe fn tr_in_VkDeviceImageSubresourceInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::DeviceImageSubresourceInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_create_info.is_null() { c.p_create_info = tr_VkImageCreateInfo(map, ar, c.p_create_info); }
+    if map.deep() && !c.p_subresource.is_null() { let e = ar.copy(c.p_subresource); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_subresource = e; }
 }
 pub unsafe fn tr_VkDeviceImageSubresourceInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::DeviceImageSubresourceInfoKHR<'a>) -> *const vk::DeviceImageSubresourceInfoKHR<'a> {
     if s.is_null() { return s; }
@@ -2944,6 +2963,7 @@ pub unsafe fn tr_slice_VkDisplayProperties2KHR<'a>(map: &Map, ar: &mut Arena, s:
 }
 pub unsafe fn tr_in_VkDisplayPropertiesKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::DisplayPropertiesKHR<'a>) {
     c.display = map.get(c.display);
+    if map.deep() && !c.display_name.is_null() { let b = std::ffi::CStr::from_ptr(c.display_name).to_bytes_with_nul(); c.display_name = ar.copy_slice(b.as_ptr(), b.len()).as_ptr() as _; }
 }
 pub unsafe fn tr_VkDisplayPropertiesKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::DisplayPropertiesKHR<'a>) -> *const vk::DisplayPropertiesKHR<'a> {
     if s.is_null() { return s; }
@@ -3095,6 +3115,7 @@ pub unsafe fn tr_in_VkFrameBoundaryEXT<'a>(map: &Map, ar: &mut Arena, c: &mut vk
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_images.is_null() { c.p_images = ar.map_handles(c.p_images, (c.image_count as usize), map); }
     if !c.p_buffers.is_null() { c.p_buffers = ar.map_handles(c.p_buffers, (c.buffer_count as usize), map); }
+    if map.deep() && !c.p_tag.is_null() { c.p_tag = ar.copy_slice(c.p_tag as *const u8, (c.tag_size as usize)).as_ptr() as _; }
 }
 pub unsafe fn tr_VkFrameBoundaryEXT<'a>(map: &Map, ar: &mut Arena, s: *const vk::FrameBoundaryEXT<'a>) -> *const vk::FrameBoundaryEXT<'a> {
     if s.is_null() { return s; }
@@ -3232,6 +3253,15 @@ pub unsafe fn tr_slice_VkGeometryTrianglesNV<'a>(map: &Map, ar: &mut Arena, s: *
 pub unsafe fn tr_in_VkGraphicsPipelineCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::GraphicsPipelineCreateInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_stages.is_null() { c.p_stages = tr_slice_VkPipelineShaderStageCreateInfo(map, ar, c.p_stages, (c.stage_count as usize)); }
+    if map.deep() && !c.p_vertex_input_state.is_null() { let e = ar.copy(c.p_vertex_input_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_vertex_input_state = e; }
+    if map.deep() && !c.p_input_assembly_state.is_null() { let e = ar.copy(c.p_input_assembly_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_input_assembly_state = e; }
+    if map.deep() && !c.p_tessellation_state.is_null() { let e = ar.copy(c.p_tessellation_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_tessellation_state = e; }
+    if map.deep() && !c.p_viewport_state.is_null() { let e = ar.copy(c.p_viewport_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_viewport_state = e; }
+    if map.deep() && !c.p_rasterization_state.is_null() { let e = ar.copy(c.p_rasterization_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_rasterization_state = e; }
+    if map.deep() && !c.p_multisample_state.is_null() { let e = ar.copy(c.p_multisample_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_multisample_state = e; }
+    if map.deep() && !c.p_depth_stencil_state.is_null() { let e = ar.copy(c.p_depth_stencil_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_depth_stencil_state = e; }
+    if map.deep() && !c.p_color_blend_state.is_null() { let e = ar.copy(c.p_color_blend_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_color_blend_state = e; }
+    if map.deep() && !c.p_dynamic_state.is_null() { let e = ar.copy(c.p_dynamic_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_dynamic_state = e; }
     c.layout = map.get(c.layout);
     c.render_pass = map.get(c.render_pass);
     c.base_pipeline_handle = map.get(c.base_pipeline_handle);
@@ -3268,6 +3298,8 @@ pub unsafe fn tr_slice_VkGraphicsPipelineShaderGroupsCreateInfoNV<'a>(map: &Map,
 pub unsafe fn tr_in_VkGraphicsShaderGroupCreateInfoNV<'a>(map: &Map, ar: &mut Arena, c: &mut vk::GraphicsShaderGroupCreateInfoNV<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_stages.is_null() { c.p_stages = tr_slice_VkPipelineShaderStageCreateInfo(map, ar, c.p_stages, (c.stage_count as usize)); }
+    if map.deep() && !c.p_vertex_input_state.is_null() { let e = ar.copy(c.p_vertex_input_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_vertex_input_state = e; }
+    if map.deep() && !c.p_tessellation_state.is_null() { let e = ar.copy(c.p_tessellation_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_tessellation_state = e; }
 }
 pub unsafe fn tr_VkGraphicsShaderGroupCreateInfoNV<'a>(map: &Map, ar: &mut Arena, s: *const vk::GraphicsShaderGroupCreateInfoNV<'a>) -> *const vk::GraphicsShaderGroupCreateInfoNV<'a> {
     if s.is_null() { return s; }
@@ -3332,6 +3364,7 @@ pub unsafe fn tr_slice_VkImageConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Are
 pub unsafe fn tr_in_VkImageCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ImageCreateInfo<'a>) {
     if c.sharing_mode == vk::SharingMode::CONCURRENT { c.sharing_mode = vk::SharingMode::EXCLUSIVE; c.p_queue_family_indices = std::ptr::null(); c.queue_family_index_count = 0; }
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if map.deep() && !c.p_queue_family_indices.is_null() && (c.queue_family_index_count as usize) > 0 { c.p_queue_family_indices = ar.copy_slice(c.p_queue_family_indices, (c.queue_family_index_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkImageCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::ImageCreateInfo<'a>) -> *const vk::ImageCreateInfo<'a> {
     if s.is_null() { return s; }
@@ -3348,6 +3381,7 @@ pub unsafe fn tr_slice_VkImageCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *cons
 pub unsafe fn tr_in_VkImageFormatConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ImageFormatConstraintsInfoFUCHSIA<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     tr_in_VkImageCreateInfo(map, ar, &mut c.image_create_info);
+    if map.deep() && !c.p_color_spaces.is_null() && (c.color_space_count as usize) > 0 { let v = ar.copy_slice(c.p_color_spaces, (c.color_space_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_color_spaces = v.as_ptr(); }
 }
 pub unsafe fn tr_VkImageFormatConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, s: *const vk::ImageFormatConstraintsInfoFUCHSIA<'a>) -> *const vk::ImageFormatConstraintsInfoFUCHSIA<'a> {
     if s.is_null() { return s; }
@@ -3593,6 +3627,7 @@ pub unsafe fn tr_slice_VkImportSemaphoreZirconHandleInfoFUCHSIA<'a>(map: &Map, a
 pub unsafe fn tr_in_VkIndirectCommandsLayoutCreateInfoNV<'a>(map: &Map, ar: &mut Arena, c: &mut vk::IndirectCommandsLayoutCreateInfoNV<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_tokens.is_null() { c.p_tokens = tr_slice_VkIndirectCommandsLayoutTokenNV(map, ar, c.p_tokens, (c.token_count as usize)); }
+    if map.deep() && !c.p_stream_strides.is_null() && (c.stream_count as usize) > 0 { c.p_stream_strides = ar.copy_slice(c.p_stream_strides, (c.stream_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkIndirectCommandsLayoutCreateInfoNV<'a>(map: &Map, ar: &mut Arena, s: *const vk::IndirectCommandsLayoutCreateInfoNV<'a>) -> *const vk::IndirectCommandsLayoutCreateInfoNV<'a> {
     if s.is_null() { return s; }
@@ -3609,6 +3644,8 @@ pub unsafe fn tr_slice_VkIndirectCommandsLayoutCreateInfoNV<'a>(map: &Map, ar: &
 pub unsafe fn tr_in_VkIndirectCommandsLayoutTokenNV<'a>(map: &Map, ar: &mut Arena, c: &mut vk::IndirectCommandsLayoutTokenNV<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.pushconstant_pipeline_layout = map.get(c.pushconstant_pipeline_layout);
+    if map.deep() && !c.p_index_types.is_null() && (c.index_type_count as usize) > 0 { c.p_index_types = ar.copy_slice(c.p_index_types, (c.index_type_count as usize)).as_ptr(); }
+    if map.deep() && !c.p_index_type_values.is_null() && (c.index_type_count as usize) > 0 { c.p_index_type_values = ar.copy_slice(c.p_index_type_values, (c.index_type_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkIndirectCommandsLayoutTokenNV<'a>(map: &Map, ar: &mut Arena, s: *const vk::IndirectCommandsLayoutTokenNV<'a>) -> *const vk::IndirectCommandsLayoutTokenNV<'a> {
     if s.is_null() { return s; }
@@ -3801,6 +3838,7 @@ pub unsafe fn tr_slice_VkMemoryUnmapInfo<'a>(map: &Map, ar: &mut Arena, s: *cons
 pub unsafe fn tr_in_VkMicromapBuildInfoEXT<'a>(map: &Map, ar: &mut Arena, c: &mut vk::MicromapBuildInfoEXT<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.dst_micromap = map.get(c.dst_micromap);
+    if map.deep() && !c.p_usage_counts.is_null() && (c.usage_counts_count as usize) > 0 { c.p_usage_counts = ar.copy_slice(c.p_usage_counts, (c.usage_counts_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkMicromapBuildInfoEXT<'a>(map: &Map, ar: &mut Arena, s: *const vk::MicromapBuildInfoEXT<'a>) -> *const vk::MicromapBuildInfoEXT<'a> {
     if s.is_null() { return s; }
@@ -3833,6 +3871,7 @@ pub unsafe fn tr_slice_VkMicromapCreateInfoEXT<'a>(map: &Map, ar: &mut Arena, s:
 pub unsafe fn tr_in_VkPhysicalDeviceImageDrmFormatModifierInfoEXT<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'a>) {
     if c.sharing_mode == vk::SharingMode::CONCURRENT { c.sharing_mode = vk::SharingMode::EXCLUSIVE; c.p_queue_family_indices = std::ptr::null(); c.queue_family_index_count = 0; }
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if map.deep() && !c.p_queue_family_indices.is_null() && (c.queue_family_index_count as usize) > 0 { c.p_queue_family_indices = ar.copy_slice(c.p_queue_family_indices, (c.queue_family_index_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkPhysicalDeviceImageDrmFormatModifierInfoEXT<'a>(map: &Map, ar: &mut Arena, s: *const vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'a>) -> *const vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'a> {
     if s.is_null() { return s; }
@@ -3913,6 +3952,7 @@ pub unsafe fn tr_slice_VkPipelineInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *cons
 pub unsafe fn tr_in_VkPipelineLayoutCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PipelineLayoutCreateInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_set_layouts.is_null() { c.p_set_layouts = ar.map_handles(c.p_set_layouts, (c.set_layout_count as usize), map); }
+    if map.deep() && !c.p_push_constant_ranges.is_null() && (c.push_constant_range_count as usize) > 0 { c.p_push_constant_ranges = ar.copy_slice(c.p_push_constant_ranges, (c.push_constant_range_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkPipelineLayoutCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PipelineLayoutCreateInfo<'a>) -> *const vk::PipelineLayoutCreateInfo<'a> {
     if s.is_null() { return s; }
@@ -3945,6 +3985,8 @@ pub unsafe fn tr_slice_VkPipelineLibraryCreateInfoKHR<'a>(map: &Map, ar: &mut Ar
 pub unsafe fn tr_in_VkPipelineShaderStageCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PipelineShaderStageCreateInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.module = map.get(c.module);
+    if map.deep() && !c.p_name.is_null() { let b = std::ffi::CStr::from_ptr(c.p_name).to_bytes_with_nul(); c.p_name = ar.copy_slice(b.as_ptr(), b.len()).as_ptr() as _; }
+    if map.deep() && !c.p_specialization_info.is_null() { c.p_specialization_info = ar.copy(c.p_specialization_info); }
 }
 pub unsafe fn tr_VkPipelineShaderStageCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PipelineShaderStageCreateInfo<'a>) -> *const vk::PipelineShaderStageCreateInfo<'a> {
     if s.is_null() { return s; }
@@ -3962,6 +4004,7 @@ pub unsafe fn tr_in_VkPresentInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_wait_semaphores.is_null() { c.p_wait_semaphores = ar.map_handles(c.p_wait_semaphores, (c.wait_semaphore_count as usize), map); }
     if !c.p_swapchains.is_null() { c.p_swapchains = ar.map_handles(c.p_swapchains, (c.swapchain_count as usize), map); }
+    if map.deep() && !c.p_image_indices.is_null() && (c.swapchain_count as usize) > 0 { c.p_image_indices = ar.copy_slice(c.p_image_indices, (c.swapchain_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkPresentInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::PresentInfoKHR<'a>) -> *const vk::PresentInfoKHR<'a> {
     if s.is_null() { return s; }
@@ -3978,6 +4021,7 @@ pub unsafe fn tr_slice_VkPresentInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const
 pub unsafe fn tr_in_VkPushConstantsInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PushConstantsInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.layout = map.get(c.layout);
+    if map.deep() && !c.p_values.is_null() { c.p_values = ar.copy_slice(c.p_values as *const u8, (c.size as usize)).as_ptr() as _; }
 }
 pub unsafe fn tr_VkPushConstantsInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PushConstantsInfoKHR<'a>) -> *const vk::PushConstantsInfoKHR<'a> {
     if s.is_null() { return s; }
@@ -4028,6 +4072,7 @@ pub unsafe fn tr_slice_VkPushDescriptorSetWithTemplateInfo<'a>(map: &Map, ar: &m
 pub unsafe fn tr_in_VkQueryPoolPerformanceCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::QueryPoolPerformanceCreateInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.queue_family_index = map.qf(c.queue_family_index);
+    if map.deep() && !c.p_counter_indices.is_null() && (c.counter_index_count as usize) > 0 { c.p_counter_indices = ar.copy_slice(c.p_counter_indices, (c.counter_index_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkQueryPoolPerformanceCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::QueryPoolPerformanceCreateInfoKHR<'a>) -> *const vk::QueryPoolPerformanceCreateInfoKHR<'a> {
     if s.is_null() { return s; }
@@ -4044,7 +4089,10 @@ pub unsafe fn tr_slice_VkQueryPoolPerformanceCreateInfoKHR<'a>(map: &Map, ar: &m
 pub unsafe fn tr_in_VkRayTracingPipelineCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::RayTracingPipelineCreateInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_stages.is_null() { c.p_stages = tr_slice_VkPipelineShaderStageCreateInfo(map, ar, c.p_stages, (c.stage_count as usize)); }
+    if map.deep() && !c.p_groups.is_null() && (c.group_count as usize) > 0 { let v = ar.copy_slice(c.p_groups, (c.group_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_groups = v.as_ptr(); }
     if !c.p_library_info.is_null() { c.p_library_info = tr_VkPipelineLibraryCreateInfoKHR(map, ar, c.p_library_info); }
+    if map.deep() && !c.p_library_interface.is_null() { let e = ar.copy(c.p_library_interface); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_library_interface = e; }
+    if map.deep() && !c.p_dynamic_state.is_null() { let e = ar.copy(c.p_dynamic_state); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_dynamic_state = e; }
     c.layout = map.get(c.layout);
     c.base_pipeline_handle = map.get(c.base_pipeline_handle);
 }
@@ -4063,6 +4111,7 @@ pub unsafe fn tr_slice_VkRayTracingPipelineCreateInfoKHR<'a>(map: &Map, ar: &mut
 pub unsafe fn tr_in_VkRayTracingPipelineCreateInfoNV<'a>(map: &Map, ar: &mut Arena, c: &mut vk::RayTracingPipelineCreateInfoNV<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_stages.is_null() { c.p_stages = tr_slice_VkPipelineShaderStageCreateInfo(map, ar, c.p_stages, (c.stage_count as usize)); }
+    if map.deep() && !c.p_groups.is_null() && (c.group_count as usize) > 0 { let v = ar.copy_slice(c.p_groups, (c.group_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_groups = v.as_ptr(); }
     c.layout = map.get(c.layout);
     c.base_pipeline_handle = map.get(c.base_pipeline_handle);
 }
@@ -4081,6 +4130,7 @@ pub unsafe fn tr_slice_VkRayTracingPipelineCreateInfoNV<'a>(map: &Map, ar: &mut 
 pub unsafe fn tr_in_VkReleaseSwapchainImagesInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ReleaseSwapchainImagesInfoEXT<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.swapchain = map.get(c.swapchain);
+    if map.deep() && !c.p_image_indices.is_null() && (c.image_index_count as usize) > 0 { c.p_image_indices = ar.copy_slice(c.p_image_indices, (c.image_index_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkReleaseSwapchainImagesInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::ReleaseSwapchainImagesInfoEXT<'a>) -> *const vk::ReleaseSwapchainImagesInfoEXT<'a> {
     if s.is_null() { return s; }
@@ -4114,6 +4164,7 @@ pub unsafe fn tr_in_VkRenderPassBeginInfo<'a>(map: &Map, ar: &mut Arena, c: &mut
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.render_pass = map.get(c.render_pass);
     c.framebuffer = map.get(c.framebuffer);
+    if map.deep() && !c.p_clear_values.is_null() && (c.clear_value_count as usize) > 0 { c.p_clear_values = ar.copy_slice(c.p_clear_values, (c.clear_value_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkRenderPassBeginInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::RenderPassBeginInfo<'a>) -> *const vk::RenderPassBeginInfo<'a> {
     if s.is_null() { return s; }
@@ -4214,6 +4265,7 @@ pub unsafe fn tr_in_VkResolveImageInfo2<'a>(map: &Map, ar: &mut Arena, c: &mut v
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.src_image = map.get(c.src_image);
     c.dst_image = map.get(c.dst_image);
+    if map.deep() && !c.p_regions.is_null() && (c.region_count as usize) > 0 { let v = ar.copy_slice(c.p_regions, (c.region_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_regions = v.as_ptr(); }
 }
 pub unsafe fn tr_VkResolveImageInfo2<'a>(map: &Map, ar: &mut Arena, s: *const vk::ResolveImageInfo2<'a>) -> *const vk::ResolveImageInfo2<'a> {
     if s.is_null() { return s; }
@@ -4342,6 +4394,7 @@ pub unsafe fn tr_slice_VkSemaphoreSubmitInfo<'a>(map: &Map, ar: &mut Arena, s: *
 pub unsafe fn tr_in_VkSemaphoreWaitInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::SemaphoreWaitInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_semaphores.is_null() { c.p_semaphores = ar.map_handles(c.p_semaphores, (c.semaphore_count as usize), map); }
+    if map.deep() && !c.p_values.is_null() && (c.semaphore_count as usize) > 0 { c.p_values = ar.copy_slice(c.p_values, (c.semaphore_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkSemaphoreWaitInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::SemaphoreWaitInfo<'a>) -> *const vk::SemaphoreWaitInfo<'a> {
     if s.is_null() { return s; }
@@ -4358,6 +4411,8 @@ pub unsafe fn tr_slice_VkSemaphoreWaitInfo<'a>(map: &Map, ar: &mut Arena, s: *co
 pub unsafe fn tr_in_VkSetDescriptorBufferOffsetsInfoEXT<'a>(map: &Map, ar: &mut Arena, c: &mut vk::SetDescriptorBufferOffsetsInfoEXT<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.layout = map.get(c.layout);
+    if map.deep() && !c.p_buffer_indices.is_null() && (c.set_count as usize) > 0 { c.p_buffer_indices = ar.copy_slice(c.p_buffer_indices, (c.set_count as usize)).as_ptr(); }
+    if map.deep() && !c.p_offsets.is_null() && (c.set_count as usize) > 0 { c.p_offsets = ar.copy_slice(c.p_offsets, (c.set_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkSetDescriptorBufferOffsetsInfoEXT<'a>(map: &Map, ar: &mut Arena, s: *const vk::SetDescriptorBufferOffsetsInfoEXT<'a>) -> *const vk::SetDescriptorBufferOffsetsInfoEXT<'a> {
     if s.is_null() { return s; }
@@ -4373,7 +4428,11 @@ pub unsafe fn tr_slice_VkSetDescriptorBufferOffsetsInfoEXT<'a>(map: &Map, ar: &m
 }
 pub unsafe fn tr_in_VkShaderCreateInfoEXT<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ShaderCreateInfoEXT<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if map.deep() && !c.p_code.is_null() { c.p_code = ar.copy_slice(c.p_code as *const u8, (c.code_size as usize)).as_ptr() as _; }
+    if map.deep() && !c.p_name.is_null() { let b = std::ffi::CStr::from_ptr(c.p_name).to_bytes_with_nul(); c.p_name = ar.copy_slice(b.as_ptr(), b.len()).as_ptr() as _; }
     if !c.p_set_layouts.is_null() { c.p_set_layouts = ar.map_handles(c.p_set_layouts, (c.set_layout_count as usize), map); }
+    if map.deep() && !c.p_push_constant_ranges.is_null() && (c.push_constant_range_count as usize) > 0 { c.p_push_constant_ranges = ar.copy_slice(c.p_push_constant_ranges, (c.push_constant_range_count as usize)).as_ptr(); }
+    if map.deep() && !c.p_specialization_info.is_null() { c.p_specialization_info = ar.copy(c.p_specialization_info); }
 }
 pub unsafe fn tr_VkShaderCreateInfoEXT<'a>(map: &Map, ar: &mut Arena, s: *const vk::ShaderCreateInfoEXT<'a>) -> *const vk::ShaderCreateInfoEXT<'a> {
     if s.is_null() { return s; }
@@ -4484,6 +4543,8 @@ pub unsafe fn tr_slice_VkSparseMemoryBind<'a>(map: &Map, ar: &mut Arena, s: *con
 pub unsafe fn tr_in_VkSubmitInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::SubmitInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_wait_semaphores.is_null() { c.p_wait_semaphores = ar.map_handles(c.p_wait_semaphores, (c.wait_semaphore_count as usize), map); }
+    if map.deep() && !c.p_wait_dst_stage_mask.is_null() && (c.wait_semaphore_count as usize) > 0 { c.p_wait_dst_stage_mask = ar.copy_slice(c.p_wait_dst_stage_mask, (c.wait_semaphore_count as usize)).as_ptr(); }
+    if map.deep() && !c.p_command_buffers.is_null() && (c.command_buffer_count as usize) > 0 { c.p_command_buffers = ar.copy_slice(c.p_command_buffers, (c.command_buffer_count as usize)).as_ptr(); }
     if !c.p_signal_semaphores.is_null() { c.p_signal_semaphores = ar.map_handles(c.p_signal_semaphores, (c.signal_semaphore_count as usize), map); }
 }
 pub unsafe fn tr_VkSubmitInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::SubmitInfo<'a>) -> *const vk::SubmitInfo<'a> {
@@ -4501,6 +4562,7 @@ pub unsafe fn tr_slice_VkSubmitInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk:
 pub unsafe fn tr_in_VkSubmitInfo2<'a>(map: &Map, ar: &mut Arena, c: &mut vk::SubmitInfo2<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_wait_semaphore_infos.is_null() { c.p_wait_semaphore_infos = tr_slice_VkSemaphoreSubmitInfo(map, ar, c.p_wait_semaphore_infos, (c.wait_semaphore_info_count as usize)); }
+    if map.deep() && !c.p_command_buffer_infos.is_null() && (c.command_buffer_info_count as usize) > 0 { let v = ar.copy_slice(c.p_command_buffer_infos, (c.command_buffer_info_count as usize)); for e in v.iter_mut() { e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; } c.p_command_buffer_infos = v.as_ptr(); }
     if !c.p_signal_semaphore_infos.is_null() { c.p_signal_semaphore_infos = tr_slice_VkSemaphoreSubmitInfo(map, ar, c.p_signal_semaphore_infos, (c.signal_semaphore_info_count as usize)); }
 }
 pub unsafe fn tr_VkSubmitInfo2<'a>(map: &Map, ar: &mut Arena, s: *const vk::SubmitInfo2<'a>) -> *const vk::SubmitInfo2<'a> {
@@ -4534,6 +4596,7 @@ pub unsafe fn tr_slice_VkSubpassShadingPipelineCreateInfoHUAWEI<'a>(map: &Map, a
 pub unsafe fn tr_in_VkSwapchainCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::SwapchainCreateInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.surface = map.get(c.surface);
+    if map.deep() && !c.p_queue_family_indices.is_null() && (c.queue_family_index_count as usize) > 0 { c.p_queue_family_indices = ar.copy_slice(c.p_queue_family_indices, (c.queue_family_index_count as usize)).as_ptr(); }
     c.old_swapchain = map.get(c.old_swapchain);
 }
 pub unsafe fn tr_VkSwapchainCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::SwapchainCreateInfoKHR<'a>) -> *const vk::SwapchainCreateInfoKHR<'a> {
@@ -4687,6 +4750,8 @@ pub unsafe fn tr_slice_VkVideoReferenceSlotInfoKHR<'a>(map: &Map, ar: &mut Arena
 pub unsafe fn tr_in_VkVideoSessionCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::VideoSessionCreateInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.queue_family_index = map.qf(c.queue_family_index);
+    if map.deep() && !c.p_video_profile.is_null() { let e = ar.copy(c.p_video_profile); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.p_video_profile = e; }
+    if map.deep() && !c.p_std_header_version.is_null() { c.p_std_header_version = ar.copy(c.p_std_header_version); }
 }
 pub unsafe fn tr_VkVideoSessionCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::VideoSessionCreateInfoKHR<'a>) -> *const vk::VideoSessionCreateInfoKHR<'a> {
     if s.is_null() { return s; }
@@ -4720,7 +4785,10 @@ pub unsafe fn tr_slice_VkVideoSessionParametersCreateInfoKHR<'a>(map: &Map, ar: 
 pub unsafe fn tr_in_VkWin32KeyedMutexAcquireReleaseInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::Win32KeyedMutexAcquireReleaseInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_acquire_syncs.is_null() { c.p_acquire_syncs = ar.map_handles(c.p_acquire_syncs, (c.acquire_count as usize), map); }
+    if map.deep() && !c.p_acquire_keys.is_null() && (c.acquire_count as usize) > 0 { c.p_acquire_keys = ar.copy_slice(c.p_acquire_keys, (c.acquire_count as usize)).as_ptr(); }
+    if map.deep() && !c.p_acquire_timeouts.is_null() && (c.acquire_count as usize) > 0 { c.p_acquire_timeouts = ar.copy_slice(c.p_acquire_timeouts, (c.acquire_count as usize)).as_ptr(); }
     if !c.p_release_syncs.is_null() { c.p_release_syncs = ar.map_handles(c.p_release_syncs, (c.release_count as usize), map); }
+    if map.deep() && !c.p_release_keys.is_null() && (c.release_count as usize) > 0 { c.p_release_keys = ar.copy_slice(c.p_release_keys, (c.release_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkWin32KeyedMutexAcquireReleaseInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::Win32KeyedMutexAcquireReleaseInfoKHR<'a>) -> *const vk::Win32KeyedMutexAcquireReleaseInfoKHR<'a> {
     if s.is_null() { return s; }
@@ -4737,7 +4805,10 @@ pub unsafe fn tr_slice_VkWin32KeyedMutexAcquireReleaseInfoKHR<'a>(map: &Map, ar:
 pub unsafe fn tr_in_VkWin32KeyedMutexAcquireReleaseInfoNV<'a>(map: &Map, ar: &mut Arena, c: &mut vk::Win32KeyedMutexAcquireReleaseInfoNV<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_acquire_syncs.is_null() { c.p_acquire_syncs = ar.map_handles(c.p_acquire_syncs, (c.acquire_count as usize), map); }
+    if map.deep() && !c.p_acquire_keys.is_null() && (c.acquire_count as usize) > 0 { c.p_acquire_keys = ar.copy_slice(c.p_acquire_keys, (c.acquire_count as usize)).as_ptr(); }
+    if map.deep() && !c.p_acquire_timeout_milliseconds.is_null() && (c.acquire_count as usize) > 0 { c.p_acquire_timeout_milliseconds = ar.copy_slice(c.p_acquire_timeout_milliseconds, (c.acquire_count as usize)).as_ptr(); }
     if !c.p_release_syncs.is_null() { c.p_release_syncs = ar.map_handles(c.p_release_syncs, (c.release_count as usize), map); }
+    if map.deep() && !c.p_release_keys.is_null() && (c.release_count as usize) > 0 { c.p_release_keys = ar.copy_slice(c.p_release_keys, (c.release_count as usize)).as_ptr(); }
 }
 pub unsafe fn tr_VkWin32KeyedMutexAcquireReleaseInfoNV<'a>(map: &Map, ar: &mut Arena, s: *const vk::Win32KeyedMutexAcquireReleaseInfoNV<'a>) -> *const vk::Win32KeyedMutexAcquireReleaseInfoNV<'a> {
     if s.is_null() { return s; }

@@ -442,7 +442,7 @@ unsafe fn rebind(tw: &Twin, cb: vk::CommandBuffer, st: &mut CbState) {
         None => tw.map.lock().unwrap().get_raw_quiet(st.pipeline),
     };
     if tp != 0 {
-        (tw.fns.vkCmdBindPipeline.unwrap())(tb, vk::PipelineBindPoint::GRAPHICS, vk::Pipeline::from_raw(tp));
+        crate::replay::run("bind pipeline (quad)", move || (tw.fns.vkCmdBindPipeline.unwrap())(tb, vk::PipelineBindPoint::GRAPHICS, vk::Pipeline::from_raw(tp)));
         st.zoomed = var.is_some();
     }
 }

@@ -10,6 +10,33 @@ use crate::gen::fns::DeviceFns;
 use ash::vk;
 use ash::vk::Handle;
 use std::collections::HashMap;
+
+/// Hasher for handle values (pointers or ids): one multiply and shift
+/// instead of SipHash. The hot maps are looked up ~10,000 times a frame.
+#[derive(Default, Clone, Copy)]
+pub struct HandleHasher(u64);
+impl std::hash::Hasher for HandleHasher {
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.0 = (self.0 ^ b as u64).wrapping_mul(0x100000001b3);
+        }
+    }
+    #[inline]
+    fn write_u64(&mut self, x: u64) {
+        let h = (x ^ (x >> 29)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        self.0 = h ^ (h >> 32);
+    }
+    #[inline]
+    fn write_usize(&mut self, x: usize) {
+        self.write_u64(x as u64)
+    }
+}
+pub type FastMap<K, V> = HashMap<K, V, std::hash::BuildHasherDefault<HandleHasher>>;
 use std::sync::{Mutex, OnceLock, RwLock};
 
 /// Game GPU handle -> twin GPU handle (raw values).
@@ -20,12 +47,24 @@ pub struct Map {
     /// Lookups of a non-null game handle that has no twin counterpart since
     /// the last clear_missing(): a twin call with such a handle is skipped.
     missing: std::cell::Cell<u32>,
-    handles: HashMap<u64, u64>,
+    handles: FastMap<u64, u64>,
     /// Dispatchable objects (command buffers, queues): game pointer -> twin pointer.
-    dispatch: HashMap<u64, u64>,
+    dispatch: FastMap<u64, u64>,
+    /// Identity map: every handle maps to itself. The generated translators
+    /// run with it become deep copiers (async replay copies a command's
+    /// data on the game's thread, translates it later on the worker).
+    identity: bool,
 }
 
 impl Map {
+    pub fn identity() -> Map {
+        Map { identity: true, ..Default::default() }
+    }
+    /// Copying pass: translators also deep-copy data that needs no translation.
+    #[inline]
+    pub fn deep(&self) -> bool {
+        self.identity
+    }
     pub fn get<H: Handle + Copy>(&self, h: H) -> H {
         let raw = h.as_raw();
         if raw == 0 {
@@ -35,6 +74,9 @@ impl Map {
     }
     /// Like get_raw, without counting a miss.
     pub fn get_raw_quiet(&self, raw: u64) -> u64 {
+        if raw == 0 || self.identity {
+            return raw;
+        }
         if raw == 0 {
             0
         } else {
@@ -49,8 +91,8 @@ impl Map {
     }
     /// Twin handle for a raw game handle (0 when it has none).
     pub fn get_raw(&self, raw: u64) -> u64 {
-        if raw == 0 {
-            return 0;
+        if raw == 0 || self.identity {
+            return raw;
         }
         match self.handles.get(&raw) {
             Some(&v) => v,
@@ -62,7 +104,7 @@ impl Map {
     }
     /// Queue family index on the twin (special values are kept).
     pub fn qf(&self, f: u32) -> u32 {
-        if f == vk::QUEUE_FAMILY_IGNORED || f == vk::QUEUE_FAMILY_EXTERNAL || f == vk::QUEUE_FAMILY_FOREIGN_EXT {
+        if self.identity || f == vk::QUEUE_FAMILY_IGNORED || f == vk::QUEUE_FAMILY_EXTERNAL || f == vk::QUEUE_FAMILY_FOREIGN_EXT {
             f
         } else {
             self.qf_b
@@ -82,6 +124,9 @@ impl Map {
         self.handles.remove(&game);
     }
     pub fn get_dispatch(&self, game: u64) -> u64 {
+        if self.identity {
+            return game;
+        }
         self.dispatch.get(&game).copied().unwrap_or(0)
     }
     pub fn put_dispatch(&mut self, game: u64, twin: u64) {
@@ -95,18 +140,68 @@ impl Map {
     }
 }
 
-/// Scratch memory for translated copies; lives for one hooked call.
+/// Scratch memory for translated copies; lives for one hooked call (or, in
+/// async replay, until the worker ran the command). Bump allocation in 4 KB
+/// chunks; each thread keeps a few freed chunks for reuse, so a typical
+/// command allocates nothing from the heap.
 #[derive(Default)]
 pub struct Arena {
-    blocks: Vec<Box<[u64]>>,
+    first: Option<Box<[u64]>>,
+    more: Vec<Box<[u64]>>,
+    /// Words used in the newest chunk.
+    used: usize,
+}
+
+const CHUNK_WORDS: usize = 512;
+
+thread_local! {
+    static CHUNKS: std::cell::RefCell<Vec<Box<[u64]>>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+impl Drop for Arena {
+    fn drop(&mut self) {
+        let mut give = |b: Box<[u64]>| {
+            if b.len() == CHUNK_WORDS {
+                let _ = CHUNKS.try_with(|c| {
+                    let mut c = c.borrow_mut();
+                    if c.len() < 64 {
+                        c.push(b);
+                    }
+                });
+            }
+        };
+        if let Some(b) = self.first.take() {
+            give(b);
+        }
+        for b in self.more.drain(..) {
+            give(b);
+        }
+    }
 }
 
 impl Arena {
     fn alloc_bytes(&mut self, bytes: usize) -> *mut u8 {
         let words = bytes.div_ceil(8).max(1);
-        let mut b = vec![0u64; words].into_boxed_slice();
+        let newest = self.more.last_mut().or(self.first.as_mut());
+        if let Some(b) = newest {
+            if b.len() - self.used >= words {
+                let p = unsafe { b.as_mut_ptr().add(self.used) } as *mut u8;
+                self.used += words;
+                return p;
+            }
+        }
+        let mut b = if words <= CHUNK_WORDS {
+            CHUNKS.try_with(|c| c.borrow_mut().pop()).ok().flatten().unwrap_or_else(|| vec![0u64; CHUNK_WORDS].into_boxed_slice())
+        } else {
+            vec![0u64; words].into_boxed_slice()
+        };
         let p = b.as_mut_ptr() as *mut u8;
-        self.blocks.push(b);
+        if self.first.is_none() {
+            self.first = Some(b);
+        } else {
+            self.more.push(b);
+        }
+        self.used = words;
         p
     }
 
@@ -157,8 +252,8 @@ pub struct DeviceCtx {
     pub twin: Option<Twin>,
 }
 
-fn contexts() -> &'static RwLock<HashMap<usize, &'static DeviceCtx>> {
-    static C: OnceLock<RwLock<HashMap<usize, &'static DeviceCtx>>> = OnceLock::new();
+fn contexts() -> &'static RwLock<FastMap<usize, &'static DeviceCtx>> {
+    static C: OnceLock<RwLock<FastMap<usize, &'static DeviceCtx>>> = OnceLock::new();
     C.get_or_init(Default::default)
 }
 
@@ -434,6 +529,9 @@ pub unsafe extern "system" fn allocate_command_buffers(dev: vk::Device, info: *c
     let (a, tw) = ctx!(dev);
     let r = (a.vkAllocateCommandBuffers.unwrap())(dev, info, out);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
+        // The twin's pool may be in use by the replay worker (Vulkan wants
+        // command pools externally synchronised).
+        crate::replay::drain_at("allocate command buffers");
         let n = (*info).command_buffer_count as usize;
         let mut map = tw.map.lock().unwrap();
         let mut bi = *info;
@@ -462,6 +560,7 @@ pub unsafe extern "system" fn allocate_command_buffers(dev: vk::Device, info: *c
 pub unsafe extern "system" fn free_command_buffers(dev: vk::Device, pool: vk::CommandPool, n: u32, cbs: *const vk::CommandBuffer) {
     let (a, tw) = ctx!(dev);
     if let Some(tw) = tw {
+        crate::replay::drain();
         let s = (0..n as usize).map(|i| cb_serial(*cbs.add(i))).max().unwrap_or(0);
         wait_serial(tw, s, "command buffers freed");
         let mut map = tw.map.lock().unwrap();
@@ -493,14 +592,20 @@ pub unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: 
     }
     let r = (a.vkBeginCommandBuffer.unwrap())(cb, info);
     if let Some(tw) = tw {
-        if let Some(tb) = twin_cb(tw, cb) {
-            let map = tw.map.lock().unwrap();
-            let mut ar = Arena::default();
-            let ti = crate::gen::translate::tr_VkCommandBufferBeginInfo(&map, &mut ar, info);
-            drop(map);
-            (tw.fns.vkBeginCommandBuffer.unwrap())(tb, ti);
-            crate::profile::cb_begin(tw, tb);
-        }
+        // Copied now (identity map), translated on the worker (async replay).
+        let mut keep = Arena::default();
+        let ci = if crate::replay::deferring() { crate::gen::translate::tr_VkCommandBufferBeginInfo(&Map::identity(), &mut keep, info) } else { info };
+        crate::replay::run("begin command buffer", move || {
+            let _keep = keep;
+            if let Some(tb) = twin_cb(tw, cb) {
+                let map = tw.map.lock().unwrap();
+                let mut ar = Arena::default();
+                let ti = crate::gen::translate::tr_VkCommandBufferBeginInfo(&map, &mut ar, ci);
+                drop(map);
+                (tw.fns.vkBeginCommandBuffer.unwrap())(tb, ti);
+                crate::profile::cb_begin(tw, tb);
+            }
+        });
     }
     r
 }
@@ -508,9 +613,16 @@ pub unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: 
 pub unsafe extern "system" fn end_command_buffer(cb: vk::CommandBuffer) -> vk::Result {
     let (a, tw) = ctx!(cb);
     let r = (a.vkEndCommandBuffer.unwrap())(cb);
-    if let Some(tb) = tw.and_then(|tw| twin_cb(tw, cb)) {
-        crate::profile::cb_end(tw.unwrap(), tb);
-        (tw.unwrap().fns.vkEndCommandBuffer.unwrap())(tb);
+    if let Some(tw) = tw {
+        crate::replay::run("end command buffer", move || {
+            if let Some(tb) = twin_cb(tw, cb) {
+                crate::profile::cb_end(tw, tb);
+                (tw.fns.vkEndCommandBuffer.unwrap())(tb);
+            }
+        });
+        // The command buffer is complete: its batch goes to the worker now,
+        // so a submit from another thread finds it sent.
+        crate::replay::flush();
     }
     r
 }
@@ -521,9 +633,11 @@ pub unsafe extern "system" fn reset_command_buffer(cb: vk::CommandBuffer, flags:
     crate::quad::cb_begin(cb);
     if let Some(tw) = tw {
         wait_serial(tw, cb_serial(cb), "command buffer reset");
-    }
-    if let Some(tb) = tw.and_then(|tw| twin_cb(tw, cb)) {
-        (tw.unwrap().fns.vkResetCommandBuffer.unwrap())(tb, flags);
+        crate::replay::run("reset command buffer", move || {
+            if let Some(tb) = twin_cb(tw, cb) {
+                (tw.fns.vkResetCommandBuffer.unwrap())(tb, flags);
+            }
+        });
     }
     r
 }
@@ -532,10 +646,13 @@ pub unsafe extern "system" fn cmd_execute_commands(cb: vk::CommandBuffer, n: u32
     let (a, tw) = ctx!(cb);
     (a.vkCmdExecuteCommands.unwrap())(cb, n, cbs);
     if let Some(tw) = tw {
-        if let Some(tb) = twin_cb(tw, cb) {
-            let tl: Vec<vk::CommandBuffer> = (0..n as usize).filter_map(|i| twin_cb(tw, *cbs.add(i))).collect();
-            (tw.fns.vkCmdExecuteCommands.unwrap())(tb, tl.len() as u32, tl.as_ptr());
-        }
+        let list: Vec<vk::CommandBuffer> = std::slice::from_raw_parts(cbs, n as usize).to_vec();
+        crate::replay::run("execute commands", move || {
+            if let Some(tb) = twin_cb(tw, cb) {
+                let tl: Vec<vk::CommandBuffer> = list.iter().filter_map(|&c| twin_cb(tw, c)).collect();
+                (tw.fns.vkCmdExecuteCommands.unwrap())(tb, tl.len() as u32, tl.as_ptr());
+            }
+        });
     }
 }
 
@@ -1090,40 +1207,60 @@ pub unsafe extern "system" fn bind_image_memory2(dev: vk::Device, n: u32, infos:
 
 /// Submit the twin's copies of a game submission. Returns its number on the
 /// twin's timeline (0 when there is no timeline).
-unsafe fn submit_twin(tw: &Twin, cbs: Vec<vk::CommandBuffer>) -> u64 {
+unsafe fn submit_twin(tw: &'static Twin, cbs: Vec<vk::CommandBuffer>) -> u64 {
     if lost() {
         return 0;
     }
     let _t = CpuTimer(std::time::Instant::now(), &SUBMIT_NS);
+    // Async replay: the submit itself is a worker job after the recording
+    // jobs (queue order), so the game's thread does not wait for the worker
+    // here; it waits only where the twin must be done (lockstep waits, the
+    // present's band). Otherwise the twin's command buffers must be complete.
+    let deferred = crate::replay::deferring();
+    if !deferred {
+        crate::replay::drain_at("submit");
+    }
     sync_mapped(tw, None);
     let writes: Vec<(u64, u64, u64)> = {
         let g = gpu_writes().lock().unwrap();
         cbs.iter().filter_map(|c| g.get(&c.as_raw())).flatten().copied().collect()
     };
     let game_cbs = cbs.clone();
-    let tl: Vec<vk::CommandBuffer> = cbs.into_iter().filter_map(|c| twin_cb(tw, c)).collect();
     let sem = timeline(tw);
-    let _q = queue_lock();
-    let mut ls = lockstep().lock().unwrap();
-    let e = ls.entry(tw.device.as_raw()).or_default();
-    if tl.is_empty() && sem.is_none() {
-        return e.last;
+    // The submission's number, in the game's order.
+    let serial = {
+        let mut ls = lockstep().lock().unwrap();
+        let e = ls.entry(tw.device.as_raw()).or_default();
+        if cbs.is_empty() && sem.is_none() {
+            return e.last;
+        }
+        e.last += 1;
+        e.last
+    };
+    let submit = move || {
+        if lost() {
+            return;
+        }
+        let tl: Vec<vk::CommandBuffer> = cbs.into_iter().filter_map(|c| twin_cb(tw, c)).collect();
+        let vals = [serial];
+        let sems = sem.map(|s| [s]);
+        let mut ts = vk::TimelineSemaphoreSubmitInfo::default().signal_semaphore_values(&vals);
+        let mut si = vk::SubmitInfo::default().command_buffers(&tl);
+        if let Some(s) = sems.as_ref() {
+            si = si.signal_semaphores(s).push_next(&mut ts);
+        }
+        let _q = queue_lock();
+        let r = (tw.fns.vkQueueSubmit.unwrap())(tw.queue_b, 1, &si, vk::Fence::null());
+        if r != vk::Result::SUCCESS {
+            note_mismatch("vkQueueSubmit", r);
+        }
+    };
+    if deferred {
+        crate::replay::push("submit", submit);
+        crate::replay::flush();
+    } else {
+        submit();
     }
-    let serial = e.last + 1;
-    let vals = [serial];
-    let sems = sem.map(|s| [s]);
-    let mut ts = vk::TimelineSemaphoreSubmitInfo::default().signal_semaphore_values(&vals);
-    let mut si = vk::SubmitInfo::default().command_buffers(&tl);
-    if let Some(s) = sems.as_ref() {
-        si = si.signal_semaphores(s).push_next(&mut ts);
-    }
-    let r = (tw.fns.vkQueueSubmit.unwrap())(tw.queue_b, 1, &si, vk::Fence::null());
-    if r != vk::Result::SUCCESS {
-        note_mismatch("vkQueueSubmit", r);
-        return e.last;
-    }
-    e.last = serial;
-    drop(ls);
     {
         let cp = cb_pool().lock().unwrap();
         let mut cs = cb_serials().lock().unwrap();
@@ -1368,6 +1505,7 @@ pub unsafe extern "system" fn device_wait_idle(dev: vk::Device) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let r = (a.vkDeviceWaitIdle.unwrap())(dev);
     if let Some(tw) = tw {
+        crate::replay::drain_at("device wait idle");
         (tw.fns.vkDeviceWaitIdle.unwrap())(tw.device);
         read_back(tw, u64::MAX);
     }
@@ -1832,7 +1970,8 @@ pub unsafe extern "system" fn cmd_push_with_template(cb: vk::CommandBuffer, temp
     }
     if let Some(d) = translate_template_data(&map, template, data) {
         drop(map);
-        (tw.fns.vkCmdPushDescriptorSetWithTemplateKHR.unwrap())(tb, ttpl, tlay, set, d.as_ptr() as *const c_void);
+        // d is owned: the call can run on the replay worker.
+        crate::replay::run("push descriptors (template)", move || (tw.fns.vkCmdPushDescriptorSetWithTemplateKHR.unwrap())(tb, ttpl, tlay, set, d.as_ptr() as *const c_void));
     }
 }
 
@@ -1851,12 +1990,15 @@ pub unsafe extern "system" fn cmd_push_with_template2(cb: vk::CommandBuffer, inf
     }
     if let Some(d) = translate_template_data(&map, i.descriptor_update_template, i.p_data) {
         drop(map);
-        let mut c = *i;
+        let mut c: vk::PushDescriptorSetWithTemplateInfoKHR<'static> = std::mem::transmute(*i);
         c.p_next = std::ptr::null();
         c.descriptor_update_template = ttpl;
         c.layout = tlay;
-        c.p_data = d.as_ptr() as *const c_void;
-        (tw.fns.vkCmdPushDescriptorSetWithTemplate2KHR.unwrap())(tb, &c);
+        crate::replay::run("push descriptors (template 2)", move || {
+            let mut c = c;
+            c.p_data = d.as_ptr() as *const c_void;
+            (tw.fns.vkCmdPushDescriptorSetWithTemplate2KHR.unwrap())(tb, &c);
+        });
     }
 }
 
@@ -1932,6 +2074,8 @@ pub unsafe fn wait_twin(tw: &Twin, place: &str) {
     if lost() {
         return;
     }
+    // Deferred submits (async replay) must reach the queue first.
+    crate::replay::drain_at("wait for the twin");
     let f = &tw.fns;
     let mut fence = vk::Fence::null();
     if (f.vkCreateFence.unwrap())(tw.device, &vk::FenceCreateInfo::default(), std::ptr::null(), &mut fence) != vk::Result::SUCCESS {
@@ -2199,6 +2343,18 @@ pub static CACHED_BYTES: std::sync::atomic::AtomicU64 = std::sync::atomic::Atomi
 pub static SUBMIT_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// Adds the time until it is dropped to a counter.
+/// Game-thread time in the twin side of command hooks, and inside the twin driver.
+pub static CMD_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+pub static DRV_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Per-command timers (CMD_NS, DRV_NS) on: they cost two clock reads each,
+/// so they run only while measuring (live setting `timers`).
+pub static TIMERS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+#[inline]
+pub fn timer(acc: &'static std::sync::atomic::AtomicU64) -> Option<CpuTimer> {
+    TIMERS.load(std::sync::atomic::Ordering::Relaxed).then(|| CpuTimer(std::time::Instant::now(), acc))
+}
+
 pub struct CpuTimer(pub std::time::Instant, pub &'static std::sync::atomic::AtomicU64);
 impl Drop for CpuTimer {
     fn drop(&mut self) {
@@ -2550,6 +2706,7 @@ fn cb_serial(cb: vk::CommandBuffer) -> u64 {
 pub unsafe extern "system" fn reset_command_pool(dev: vk::Device, pool: vk::CommandPool, flags: vk::CommandPoolResetFlags) -> vk::Result {
     let (_, tw) = ctx!(dev);
     if let Some(tw) = tw {
+        crate::replay::drain();
         let s = pool_serials().lock().unwrap().get(&pool.as_raw()).copied().unwrap_or(0);
         wait_serial(tw, s, "command pool reset");
     }
@@ -2559,6 +2716,7 @@ pub unsafe extern "system" fn reset_command_pool(dev: vk::Device, pool: vk::Comm
 pub unsafe extern "system" fn destroy_command_pool(dev: vk::Device, pool: vk::CommandPool, alloc: *const vk::AllocationCallbacks) {
     let (_, tw) = ctx!(dev);
     if let Some(tw) = tw {
+        crate::replay::drain();
         let s = pool_serials().lock().unwrap().remove(&pool.as_raw()).unwrap_or(0);
         wait_serial(tw, s, "command pool destroyed");
     }

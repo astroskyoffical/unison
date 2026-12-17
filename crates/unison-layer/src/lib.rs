@@ -29,6 +29,7 @@ pub mod twin;
 pub mod split;
 mod profile;
 mod quad;
+mod replay;
 
 use unison_core::live::{LiveStatus, StepState};
 use unison_core::trace::{Access, AccessMode, Format, Frame, GraphicsApi, Pass, PassKind, Resource, Trace};
@@ -251,7 +252,7 @@ struct Global {
 }
 
 fn global() -> MutexGuard<'static, Global> {
-    static G: OnceLock<Mutex<Global>> = OnceLock::new();
+    let G = &GLOBAL_CELL;
     G.get_or_init(|| {
         let live_path = std::env::var_os("UNISON_LIVE").map(PathBuf::from);
         let trace_path = std::env::var_os("UNISON_TRACE_OUT").map(PathBuf::from);
@@ -391,6 +392,12 @@ struct Settings {
     /// releases the game GPU's stitch when the twin's band is ready.
     #[serde(default)]
     sync: bool,
+    /// Live: record the twin's commands on a worker thread (async replay).
+    #[serde(default)]
+    async_replay: bool,
+    /// Live: per-command CPU timers (cmd_ms, drv_ms in split-stats).
+    #[serde(default)]
+    timers: bool,
     /// At launch: host-visible memory is one block of RAM both GPUs import
     /// (VK_EXT_external_memory_host): no write watching, no copies.
     #[serde(default)]
@@ -446,6 +453,8 @@ pub struct Live {
     pub log_passes: bool,
     pub sync: bool,
     pub lag: u32,
+    pub async_replay: bool,
+    pub timers: bool,
 }
 
 fn settings_path() -> Option<PathBuf> {
@@ -471,6 +480,8 @@ fn live_from(s: &Settings) -> Live {
         quad_max_pass: s.quad_max_pass,
         log_passes: s.log_passes,
         sync: s.sync,
+        async_replay: s.async_replay,
+        timers: s.timers,
         lag: if s.sync { 0 } else { s.twin_lag.unwrap_or(2) },
     }
 }
@@ -559,16 +570,32 @@ fn twin_mode() -> Option<String> {
 
 /// Add a line to the live status log (used by the twin code).
 pub fn log_line(line: String) {
-    let mut g = global();
-    // Also straight to a file: a crash before the next present would lose it.
-    if let Some(p) = g.live_path.as_ref().map(|p| p.with_file_name("layer.log")) {
+    // Straight to the file first, without the global lock: a crash before
+    // the next present would lose it, and the replay worker or a watchdog
+    // must be able to log while another thread holds the lock.
+    if let Some(p) = std::env::var_os("UNISON_LIVE").map(PathBuf::from).map(|p| p.with_file_name("layer.log")) {
         use std::io::Write;
         if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
             let _ = writeln!(f, "{line}");
         }
     }
-    g.live.log(line);
+    // The Live page copy: skipped when the lock is busy (never wait here).
+    if let Some(mut g) = global_try() {
+        g.live.log(line);
+    }
 }
+
+fn global_try() -> Option<MutexGuard<'static, Global>> {
+    // Initialise through global() once, then only try.
+    static READY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !READY.load(std::sync::atomic::Ordering::Acquire) {
+        drop(global());
+        READY.store(true, std::sync::atomic::Ordering::Release);
+    }
+    GLOBAL_CELL.get()?.try_lock().ok()
+}
+
+static GLOBAL_CELL: OnceLock<Mutex<Global>> = OnceLock::new();
 
 fn identity_override() -> Option<String> {
     std::env::var("UNISON_IDENTITY").ok().filter(|s| !s.is_empty())

@@ -258,6 +258,27 @@ for s, fns in translatable.items():
                 lines.append(f"    if !c.{f}.is_null() {{ c.{f} = tr_slice_{m.type}(map, ar, c.{f}, {cnt}); }}")
             else:
                 lines.append(f"    if !c.{f}.is_null() {{ c.{f} = tr_{m.type}(map, ar, c.{f}); }}")
+        elif m.ptr == 1 and m.const and m.type not in handles:
+            # Data that needs no translation. Copying pass (async replay):
+            # deep-copy it too, or the worker would read the game's memory
+            # after the call returned (measured: a stale pRegions spun the
+            # driver forever).
+            cnt = count_expr(None, m, fn_idx)
+            if m.type == "char":
+                lines.append(f"    if map.deep() && !c.{f}.is_null() {{ let b = std::ffi::CStr::from_ptr(c.{f}).to_bytes_with_nul(); c.{f} = ar.copy_slice(b.as_ptr(), b.len()).as_ptr() as _; }}")
+            elif m.type == "void":
+                if cnt:
+                    lines.append(f"    if map.deep() && !c.{f}.is_null() {{ c.{f} = ar.copy_slice(c.{f} as *const u8, {cnt}).as_ptr() as _; }}")
+            elif cnt:
+                if m.type in structs and any(x.name == "pNext" for x in structs[m.type]):
+                    lines.append(f"    if map.deep() && !c.{f}.is_null() && {cnt} > 0 {{ let v = ar.copy_slice(c.{f}, {cnt}); for e in v.iter_mut() {{ e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; }} c.{f} = v.as_ptr(); }}")
+                else:
+                    lines.append(f"    if map.deep() && !c.{f}.is_null() && {cnt} > 0 {{ c.{f} = ar.copy_slice(c.{f}, {cnt}).as_ptr(); }}")
+            elif not m.len:
+                if m.type in structs and any(x.name == "pNext" for x in structs[m.type]):
+                    lines.append(f"    if map.deep() && !c.{f}.is_null() {{ let e = ar.copy(c.{f}); e.p_next = crate::gen::translate::tr_chain(map, ar, e.p_next as *const std::ffi::c_void) as _; c.{f} = e; }}")
+                else:
+                    lines.append(f"    if map.deep() && !c.{f}.is_null() {{ c.{f} = ar.copy(c.{f}); }}")
     T = tyl(s)
     body_tr.append(f"pub unsafe fn tr_in_{s}<'a>(map: &Map, ar: &mut Arena, c: &mut {T}) {{")
     body_tr += lines
@@ -333,6 +354,113 @@ for n in dev_cmds:
     expr = f"gdpa(dev, c\"{tries[0]}\".as_ptr())" + "".join(f".or_else(|| gdpa(dev, c\"{t}\".as_ptr()))" for t in tries[1:])
     out_fns.append(f"            {n}: {expr}.map(|f| std::mem::transmute(f)),")
 out_fns += ["        }", "    }", "}"]
+
+
+def pnext_only(t):
+    """A struct whose only pointer is pNext (copyable when pNext is null)."""
+    return t in structs and any(m.name == "pNext" for m in structs[t]) and not any(m.ptr and m.name != "pNext" for m in structs[t])
+
+def has_pointers(t):
+    """A struct type whose copy would still point into the game's memory."""
+    return t in structs and any(m.ptr or m.name == "pNext" for m in structs[t])
+
+CONDS = []
+
+def copy_expr(pn, pt, m, params, vkp):
+    """Expression that copies parameter pn for the async worker (into keep),
+    or None when it cannot be copied safely (the hook then drains instead)."""
+    names = [x.name for x in vkp]
+    is_ptr = pt.strip().startswith("*") or m.ptr
+    if not is_ptr:
+        return pn
+    if "*mut" in pt:
+        return None
+    def count():
+        if not m.len:
+            return None
+        ln = m.len.split(",")[0]
+        if ln not in names:
+            return None
+        idx = names.index(ln)
+        deref = "*" if vkp[idx].ptr else ""
+        return f"({deref}{params[idx][0]}) as usize"
+    cnt = count()
+    if m.type in handles:
+        return f"keep.map_handles({pn}, {cnt}, &idm)" if cnt else None
+    if m.type in translatable:
+        if cnt:
+            return f"tr_slice_{m.type}(&idm, &mut keep, {pn}, {cnt})"
+        if m.len:
+            return None
+        return f"tr_{m.type}(&idm, &mut keep, {pn})"
+    if m.type == "char" or (m.len and "null-terminated" in m.len):
+        return None
+    if pnext_only(m.type):
+        # Copied as is when every pNext is null (checked when called).
+        if cnt:
+            CONDS.append(f"({pn}.is_null() || (0..{cnt}).all(|i| (*{pn}.add(i)).p_next.is_null()))")
+            return f"(if {pn}.is_null() || {cnt} == 0 {{ {pn} }} else {{ keep.copy_slice({pn}, {cnt}).as_ptr() }})"
+        if m.len:
+            return None
+        CONDS.append(f"({pn}.is_null() || (*{pn}).p_next.is_null())")
+        return f"(if {pn}.is_null() {{ {pn} }} else {{ let c = keep.copy({pn}); c as *const _ }})"
+    if has_pointers(m.type):
+        return None
+    if m.type == "void":
+        return f"(if {pn}.is_null() {{ {pn} }} else {{ keep.copy_slice({pn} as *const u8, {cnt}).as_ptr() as *const c_void }})" if cnt else None
+    if cnt:
+        return f"(if {pn}.is_null() || {cnt} == 0 {{ {pn} }} else {{ keep.copy_slice({pn}, {cnt}).as_ptr() }})"
+    if m.len:
+        return None
+    return f"(if {pn}.is_null() {{ {pn} }} else {{ let c = keep.copy({pn}); c as *const _ }})"
+
+def defer_cmd(n, lines, params, vkp, sig, args, first):
+    """Split a command hook: the twin part becomes twin_<n>, which the hook
+    either calls now or queues for the replay worker with copied data."""
+    assert lines[3].startswith("    if let Some(tw) = tw {") and lines[-3] == "    }}", n
+    body = lines[4:-3]
+    copies = []
+    ok = True
+    CONDS.clear()
+    for (pn, pt), m in zip(params, vkp):
+        if pn == first:
+            copies.append((pn, pn))
+            continue
+        e = copy_expr(pn, pt, m, params, vkp)
+        if e is None:
+            ok = False
+            break
+        copies.append((pn, e))
+    out = lines[:3]
+    out.append("    if let Some(tw) = tw {")
+    cond = " && ".join(["crate::replay::deferring()"] + list(CONDS)) if ok else "crate::replay::deferring()"
+    out.append(f"        if {cond} {{")
+    if ok:
+        out.append("            let mut keep = Arena::default();")
+        out.append("            let idm = twin::Map::identity();")
+        for pn, e in copies:
+            out.append(f"            let c_{pn} = {e};")
+        cargs = ", ".join(f"c_{pn}" for pn, _ in copies)
+        out.append(f"            crate::replay::push(\"{n}\", move || {{ let _keep = keep; twin_{n}(tw, {cargs}); }});")
+    else:
+        out.append("            crate::replay::drain();")
+        out.append(f"            twin_{n}(tw, {args});")
+    if ok and CONDS:
+        out.append(f"        }} else if crate::replay::deferring() {{ crate::replay::drain(); twin_{n}(tw, {args}); }} else {{ twin_{n}(tw, {args}); }}")
+    else:
+        out.append(f"        }} else {{ twin_{n}(tw, {args}); }}")
+    out.append("    }")
+    out.append(lines[-2])
+    out.append("}")
+    out.append("")
+    out.append(f"pub unsafe fn twin_{n}(tw: &'static twin::Twin, {sig}) {{")
+    out.append("    {")
+    body = [b.replace("let mut map = tw.map.lock().unwrap();", "crate::replay::phase(1); let mut map = tw.map.lock().unwrap(); crate::replay::phase(0);")
+             .replace("{ let _drv = twin::timer(&twin::DRV_NS); f(", "{ drop(map); let _drv = twin::timer(&twin::DRV_NS); crate::replay::phase(2); f(") for b in body]
+    out += body
+    out.append("    }")
+    out.append("}")
+    return out
 
 def classify(n):
     if n in SPECIAL:
@@ -448,6 +576,8 @@ for n in dev_cmds:
              f"    let r = (a.{n}.unwrap())({args});"]
     ok = "r == vk::Result::SUCCESS" if ret in ("vk::Result", "Result") else "true"
     lines.append(f"    if let Some(tw) = tw {{ if {ok} {{")
+    if vkp[0].type == "VkCommandBuffer":
+        lines.append("        let _cost = twin::timer(&twin::CMD_NS);")
     lines.append("        let mut map = tw.map.lock().unwrap();")
     lines.append("        let mut ar = Arena::default();")
     if vkp[0].type == "VkCommandBuffer":
@@ -477,6 +607,8 @@ for n in dev_cmds:
         lines.append(f"            {guard}{{ let rb = f({tn}); if rb != vk::Result::SUCCESS {{ twin::note_mismatch(\"{n}\", rb); }} }}")
     elif ret:
         lines.append(f"            {guard}{{ let _ = f({tn}); }}")
+    elif vkp[0].type == "VkCommandBuffer":
+        lines.append(f"            {guard}{{ let _drv = twin::timer(&twin::DRV_NS); f({tn}); }}")
     else:
         lines.append(f"            {guard}{{ f({tn}); }}")
     lines.append("        }")
@@ -489,6 +621,8 @@ for n in dev_cmds:
     lines.append("    }}")
     lines.append("    r" if ret else "    let _ = r;")
     lines.append("}")
+    if cls == "cmd":
+        lines = defer_cmd(n, lines, params, vkp, sig, args, first)
     out_hk += lines + [""]
     lookup.append(n)
 
