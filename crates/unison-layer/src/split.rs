@@ -63,6 +63,8 @@ struct Slot {
     t_pending: bool,
     /// Rows the band copy of this slot holds.
     rows: (u32, u32),
+    /// Live readout pixels (split lab), copied into the image after the stitch.
+    hud: HostBuf,
 }
 
 struct Split {
@@ -83,6 +85,15 @@ struct Split {
     ready_val: u64,
     /// Slot whose band was stitched this frame (with band lag, the previous).
     src_slot: usize,
+    /// Frame-rate seeking state (live setting `auto_seek`).
+    seek_t0: Instant,
+    seek_frames: u32,
+    seek_last: f64,
+    seek_dir: f32,
+    seek_step: f32,
+    /// Frame rate (smoothed) and when the last present was, for the readout.
+    fps_ema: f64,
+    last_present: Option<Instant>,
     frames: u64,
     psnr: Option<f64>,
     cost_ms: f64,
@@ -188,7 +199,8 @@ unsafe fn setup(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk::Queue, cap:
         let upload = host_buf(game, dev, &st.game_mem_props, size, vk::BufferUsageFlags::TRANSFER_SRC, false)?;
         let (t_cb, t_fence) = one_cb(&tw.fns, tw.device, qf_b)?;
         let t_buf = host_buf(&tw.fns, tw.device, &st.mem_props, size, vk::BufferUsageFlags::TRANSFER_DST, true)?;
-        slots.push(Slot { cb, fence, upload, t_cb, t_fence, t_buf, busy: false, t_pending: false, rows: (0, 0) });
+        let hud = host_buf(game, dev, &st.game_mem_props, (crate::hud::W * crate::hud::H * 4) as u64, vk::BufferUsageFlags::TRANSFER_SRC, false)?;
+        slots.push(Slot { cb, fence, upload, t_cb, t_fence, t_buf, busy: false, t_pending: false, rows: (0, 0), hud });
     }
     let mut done = Vec::new();
     for _ in 0..images.len() {
@@ -221,6 +233,13 @@ unsafe fn setup(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk::Queue, cap:
         ready,
         ready_val: 0,
         src_slot: 0,
+        fps_ema: 0.0,
+        last_present: None,
+        seek_t0: now,
+        seek_frames: 0,
+        seek_last: 0.0,
+        seek_dir: 1.0,
+        seek_step: 0.04,
         frames: 0,
         psnr: None,
         cost_ms: 0.0,
@@ -302,7 +321,28 @@ pub fn status(tw: &Twin) -> Option<String> {
 
 /// The band for this frame: the controller moves it with the load.
 fn choose(s: &mut Split, lv: &crate::Live, late_ms: f64) {
-    if lv.auto {
+    if lv.seek {
+        // Frame-rate seeking: every 0.6 s move the band a step; keep the
+        // direction while fps improves, reverse with a smaller step when it
+        // drops. Needs no model of either GPU's fixed costs.
+        s.seek_frames += 1;
+        let el = s.seek_t0.elapsed().as_secs_f64();
+        if el >= 0.6 {
+            let fps = s.seek_frames as f64 / el;
+            if s.seek_last > 0.0 {
+                if fps < s.seek_last * 0.995 {
+                    s.seek_dir = -s.seek_dir;
+                    s.seek_step = (s.seek_step * 0.6).max(0.01);
+                } else {
+                    s.seek_step = (s.seek_step * 1.15).min(0.08);
+                }
+            }
+            s.seek_last = fps;
+            s.frac = (s.frac + s.seek_dir * s.seek_step).clamp(lv.min, lv.max);
+            s.seek_t0 = Instant::now();
+            s.seek_frames = 0;
+        }
+    } else if lv.auto {
         s.late_ema = s.late_ema * 0.8 + late_ms * 0.2;
         if s.late_ema > 0.5 {
             // The game GPU waits for the twin: give it less.
@@ -551,6 +591,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
             dst: sl.upload.ptr,
             size,
             mark,
+            tint: lv.show.then_some(matches!(s.format, vk::Format::B8G8R8A8_UNORM | vk::Format::B8G8R8A8_SRGB)),
             game_dev: s.game_dev,
             signal: game.vkSignalSemaphore,
             ready: s.ready,
@@ -576,6 +617,26 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
             (game.vkCmdPipelineBarrier.unwrap())(cb, vk::PipelineStageFlags::ALL_COMMANDS, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 0, std::ptr::null(), 0, std::ptr::null(), 1, &b);
         }
         (game.vkCmdCopyBufferToImage.unwrap())(cb, upload_buf, img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, 1, &reg);
+        if lv.show && s.extent.width as usize > crate::hud::W + 20 && s.extent.height as usize > crate::hud::H + 20 {
+            // Live readout, top right (split lab).
+            let bgr = matches!(s.format, vk::Format::B8G8R8A8_UNORM | vk::Format::B8G8R8A8_SRGB);
+            let share = (s.rows.1 - s.rows.0) as f32 / s.extent.height as f32;
+            s.fps_ema = if s.fps_ema == 0.0 { 0.0 } else { s.fps_ema };
+            let lines = hud_lines(s, &lv);
+            let px = crate::hud::render(&lines, share, bgr);
+            std::ptr::copy_nonoverlapping(px.as_ptr(), s.slots[k].hud.ptr, px.len());
+            let b = vk::MemoryBarrier::default().src_access_mask(vk::AccessFlags::TRANSFER_WRITE).dst_access_mask(vk::AccessFlags::TRANSFER_WRITE);
+            (game.vkCmdPipelineBarrier.unwrap())(cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::TRANSFER, vk::DependencyFlags::empty(), 1, &b, 0, std::ptr::null(), 0, std::ptr::null());
+            let hreg = vk::BufferImageCopy {
+                buffer_offset: 0,
+                buffer_row_length: 0,
+                buffer_image_height: 0,
+                image_subresource: vk::ImageSubresourceLayers { aspect_mask: vk::ImageAspectFlags::COLOR, mip_level: 0, base_array_layer: 0, layer_count: 1 },
+                image_offset: vk::Offset3D { x: (s.extent.width as usize - crate::hud::W - 10) as i32, y: 10, z: 0 },
+                image_extent: vk::Extent3D { width: crate::hud::W as u32, height: crate::hud::H as u32, depth: 1 },
+            };
+            (game.vkCmdCopyBufferToImage.unwrap())(cb, s.slots[k].hud.buf, img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, 1, &hreg);
+        }
         let b = barrier(img, vk::ImageLayout::TRANSFER_DST_OPTIMAL, vk::ImageLayout::PRESENT_SRC_KHR, vk::AccessFlags::TRANSFER_WRITE, vk::AccessFlags::MEMORY_READ);
         let host = vk::MemoryBarrier::default().src_access_mask(vk::AccessFlags::TRANSFER_WRITE).dst_access_mask(vk::AccessFlags::HOST_READ);
         (game.vkCmdPipelineBarrier.unwrap())(cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::HOST | vk::PipelineStageFlags::BOTTOM_OF_PIPE, vk::DependencyFlags::empty(), 1, &host, 0, std::ptr::null(), 1, &b);
@@ -952,6 +1013,8 @@ struct Job {
     size: usize,
     /// Seam marker: byte offset and length to paint magenta.
     mark: Option<(usize, usize)>,
+    /// Tint the band (split lab): Some(bgr).
+    tint: Option<bool>,
     game_dev: vk::Device,
     signal: Option<vk::PFN_vkSignalSemaphore>,
     ready: vk::Semaphore,
@@ -980,7 +1043,11 @@ unsafe fn run_job(j: Job, late: bool) {
     if late {
         LATE_NS.fetch_add(t0.elapsed().as_nanos() as u64, Ordering::Relaxed);
     }
-    std::ptr::copy_nonoverlapping(j.src, j.dst, j.size);
+    match j.tint {
+        // Tinted on the way (dst is write-combined: never read it back).
+        Some(bgr) => crate::hud::tint_copy(std::slice::from_raw_parts(j.src, j.size), j.dst, bgr),
+        None => std::ptr::copy_nonoverlapping(j.src, j.dst, j.size),
+    }
     if let Some((at, len)) = j.mark {
         for i in 0..len / 4 {
             let p = j.dst.add(at + i * 4);
@@ -995,6 +1062,28 @@ unsafe fn run_job(j: Job, late: bool) {
             sig(j.game_dev, &si);
         }
     }
+}
+
+/// The live readout's lines (split lab).
+fn hud_lines(s: &mut Split, lv: &crate::Live) -> Vec<String> {
+    let now = Instant::now();
+    if let Some(t) = s.last_present.replace(now) {
+        let fps = 1.0 / (now - t).as_secs_f64().max(1e-6);
+        s.fps_ema = if s.fps_ema == 0.0 { fps } else { s.fps_ema * 0.95 + fps * 0.05 };
+    }
+    let share = (s.rows.1 - s.rows.0) as f64 / s.extent.height as f64 * 100.0;
+    let mode = if lv.seek { "BAND SEEK" } else if lv.auto { "BAND AUTO" } else { "BAND FIXED" };
+    vec![
+        "UNISON SPLIT LAB".to_string(),
+        format!("MODE {mode}"),
+        format!("5080 {:.0}%  2ND {:.0}%", 100.0 - share, share),
+        format!("FPS {:.0}  WAIT {:.2} MS", s.fps_ema, s.late_ema),
+        match s.psnr {
+            Some(p) if p.is_finite() => format!("MATCH {:.0} DB", p),
+            Some(_) => "MATCH EXACT".to_string(),
+            None => "MATCH -".to_string(),
+        },
+    ]
 }
 
 /// Bounded wait for one of our own fences on the twin.

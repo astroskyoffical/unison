@@ -1,0 +1,8 @@
+{ "base": { "enabled_games": ["metro.exe", "supertuxkart.exe"], "twin": "igpu", "shared_host": true, "split_max": 0.7, "clip_twin": true, "clip_game": true },
+  "variants": [
+    { "name": "band 25% fixed, show off", "settings": { "split": 0.25 } },
+    { "name": "band 25% fixed, show on",  "settings": { "split": 0.25, "show": true } },
+    { "name": "band 5% fixed",            "settings": { "split": 0.05 } },
+    { "name": "band 50% fixed",           "settings": { "split": 0.5 } },
+    { "name": "band 25% sync",            "settings": { "split": 0.25, "sync": true } }
+  ] }

@@ -1,0 +1,65 @@
+[
+ {
+  "name": "25% lag0",
+  "fps": 159.69,
+  "late_ms": 3.85,
+  "exch_ms": 5.43,
+  "band%": 25.0,
+  "psnr": 30.08,
+  "n": 18
+ },
+ {
+  "name": "25% lag1",
+  "fps": 159.8,
+  "late_ms": 3.98,
+  "exch_ms": 5.47,
+  "band%": 25.0,
+  "psnr": 30.09,
+  "n": 18
+ },
+ {
+  "name": "25% lag1 async",
+  "fps": 160.04,
+  "late_ms": 4.08,
+  "exch_ms": 5.45,
+  "band%": 25.0,
+  "psnr": 30.15,
+  "n": 18
+ },
+ {
+  "name": "35% lag1 async",
+  "fps": 121.71,
+  "late_ms": 5.44,
+  "exch_ms": 7.4,
+  "band%": 35.0,
+  "psnr": 24.02,
+  "n": 19
+ },
+ {
+  "name": "45% lag1 async",
+  "fps": 98.8,
+  "late_ms": 6.8,
+  "exch_ms": 9.25,
+  "band%": 45.0,
+  "psnr": 45.32,
+  "n": 18
+ },
+ {
+  "name": "auto lag1 async",
+  "fps": 180.9,
+  "late_ms": 2.35,
+  "exch_ms": 2.99,
+  "band%": 5.0,
+  "psnr": 25.91,
+  "n": 18
+ },
+ {
+  "name": "alone-ish 1% lag0",
+  "fps": 192.4,
+  "late_ms": 1.81,
+  "exch_ms": 2.22,
+  "band%": 1.0,
+  "psnr": 52.49,
+  "n": 18
+ }
+]

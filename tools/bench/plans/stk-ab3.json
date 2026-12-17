@@ -1,0 +1,7 @@
+{ "base": { "enabled_games": ["metro.exe", "supertuxkart.exe"], "twin": "igpu", "shared_host": true, "split_max": 0.7, "clip_twin": true, "clip_game": true },
+  "variants": [
+    { "name": "pair 25% lag1",          "settings": { "split": 0.25, "band_lag": 1 } },
+    { "name": "pair 25% lag1 async",    "settings": { "split": 0.25, "band_lag": 1, "async_replay": true } },
+    { "name": "pair 35% lag1 async",    "settings": { "split": 0.35, "band_lag": 1, "async_replay": true } },
+    { "name": "pair 25% lag1 lag3",     "settings": { "split": 0.25, "band_lag": 1, "twin_lag": 3 } }
+  ] }

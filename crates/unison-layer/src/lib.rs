@@ -30,6 +30,7 @@ pub mod split;
 mod profile;
 mod quad;
 mod replay;
+mod hud;
 
 use unison_core::live::{LiveStatus, StepState};
 use unison_core::trace::{Access, AccessMode, Format, Frame, GraphicsApi, Pass, PassKind, Resource, Trace};
@@ -399,6 +400,12 @@ struct Settings {
     /// wait for the twin at present; one frame of lag inside the band).
     #[serde(default)]
     band_lag: u32,
+    /// Live: split lab view (second GPU's pixels tinted, readout top right).
+    #[serde(default)]
+    show: bool,
+    /// Live: the band seeks the highest frame rate (split lab balancer).
+    #[serde(default)]
+    auto_seek: bool,
     /// Live (experimental): twin pool resets as worker jobs.
     #[serde(default)]
     pool_jobs: bool,
@@ -468,6 +475,8 @@ pub struct Live {
     pub replay_workers: u32,
     pub band_lag: u32,
     pub pool_jobs: bool,
+    pub show: bool,
+    pub seek: bool,
 }
 
 fn settings_path() -> Option<PathBuf> {
@@ -498,6 +507,8 @@ fn live_from(s: &Settings) -> Live {
         replay_workers: s.replay_workers.unwrap_or(3),
         band_lag: s.band_lag,
         pool_jobs: s.pool_jobs,
+        show: s.show,
+        seek: s.auto_seek,
         lag: if s.sync { 0 } else { s.twin_lag.unwrap_or(2) },
     }
 }
@@ -1933,12 +1944,20 @@ fn write_game_stats() {
         frames: u64,
         passes0: u64,
         total: u64,
+        /// Start of the run and frames since 10 s into it (whole-run average
+        /// without loading).
+        start: Instant,
+        run_frames: u64,
     }
     static S: OnceLock<Mutex<W>> = OnceLock::new();
-    let m = S.get_or_init(|| Mutex::new(W { since: Instant::now(), frames: 0, passes0: GAME_PASSES.load(Relaxed), total: 0 }));
+    let m = S.get_or_init(|| Mutex::new(W { since: Instant::now(), frames: 0, passes0: GAME_PASSES.load(Relaxed), total: 0, start: Instant::now(), run_frames: 0 }));
     let mut w = m.lock().unwrap();
     w.frames += 1;
     w.total += 1;
+    let run_s = w.start.elapsed().as_secs_f64() - 10.0;
+    if run_s > 0.0 {
+        w.run_frames += 1;
+    }
     let el = w.since.elapsed().as_secs_f64();
     if el < 0.5 {
         return;
@@ -1950,6 +1969,8 @@ fn write_game_stats() {
             "fps": w.frames as f64 / el,
             "pipelines": GAME_MODULES.load(Relaxed),
             "passes_per_frame": (passes - w.passes0) as f64 / w.frames as f64,
+            "run_avg_fps": if run_s > 1.0 { w.run_frames as f64 / run_s } else { 0.0 },
+            "run_s": run_s,
         });
         let tmp = path.with_extension("tmp");
         if std::fs::write(&tmp, j.to_string()).is_ok() {

@@ -1,0 +1,8 @@
+{ "base": { "enabled_games": ["metro.exe", "supertuxkart.exe"] },
+  "variants": [
+    { "name": "5080 (180/405) alone", "settings": { } },
+    { "name": "pair band 25%",        "settings": { "twin": "igpu", "shared_host": true, "split": 0.25, "split_max": 0.7, "clip_twin": true, "clip_game": true } },
+    { "name": "pair band 35%",        "settings": { "twin": "igpu", "shared_host": true, "split": 0.35, "split_max": 0.7, "clip_twin": true, "clip_game": true } },
+    { "name": "pair band 45%",        "settings": { "twin": "igpu", "shared_host": true, "split": 0.45, "split_max": 0.7, "clip_twin": true, "clip_game": true } },
+    { "name": "pair seek",            "settings": { "twin": "igpu", "shared_host": true, "split": 0.3, "split_min": 0.05, "split_max": 0.6, "auto_seek": true, "clip_twin": true, "clip_game": true } }
+  ] }
