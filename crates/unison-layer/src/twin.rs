@@ -1284,8 +1284,15 @@ pub fn probe(game_gpu_name: &str, which: &str) -> Option<&'static Probe> {
         }
         let app_info = vk::ApplicationInfo::default().application_name(c"unison-twin").api_version(vk::make_api_version(0, 1, 3, 0));
         let mut ci = vk::InstanceCreateInfo::default().application_info(&app_info).enabled_extension_names(&exts);
+        // GPU-assisted validation: shaders are instrumented and report the
+        // exact invalid descriptor or buffer access.
+        let gpu_av = [vk::ValidationFeatureEnableEXT::GPU_ASSISTED];
+        let mut vf = vk::ValidationFeaturesEXT::default().enabled_validation_features(&gpu_av);
         if validate {
             ci = ci.enabled_layer_names(&layers);
+            if crate::twin_gpu_av() {
+                ci = ci.push_next(&mut vf);
+            }
         }
         let inst = entry.create_instance(&ci, None);
         std::env::remove_var("VK_LOADER_LAYERS_DISABLE");

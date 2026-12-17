@@ -354,6 +354,20 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     let s = all.get_mut(&key).unwrap();
     crate::quad::ON.store(lv.quad_on, Ordering::Relaxed);
     crate::quad::ONLY_W.store(lv.quad_only_w as u64, Ordering::Relaxed);
+    crate::quad::MAX_PASS.store(lv.quad_max_pass as u64, Ordering::Relaxed);
+    // Pass numbering restarts each frame; log one frame's passes on request.
+    crate::quad::PASS_IDX.store(0, Ordering::Relaxed);
+    {
+        static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        let on = crate::quad::LOG_PASSES.swap(false, Ordering::Relaxed);
+        if on {
+            crate::log_line("Scene pass list done".into());
+        }
+        if lv.log_passes && !LOGGED.swap(true, Ordering::Relaxed) {
+            crate::log_line("Scene passes of one frame:".into());
+            crate::quad::LOG_PASSES.store(true, Ordering::Relaxed);
+        }
+    }
     if !matches!(s.format, vk::Format::R8G8B8A8_UNORM | vk::Format::B8G8R8A8_UNORM | vk::Format::R8G8B8A8_SRGB | vk::Format::B8G8R8A8_SRGB | vk::Format::A2B10G10R10_UNORM_PACK32) {
         set_frame(None);
         return false;
@@ -641,7 +655,18 @@ pub unsafe extern "system" fn cmd_begin_rendering(cb: vk::CommandBuffer, info: *
     drop(map);
     (tw.fns.vkCmdBeginRendering.unwrap())(tb, ti);
     crate::profile::pass_begin(tw, tb, i.render_area.extent.width, i.render_area.extent.height);
-    crate::quad::pass_begin(cb, i.render_area.extent.width, i.render_area.extent.height);
+    crate::quad::pass_begin(cb, i.render_area.extent.width, i.render_area.extent.height, &describe(&i));
+}
+
+/// Attachments of a dynamic rendering pass, for the pass log.
+unsafe fn describe(i: &vk::RenderingInfo) -> String {
+    let d = if i.p_depth_attachment.is_null() || (*i.p_depth_attachment).image_view.as_raw() == 0 {
+        "no depth".to_string()
+    } else {
+        let a = &*i.p_depth_attachment;
+        format!("depth {:?} load {:?} store {:?}", a.image_layout, a.load_op, a.store_op)
+    };
+    format!("{} colour, {d}", i.color_attachment_count)
 }
 
 unsafe fn profile_pass_end(cb: vk::CommandBuffer) {
@@ -707,7 +732,7 @@ unsafe fn begin_pass_common(
     drop(map);
     twin_call(tw, tb, ti);
     crate::profile::pass_begin(tw, tb, i.render_area.extent.width, i.render_area.extent.height);
-    crate::quad::pass_begin(cb, i.render_area.extent.width, i.render_area.extent.height);
+    crate::quad::pass_begin(cb, i.render_area.extent.width, i.render_area.extent.height, "render pass");
 }
 
 pub unsafe extern "system" fn cmd_end_render_pass(cb: vk::CommandBuffer) {

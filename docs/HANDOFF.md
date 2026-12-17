@@ -230,3 +230,12 @@ scene passes. All zoomed shaders pass spirv-val.
   -> fault is in Metro's deferred scene passes (G-buffer/lighting at 853x480).
 Next: zoom only the first N scene passes (binary search the culprit), log each
 scene pass's attachments to tell G-buffer from lighting passes.
+- Pass bisect (quad_max_pass): "0..0 ok, 0..1 lost" -> scene pass 1 = G-buffer
+  (4 colour + depth clear). CAUTION: the per-frame pass counter resets at
+  present, but DXVK records the next frame before presenting, so indices can
+  run past the limit (a GPU-AV run with max 2 showed NO visible zoom). Number
+  passes per recording frame instead before trusting the bisect.
+- GPU-assisted validation (gpu_av): no invalid access reported, but zoom was
+  not visibly active in that run (see above), so inconclusive.
+- Bench: slow loads can leave the game on "PRESS ANY KEY" while commands per
+  frame are already high; check for the loading screen before READY.

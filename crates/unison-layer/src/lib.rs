@@ -370,6 +370,12 @@ struct Settings {
     /// Live diagnostic: zoom only scene passes of this width (0 = all).
     #[serde(default)]
     quad_only_w: u32,
+    /// Live diagnostic: zoom only the first N scene passes of a frame.
+    #[serde(default)]
+    quad_max_pass: u32,
+    /// Live diagnostic: log one frame's scene passes.
+    #[serde(default)]
+    log_passes: bool,
     /// Quad view without hiding pipeline libraries (variants then exist only
     /// for the game's whole pipelines).
     #[serde(default)]
@@ -377,6 +383,13 @@ struct Settings {
     /// Diagnostic (at launch): robust buffer/image access on the twin.
     #[serde(default)]
     twin_robust: bool,
+    /// Diagnostic (at launch, with validate): GPU-assisted validation.
+    #[serde(default)]
+    gpu_av: bool,
+}
+
+pub fn twin_gpu_av() -> bool {
+    settings().gpu_av
 }
 
 pub fn twin_robust() -> bool {
@@ -409,6 +422,8 @@ pub struct Live {
     pub find_camera: bool,
     pub quad_on: bool,
     pub quad_only_w: u32,
+    pub quad_max_pass: u32,
+    pub log_passes: bool,
 }
 
 fn settings_path() -> Option<PathBuf> {
@@ -431,6 +446,8 @@ fn live_from(s: &Settings) -> Live {
         find_camera: s.find_camera,
         quad_on: s.quad_on,
         quad_only_w: s.quad_only_w,
+        quad_max_pass: s.quad_max_pass,
+        log_passes: s.log_passes,
     }
 }
 

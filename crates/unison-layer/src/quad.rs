@@ -451,12 +451,29 @@ pub unsafe extern "system" fn cmd_bind_pipeline(cb: vk::CommandBuffer, bp: vk::P
     *all.get_mut(&cb.as_raw()).unwrap() = s;
 }
 
+/// Scene passes recorded since the last present (diagnostic numbering).
+pub static PASS_IDX: AtomicU64 = AtomicU64::new(0);
+/// Diagnostic: zoom only scene passes with index < this (0 = all).
+pub static MAX_PASS: AtomicU64 = AtomicU64::new(0);
+/// Log one frame's scene passes when set.
+pub static LOG_PASSES: AtomicBool = AtomicBool::new(false);
+
 /// A pass begins (after the twin's begin): scene pass or not.
-pub unsafe fn pass_begin(cb: vk::CommandBuffer, w: u32, h: u32) {
+pub unsafe fn pass_begin(cb: vk::CommandBuffer, w: u32, h: u32, desc: &str) {
     let (_, tw) = twin::context(cb);
     let Some(tw) = tw else { return };
     let only = ONLY_W.load(Ordering::Relaxed) as u32;
-    let scene = crate::split::is_scene_pass(w, h) && (only == 0 || only == w);
+    let mut scene = crate::split::is_scene_pass(w, h) && (only == 0 || only == w);
+    if crate::split::is_scene_pass(w, h) {
+        let idx = PASS_IDX.fetch_add(1, Ordering::Relaxed);
+        let max = MAX_PASS.load(Ordering::Relaxed);
+        if max != 0 && idx >= max {
+            scene = false;
+        }
+        if LOG_PASSES.load(Ordering::Relaxed) {
+            crate::log_line(format!("  scene pass {idx}: {w}x{h} {desc}"));
+        }
+    }
     let mut all = cbs().lock().unwrap();
     let st = all.entry(cb.as_raw()).or_default();
     st.scene = scene;
