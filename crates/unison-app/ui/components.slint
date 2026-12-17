@@ -1,0 +1,306 @@
+import { Theme } from "theme.slint";
+
+// Line icon on a 24 x 24 grid.
+export component Icon inherits Path {
+    in property <color> tint: Theme.text-2;
+    width: 18px;
+    height: 18px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    stroke: root.tint;
+    stroke-width: 1.7px;
+    fill: transparent;
+}
+
+export component SidebarItem inherits Rectangle {
+    in property <string> label;
+    in property <string> icon;
+    in property <bool> selected;
+    callback clicked;
+
+    height: 34px;
+    border-radius: 8px;
+    background: root.selected ? #ffffff1a : (ta.has-hover ? #ffffff0a : transparent);
+    animate background { duration: 140ms; }
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                commands: root.icon;
+                tint: root.selected ? Theme.accent : Theme.text-2;
+            }
+        }
+        Text {
+            text: root.label;
+            color: Theme.text;
+            font-size: 13.5px;
+            font-weight: root.selected ? 600 : 400;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Card inherits Rectangle {
+    background: Theme.card;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.hairline;
+    clip: true;
+}
+
+// Apple-style segmented control with a sliding selection.
+export component Segmented inherits Rectangle {
+    in property <[string]> items;
+    in-out property <int> selected;
+    callback changed(int);
+
+    height: 30px;
+    border-radius: 8px;
+    background: Theme.fill;
+
+    property <length> cell: (root.width - 4px) / max(1, root.items.length);
+
+    Rectangle {
+        visible: root.selected >= 0 && root.selected < root.items.length;
+        x: 2px + root.selected * root.cell;
+        y: 2px;
+        width: root.cell;
+        height: root.height - 4px;
+        border-radius: 6px;
+        background: #5d5d62;
+        drop-shadow-blur: 5px;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-color: #00000066;
+        animate x { duration: 240ms; easing: ease-out; }
+    }
+
+    for item[i] in root.items: Rectangle {
+        x: 2px + i * root.cell;
+        y: 2px;
+        width: root.cell;
+        height: root.height - 4px;
+        Text {
+            width: 100%;
+            height: 100%;
+            text: item;
+            color: i == root.selected ? Theme.text : Theme.text-2;
+            font-size: 12.5px;
+            font-weight: i == root.selected ? 600 : 400;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.selected = i;
+                root.changed(i);
+            }
+        }
+    }
+}
+
+// iOS / macOS switch.
+export component Toggle inherits Rectangle {
+    in-out property <bool> on;
+    callback toggled(bool);
+
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: root.on ? Theme.green : #48484c;
+    animate background { duration: 200ms; }
+
+    Rectangle {
+        y: 2px;
+        x: root.on ? root.width - self.width - 2px : 2px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: white;
+        drop-shadow-blur: 4px;
+        drop-shadow-offset-y: 1px;
+        drop-shadow-color: #00000059;
+        animate x { duration: 220ms; easing: ease-out; }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.on = !root.on;
+            root.toggled(root.on);
+        }
+    }
+}
+
+export component PrimaryButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    height: 36px;
+    min-width: lbl.preferred-width + 44px;
+    border-radius: 18px;
+    background: !root.enabled ? #2e2e31 : ta.pressed ? Theme.accent-pressed : ta.has-hover ? Theme.accent-hover : Theme.accent;
+    animate background { duration: 140ms; }
+
+    lbl := Text {
+        width: 100%;
+        height: 100%;
+        text: root.label;
+        color: root.enabled ? white : Theme.text-3;
+        font-size: 13.5px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component GhostButton inherits Rectangle {
+    in property <string> label;
+    callback clicked;
+
+    height: 30px;
+    min-width: lbl.preferred-width + 28px;
+    border-radius: 8px;
+    background: ta.pressed ? #ffffff24 : ta.has-hover ? Theme.fill-hover : Theme.fill;
+    animate background { duration: 120ms; }
+
+    lbl := Text {
+        width: 100%;
+        height: 100%;
+        text: root.label;
+        color: Theme.text;
+        font-size: 12.5px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Small status capsule: coloured dot and label on a tinted background.
+export component Pill inherits Rectangle {
+    in property <string> label;
+    in property <color> tint: Theme.green;
+
+    height: 24px;
+    width: t.preferred-width + 36px;
+    border-radius: 12px;
+    background: root.tint.with-alpha(0.15);
+
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        spacing: 7px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 6px;
+                height: 6px;
+                border-radius: 3px;
+                background: root.tint;
+            }
+        }
+        t := Text {
+            text: root.label;
+            color: root.tint;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// One row of a grouped settings list: text on the left, a control on the right.
+export component SettingRow inherits Rectangle {
+    in property <string> title;
+    in property <string> subtitle;
+    in property <bool> last: false;
+
+    min-height: root.subtitle == "" ? 54px : 68px;
+
+    HorizontalLayout {
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-top: 13px;
+        padding-bottom: 13px;
+        spacing: 28px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.title;
+                color: Theme.text;
+                font-size: 14px;
+            }
+            if root.subtitle != "": Text {
+                text: root.subtitle;
+                color: Theme.text-2;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            @children
+        }
+    }
+
+    if !root.last: Rectangle {
+        x: 20px;
+        y: root.height - 1px;
+        width: root.width - 20px;
+        height: 1px;
+        background: Theme.hairline;
+    }
+}
+
+export component StatTile inherits Card {
+    in property <string> label;
+    in property <string> value;
+    in property <string> caption;
+
+    horizontal-stretch: 1;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 4px;
+        Text {
+            text: root.label;
+            color: Theme.text-2;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+        }
+        Text {
+            text: root.value;
+            color: Theme.text;
+            font-size: 19px;
+            font-weight: 600;
+        }
+        Text {
+            text: root.caption;
+            color: Theme.text-3;
+            font-size: 12px;
+        }
+    }
+}

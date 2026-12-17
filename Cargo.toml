@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = ["crates/unison-core", "crates/unison-app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+# Versions pinned exactly, each released at least two weeks before 2026-12-16.
+[workspace.dependencies]
+serde = { version = "=1.0.228", features = ["derive"] }
+toml = "=1.2.3"
+anyhow = "=1.0.105"
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Wdk_Graphics_Direct3D"] }
+slint = "=1.19.1"
+slint-build = "=1.19.1"
+
+[profile.release]
+lto = "thin"
