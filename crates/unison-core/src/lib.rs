@@ -15,8 +15,10 @@
 pub mod classify;
 pub mod codec;
 pub mod config;
+pub mod estimate;
 pub mod game;
 pub mod gpu;
+pub mod live;
 pub mod plan;
 pub mod synthetic;
 pub mod trace;

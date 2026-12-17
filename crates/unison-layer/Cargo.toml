@@ -1,0 +1,17 @@
+[package]
+name = "unison-layer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+# Built as VkLayer_unison.dll; the Unison app writes the layer manifest
+# next to it at launch and points the Vulkan loader at it for that game only.
+name = "VkLayer_unison"
+crate-type = ["cdylib"]
+
+[dependencies]
+ash.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+unison-core = { path = "../unison-core" }

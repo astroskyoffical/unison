@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Icon, SidebarItem, Card, Segmented, Toggle, PrimaryButton, GhostButton, Pill, SettingRow, StatTile } from "components.slint";
+import { Icon, SidebarItem, Card, Segmented, Toggle, PrimaryButton, GhostButton, Pill, SettingRow, StatTile, Spinner, ProgressBar } from "components.slint";
 
 export struct GpuRow {
     name: string,
@@ -25,6 +25,24 @@ export struct GameRow {
     path: string,
     apis: string,
     hint: string,
+}
+
+export struct LiveStepRow {
+    label: string,
+    detail: string,
+    // 0 = waiting, 1 = running, 2 = done, 3 = failed
+    state: int,
+    progress: float,
+}
+
+export struct ModeRow {
+    mode: string,
+    fps: string,
+    speedup: string,
+    note: string,
+    // 0..1, length of the bar
+    bar: float,
+    best: bool,
 }
 
 export struct CheckRow {
@@ -110,14 +128,32 @@ export component AppWindow inherits Window {
     callback add-game(string);
     callback remove-game(int);
     callback engage();
+    callback launch-calibration();
 
-    property <[string]> titles: ["Overview", "GPUs", "Rendering", "Games", "Diagnostics"];
+    in property <string> live-game;
+    in property <string> live-identity;
+    in property <string> live-hidden;
+    in property <string> live-fps;
+    in property <string> live-frame;
+    in property <string> live-busy;
+    in property <float> live-busy-value;
+    // 0 = idle, 1 = running, 2 = finished
+    in property <int> live-state;
+    in property <[LiveStepRow]> live-steps;
+    in property <[string]> live-log;
+    in property <string> live-verdict;
+    in property <[ModeRow]> live-modes;
+    in property <string> live-launch-label;
+    in property <bool> live-can-launch;
+
+    property <[string]> titles: ["Overview", "GPUs", "Rendering", "Games", "Diagnostics", "Live"];
     property <[string]> subtitles: [
         "Several GPUs, presented to your games as one.",
         "Choose what each GPU in this computer does.",
         "How the work of every frame is shared.",
         "Point Unison at a game. It handles the rest.",
         "What this computer can do for multi-GPU rendering.",
+        "Watch Unison calibrate a running game, one idea at a time.",
     ];
 
     HorizontalLayout {
@@ -200,6 +236,12 @@ export component AppWindow inherits Window {
                     icon: "M7 8 L17 8 A4 4 0 0 1 17 16 L7 16 A4 4 0 0 1 7 8 Z M8 10.5 L8 13.5 M6.5 12 L9.5 12 M15 11 L16 11 M17 13 L18 13";
                     selected: root.page == 3;
                     clicked => { root.page = 3; }
+                }
+                SidebarItem {
+                    label: "Live";
+                    icon: "M7 5 L19 12 L7 19 Z";
+                    selected: root.page == 5;
+                    clicked => { root.page = 5; }
                 }
                 SidebarItem {
                     label: "Diagnostics";
@@ -607,6 +649,263 @@ export component AppWindow inherits Window {
                         text: root.status-text;
                         color: Theme.text-2;
                         font-size: 12.5px;
+                    }
+                }
+
+                // Live
+                if root.page == 5: VerticalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    alignment: start;
+                    spacing: 14px;
+
+                    // Game header
+                    Rectangle {
+                        border-radius: 18px;
+                        background: @linear-gradient(135deg, #26282e 0%, #1d1e22 100%);
+                        border-width: 1px;
+                        border-color: Theme.hairline;
+                        clip: true;
+                        Rectangle {
+                            x: parent.width - 260px;
+                            y: -150px;
+                            width: 400px;
+                            height: 400px;
+                            background: @radial-gradient(circle, (root.live-state == 1 ? #30d15833 : #0a84ff30) 0%, #0a84ff00 70%);
+                        }
+                        HorizontalLayout {
+                            padding: 22px;
+                            spacing: 24px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 4px;
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Text {
+                                        text: root.live-game == "" ? "No game running" : root.live-game;
+                                        color: Theme.text;
+                                        font-size: 24px;
+                                        font-weight: 700;
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Pill {
+                                            label: root.live-state == 1 ? "Calibrating" : root.live-state == 2 ? "Finished" : "Idle";
+                                            tint: root.live-state == 1 ? Theme.green : root.live-state == 2 ? Theme.accent : Theme.grey;
+                                        }
+                                    }
+                                }
+                                Text {
+                                    text: root.live-identity == "" ? "Start a calibration to see the game through Unison." : "Game sees: " + root.live-identity;
+                                    color: Theme.text-2;
+                                    font-size: 13px;
+                                }
+                                if root.live-hidden != "": Text {
+                                    text: "Hidden from the game, kept for Unison: " + root.live-hidden;
+                                    color: Theme.text-3;
+                                    font-size: 12px;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Text {
+                                    text: root.live-fps;
+                                    color: Theme.text;
+                                    font-size: 34px;
+                                    font-weight: 700;
+                                    horizontal-alignment: right;
+                                }
+                                Text {
+                                    text: root.live-frame;
+                                    color: Theme.text-3;
+                                    font-size: 11.5px;
+                                    horizontal-alignment: right;
+                                }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                PrimaryButton {
+                                    label: root.live-launch-label;
+                                    enabled: root.live-can-launch;
+                                    clicked => { root.launch-calibration(); }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 14px;
+                        // Steps
+                        Card {
+                            horizontal-stretch: 3;
+                            VerticalLayout {
+                                padding-top: 6px;
+                                padding-bottom: 6px;
+                                for step[i] in root.live-steps: Rectangle {
+                                    min-height: 58px;
+                                    HorizontalLayout {
+                                        padding-left: 18px;
+                                        padding-right: 18px;
+                                        padding-top: 10px;
+                                        padding-bottom: 10px;
+                                        spacing: 14px;
+                                        VerticalLayout {
+                                            alignment: center;
+                                            width: 22px;
+                                            if step.state == 1: Spinner { tint: Theme.green; }
+                                            if step.state != 1: Rectangle {
+                                                width: 10px;
+                                                height: 10px;
+                                                border-radius: 5px;
+                                                background: step.state == 2 ? Theme.accent : step.state == 3 ? Theme.orange : #ffffff26;
+                                            }
+                                        }
+                                        VerticalLayout {
+                                            horizontal-stretch: 1;
+                                            spacing: 4px;
+                                            alignment: center;
+                                            HorizontalLayout {
+                                                Text {
+                                                    text: step.label;
+                                                    color: step.state == 0 ? Theme.text-3 : Theme.text;
+                                                    font-size: 13.5px;
+                                                    font-weight: step.state == 1 ? 600 : 400;
+                                                    horizontal-stretch: 1;
+                                                }
+                                                Text {
+                                                    text: step.state == 2 ? "Done" : step.state == 3 ? "Failed" : step.state == 1 ? (step.progress >= 0 ? round(step.progress * 100) + " %" : "Working") : "Waiting";
+                                                    color: step.state == 1 ? Theme.green : step.state == 3 ? Theme.orange : Theme.text-3;
+                                                    font-size: 11.5px;
+                                                }
+                                            }
+                                            if step.detail != "": Text {
+                                                text: step.detail;
+                                                color: Theme.text-2;
+                                                font-size: 12px;
+                                                wrap: word-wrap;
+                                            }
+                                            if step.state == 1: ProgressBar {
+                                                progress: step.progress;
+                                                tint: Theme.green;
+                                            }
+                                        }
+                                    }
+                                    if i < root.live-steps.length - 1: Rectangle {
+                                        x: 54px;
+                                        y: parent.height - 1px;
+                                        width: parent.width - 54px;
+                                        height: 1px;
+                                        background: Theme.hairline;
+                                    }
+                                }
+                            }
+                        }
+                        // Result
+                        VerticalLayout {
+                            horizontal-stretch: 2;
+                            spacing: 14px;
+                            Card {
+                                VerticalLayout {
+                                    padding: 18px;
+                                    spacing: 8px;
+                                    Text {
+                                        text: "GPU BUSY PER FRAME";
+                                        color: Theme.text-2;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        letter-spacing: 0.8px;
+                                    }
+                                    Text {
+                                        text: root.live-busy == "" ? "-" : root.live-busy;
+                                        color: Theme.text;
+                                        font-size: 22px;
+                                        font-weight: 600;
+                                    }
+                                    ProgressBar {
+                                        progress: root.live-busy-value;
+                                        tint: root.live-busy-value > 0.8 ? Theme.green : Theme.orange;
+                                    }
+                                    if root.live-verdict != "": Text {
+                                        text: root.live-verdict;
+                                        color: Theme.text-2;
+                                        font-size: 12.5px;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                            if root.live-modes.length > 0: Card {
+                                VerticalLayout {
+                                    padding: 18px;
+                                    spacing: 12px;
+                                    Text {
+                                        text: "ESTIMATED FRAME RATE";
+                                        color: Theme.text-2;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        letter-spacing: 0.8px;
+                                    }
+                                    for m in root.live-modes: VerticalLayout {
+                                        spacing: 4px;
+                                        HorizontalLayout {
+                                            Text {
+                                                text: m.mode;
+                                                color: m.best ? Theme.text : Theme.text-2;
+                                                font-size: 12.5px;
+                                                font-weight: m.best ? 600 : 400;
+                                                horizontal-stretch: 1;
+                                            }
+                                            Text {
+                                                text: m.fps + "  " + m.speedup;
+                                                color: m.best ? Theme.green : Theme.text-2;
+                                                font-size: 12.5px;
+                                            }
+                                        }
+                                        Rectangle {
+                                            height: 6px;
+                                            border-radius: 3px;
+                                            background: #ffffff10;
+                                            Rectangle {
+                                                x: 0;
+                                                width: parent.width * m.bar;
+                                                height: parent.height;
+                                                border-radius: 3px;
+                                                background: m.best ? Theme.green : #5d5d62;
+                                                animate width { duration: 500ms; easing: ease-out; }
+                                            }
+                                        }
+                                        Text {
+                                            text: m.note;
+                                            color: Theme.text-3;
+                                            font-size: 11px;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+                            }
+                            Card {
+                                vertical-stretch: 1;
+                                VerticalLayout {
+                                    padding: 14px;
+                                    spacing: 3px;
+                                    alignment: start;
+                                    Text {
+                                        text: "LOG";
+                                        color: Theme.text-2;
+                                        font-size: 11px;
+                                        font-weight: 600;
+                                        letter-spacing: 0.8px;
+                                    }
+                                    for line in root.live-log: Text {
+                                        text: line;
+                                        color: Theme.text-3;
+                                        font-size: 11px;
+                                        font-family: "Cascadia Mono";
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 

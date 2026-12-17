@@ -1,7 +1,8 @@
 # Save a PNG of a process's main window (works for GPU-drawn windows).
 # Usage: capture-window.ps1 -ProcessName unison -Out C:\src\unison\shots\x.png
 param(
-    [Parameter(Mandatory)] [string] $ProcessName,
+    [string] $ProcessName = "",
+    [int] $ProcessId = 0,
     [Parameter(Mandatory)] [string] $Out
 )
 Add-Type -AssemblyName System.Drawing
@@ -16,7 +17,7 @@ public static class Win {
 }
 "@
 [Win]::SetProcessDPIAware() | Out-Null
-$p = Get-Process -Name $ProcessName -ErrorAction Stop | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+$p = if ($ProcessId -ne 0) { Get-Process -Id $ProcessId -ErrorAction Stop } else { Get-Process -Name $ProcessName -ErrorAction Stop | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
 if (-not $p) { throw "No window for $ProcessName" }
 $r = New-Object Win+RECT
 [Win]::GetWindowRect($p.MainWindowHandle, [ref]$r) | Out-Null

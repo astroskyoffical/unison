@@ -12,6 +12,18 @@ use unison_core::plan::{self, Pacing, Plan, Role, Severity, SplitMode};
 
 slint::include_modules!();
 
+mod live;
+
+/// Benchmark run for SuperTuxKart: Vulkan, AI drives one lap, no menus.
+const STK_ARGS: &str = "--render-driver=vulkan --track=lighthouse --profile-laps=1 --numkarts=4 --no-start-screen --screensize=1600x900 --no-sound";
+
+fn default_args(exe: &Path) -> String {
+    match exe.file_name().map(|n| n.to_string_lossy().to_lowercase()) {
+        Some(n) if n == "supertuxkart.exe" => STK_ARGS.into(),
+        _ => String::new(),
+    }
+}
+
 struct State {
     gpus: Vec<GpuInfo>,
     config: Config,
@@ -20,6 +32,7 @@ struct State {
     status: String,
     /// Set by a successful "Add Game" so the text field is emptied.
     clear_input: bool,
+    live: live::Live,
 }
 
 impl State {
@@ -233,19 +246,40 @@ fn refresh(ui: &AppWindow, s: &State) {
     ui.set_status_text(s.status.clone().into());
 }
 
+/// Name the game is shown: "Unison (RTX 5080 + Radeon Graphics)".
+fn identity(s: &State) -> String {
+    let p = s.plan();
+    let names: Vec<String> = p.render.iter().chain(p.helpers.iter()).map(|&i| short_name(&s.gpus[i].name)).collect();
+    format!("Unison ({})", names.join(" + "))
+}
+
+fn apply_live(ui: &AppWindow, s: &State) {
+    let game = s.config.games.iter().find(|g| !g.args.is_empty()).or(s.config.games.first());
+    let label = game.map(|g| format!("Calibrate {}", g.name)).unwrap_or_else(|| "Add a game first".into());
+    s.live.apply(ui, game.is_some(), &label);
+}
+
 fn main() -> anyhow::Result<()> {
     let config_path = Config::default_path();
     let config = Config::load(&config_path).unwrap_or_default();
     let gpus = gpu::enumerate().unwrap_or_default();
-    let mut state = State { gpus, config, config_path, scans: HashMap::new(), status: String::new(), clear_input: false };
+    let mut state = State { gpus, config, config_path, scans: HashMap::new(), status: String::new(), clear_input: false, live: live::Live::default() };
+    // SuperTuxKart unpacked in games/ is added once, ready for a live calibration.
+    let stk = std::env::current_dir()
+        .unwrap_or_default()
+        .join(r"games\stk\SuperTuxKart-1.5-win\stk-code\build-x86_64\bin\supertuxkart.exe");
+    if stk.is_file() && !state.config.games.iter().any(|g| g.exe == stk) {
+        state.config.games.push(Game { name: "SuperTuxKart".into(), exe: stk, args: STK_ARGS.into() });
+        state.save();
+    }
     for exe in state.config.games.iter().map(|g| g.exe.clone()).collect::<Vec<_>>() {
         state.scan(&exe);
     }
 
     let ui = AppWindow::new()?;
-    // UNISON_START_PAGE=0..4 opens a page directly (used for screenshots).
+    // UNISON_START_PAGE=0..5 opens a page directly (used for screenshots).
     if let Some(page) = std::env::var("UNISON_START_PAGE").ok().and_then(|v| v.parse::<i32>().ok()) {
-        ui.set_page(page.clamp(0, 4));
+        ui.set_page(page.clamp(0, 5));
     }
     let state = Rc::new(RefCell::new(state));
     refresh(&ui, &state.borrow());
@@ -306,7 +340,8 @@ fn main() -> anyhow::Result<()> {
         } else {
             let name = path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
             s.scan(&path);
-            s.config.games.push(Game { name, exe: path });
+            let args = default_args(&path);
+            s.config.games.push(Game { name, exe: path, args });
             s.status.clear();
             s.save();
             s.clear_input = true;
@@ -328,6 +363,40 @@ fn main() -> anyhow::Result<()> {
             "Fix the items above first.".into()
         };
     });
+
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
+        ui.on_launch_calibration(move || {
+            let ui = ui_weak.unwrap();
+            let mut guard = state.borrow_mut();
+            let s: &mut State = &mut guard;
+            let game = s.config.games.iter().find(|g| !g.args.is_empty()).or(s.config.games.first()).cloned();
+            match game {
+                Some(game) => {
+                    let ident = identity(s);
+                    if let Err(e) = s.live.launch(&game, &ident) {
+                        s.live.message = e;
+                    }
+                }
+                None => s.live.message = "Add a game on the Games page first.".into(),
+            }
+            apply_live(&ui, s);
+        });
+    }
+    // Follow the running game a few times a second.
+    let timer = slint::Timer::default();
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
+        timer.start(slint::TimerMode::Repeated, std::time::Duration::from_millis(150), move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let mut guard = state.borrow_mut();
+            guard.live.poll();
+            apply_live(&ui, &guard);
+        });
+    }
+    apply_live(&ui, &state.borrow());
 
     ui.run()?;
     Ok(())

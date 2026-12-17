@@ -9,6 +9,9 @@ use std::path::{Path, PathBuf};
 pub struct Game {
     pub name: String,
     pub exe: PathBuf,
+    /// Command-line arguments for calibration runs.
+    #[serde(default)]
+    pub args: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,7 +57,7 @@ mod tests {
         c.settings.mode = SplitMode::PassSplit;
         c.settings.frame_warp = false;
         c.roles.insert("10de:2c02:NVIDIA GeForce RTX 5080".into(), Role::Display);
-        c.games.push(Game { name: "Crysis".into(), exe: PathBuf::from(r"C:\Games\Crysis\Bin64\Crysis.exe") });
+        c.games.push(Game { name: "Crysis".into(), exe: PathBuf::from(r"C:\Games\Crysis\Bin64\Crysis.exe"), args: "-dx10".into() });
         let text = toml::to_string_pretty(&c).unwrap();
         assert_eq!(toml::from_str::<Config>(&text).unwrap(), c);
     }

@@ -304,3 +304,45 @@ export component StatTile inherits Card {
         }
     }
 }
+
+// Three dots that pulse in turn while a step is running.
+export component Spinner inherits Rectangle {
+    in property <color> tint: Theme.accent;
+    width: 22px;
+    height: 8px;
+    for i in 3: Rectangle {
+        x: i * 8px;
+        y: 1px;
+        width: 6px;
+        height: 6px;
+        border-radius: 3px;
+        background: root.tint;
+        opacity: 0.25 + 0.75 * Math.abs(Math.sin(((animation-tick() / 1ms) * 0.36 - i * 50) * 1deg));
+    }
+}
+
+// Thin progress bar: fills with `progress` (0..1); a moving shimmer when
+// progress is negative (unknown).
+export component ProgressBar inherits Rectangle {
+    in property <float> progress;
+    in property <color> tint: Theme.accent;
+    height: 4px;
+    border-radius: 2px;
+    background: #ffffff12;
+    clip: true;
+    if root.progress >= 0: Rectangle {
+        x: 0;
+        width: root.width * Math.clamp(root.progress, 0, 1);
+        height: root.height;
+        border-radius: 2px;
+        background: root.tint;
+        animate width { duration: 300ms; easing: ease-out; }
+    }
+    if root.progress < 0: Rectangle {
+        width: 90px;
+        height: root.height;
+        border-radius: 2px;
+        x: Math.mod(animation-tick() / 1ms, 1300) / 1300 * (root.width + 90px) - 90px;
+        background: @linear-gradient(90deg, #0a84ff00 0%, root.tint 50%, #0a84ff00 100%);
+    }
+}
