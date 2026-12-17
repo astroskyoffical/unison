@@ -209,3 +209,24 @@ the iGPU does only lighting/post for its band; (2) pipelining (iGPU one frame
 behind instead of lockstep); (3) measure where the 5080 is GPU-bound.
 Mirroring CPU cost found and fixed: cached memory was copied whole per submit
 (1.23 GB/frame); now shadowed with write-watch + exact GPU-write read-back.
+
+### Quad view (inner view on the twin) - tried log (2026-12-17)
+
+Mechanism (quad.rs): 3D vertex shaders (read constant data) get a SPIR-V zoom
+patch (x' = kx + ox w, y' = ky + oy w); twin binds zoomed variants only in
+scene passes. All zoomed shaders pass spirv-val.
+- SuperTuxKart (forward, no pipeline libraries): WORKS. Full race, 2x inner
+  view rendered by the iGPU, HUD unzoomed (target/live/quad-stk.png).
+- Metro, pipeline libraries hidden: iGPU device lost even with zoom off
+  (DXVK's monolithic path). Keep libraries (quad_keep_gpl).
+- Metro, libraries kept: zoom 1.0 runs (49 fps); zoom 2.0 device lost.
+- Fixed: stale pipeline re-bind across recordings (crashed AMD in STK).
+- Zoomed libraries + re-linked pipelines: 441 variants (119 linked), still lost.
+- twin_robust (robustBufferAccess/robustImageAccess): no change.
+- VK_EXT_device_fault on the twin: READ_INVALID at 0xbeefdeadb000 (poison) and
+  0x390a000 (null base + offset).
+- No descriptor is nulled on the twin (template + plain writes checked).
+- Zoom only 1280-wide passes: survives. Zoom only 853-wide (scene): lost.
+  -> fault is in Metro's deferred scene passes (G-buffer/lighting at 853x480).
+Next: zoom only the first N scene passes (binary search the culprit), log each
+scene pass's attachments to tell G-buffer from lighting passes.

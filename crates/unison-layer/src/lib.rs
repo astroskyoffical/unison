@@ -367,6 +367,9 @@ struct Settings {
     /// Live: bind the zoomed variants in scene passes.
     #[serde(default)]
     quad_on: bool,
+    /// Live diagnostic: zoom only scene passes of this width (0 = all).
+    #[serde(default)]
+    quad_only_w: u32,
     /// Quad view without hiding pipeline libraries (variants then exist only
     /// for the game's whole pipelines).
     #[serde(default)]
@@ -405,6 +408,7 @@ pub struct Live {
     pub profile: bool,
     pub find_camera: bool,
     pub quad_on: bool,
+    pub quad_only_w: u32,
 }
 
 fn settings_path() -> Option<PathBuf> {
@@ -426,6 +430,7 @@ fn live_from(s: &Settings) -> Live {
         profile: s.profile,
         find_camera: s.find_camera,
         quad_on: s.quad_on,
+        quad_only_w: s.quad_only_w,
     }
 }
 

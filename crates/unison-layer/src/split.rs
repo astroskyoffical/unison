@@ -353,6 +353,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     }
     let s = all.get_mut(&key).unwrap();
     crate::quad::ON.store(lv.quad_on, Ordering::Relaxed);
+    crate::quad::ONLY_W.store(lv.quad_only_w as u64, Ordering::Relaxed);
     if !matches!(s.format, vk::Format::R8G8B8A8_UNORM | vk::Format::B8G8R8A8_UNORM | vk::Format::R8G8B8A8_SRGB | vk::Format::B8G8R8A8_SRGB | vk::Format::A2B10G10R10_UNORM_PACK32) {
         set_frame(None);
         return false;

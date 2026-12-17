@@ -27,6 +27,8 @@ use std::sync::{Mutex, OnceLock};
 pub static ON: AtomicBool = AtomicBool::new(false);
 pub static VARIANTS: AtomicU64 = AtomicU64::new(0);
 pub static SKIPPED: AtomicU64 = AtomicU64::new(0);
+/// Diagnostic: zoom only scene passes of this width (0 = all).
+pub static ONLY_W: AtomicU64 = AtomicU64::new(0);
 
 // ---------------------------------------------------------------------------
 // SPIR-V
@@ -316,13 +318,14 @@ pub unsafe extern "system" fn create_graphics_pipelines(
     let (k, ox, oy) = crate::quad_params();
     for i in 0..n as usize {
         let gi = &*infos.add(i);
-        if (*out.add(i)).as_raw() == 0 || gi.stage_count == 0 {
+        if (*out.add(i)).as_raw() == 0 {
             continue;
         }
-        // Pipelines built from or as libraries: the vertex stage may come
-        // from a linked library, so swapping it is not safe. Whole only.
-        if gi.flags.contains(vk::PipelineCreateFlags::LIBRARY_KHR) || has_library_chain(gi.p_next) {
-            SKIPPED.fetch_add(1, Ordering::Relaxed);
+        // Linked from libraries: re-link with the zoomed vertex library.
+        if gi.stage_count == 0 {
+            if has_library_chain(gi.p_next) {
+                link_variant(tw, gi, *out.add(i));
+            }
             continue;
         }
         let stages = std::slice::from_raw_parts(gi.p_stages, gi.stage_count as usize);
@@ -452,7 +455,8 @@ pub unsafe extern "system" fn cmd_bind_pipeline(cb: vk::CommandBuffer, bp: vk::P
 pub unsafe fn pass_begin(cb: vk::CommandBuffer, w: u32, h: u32) {
     let (_, tw) = twin::context(cb);
     let Some(tw) = tw else { return };
-    let scene = crate::split::is_scene_pass(w, h);
+    let only = ONLY_W.load(Ordering::Relaxed) as u32;
+    let scene = crate::split::is_scene_pass(w, h) && (only == 0 || only == w);
     let mut all = cbs().lock().unwrap();
     let st = all.entry(cb.as_raw()).or_default();
     st.scene = scene;
@@ -465,7 +469,7 @@ pub unsafe fn pass_begin(cb: vk::CommandBuffer, w: u32, h: u32) {
 }
 
 pub fn status() -> String {
-    format!("quad view: {} zoomed pipelines, {} skipped", VARIANTS.load(Ordering::Relaxed), SKIPPED.load(Ordering::Relaxed))
+    format!("quad view: {} zoomed pipelines ({} linked from zoomed libraries), {} skipped", VARIANTS.load(Ordering::Relaxed), LINKED.load(Ordering::Relaxed), SKIPPED.load(Ordering::Relaxed))
 }
 
 pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
@@ -507,3 +511,54 @@ pub unsafe extern "system" fn destroy_pipeline(dev: vk::Device, p: vk::Pipeline,
     }
     crate::gen::hooks::hook_vkDestroyPipeline(dev, p, alloc);
 }
+
+
+/// A pipeline linked from libraries, one of which has a zoomed copy on the
+/// twin: link the twin's variant with the zoomed library swapped in.
+unsafe fn link_variant(tw: &Twin, gi: &vk::GraphicsPipelineCreateInfo, game_out: vk::Pipeline) {
+    // The game's library list.
+    let mut libs: &[vk::Pipeline] = &[];
+    let mut p = gi.p_next as *const vk::BaseInStructure;
+    while !p.is_null() {
+        if (*p).s_type == vk::StructureType::PIPELINE_LIBRARY_CREATE_INFO_KHR {
+            let l = &*(p as *const vk::PipelineLibraryCreateInfoKHR);
+            libs = std::slice::from_raw_parts(l.p_libraries, l.library_count as usize);
+        }
+        p = (*p).p_next;
+    }
+    let swaps: Vec<(usize, u64)> = {
+        let v = variants().lock().unwrap();
+        libs.iter().enumerate().filter_map(|(j, l)| v.get(&l.as_raw()).map(|z| (j, *z))).collect()
+    };
+    if swaps.is_empty() {
+        return;
+    }
+    let map = tw.map.lock().unwrap();
+    let mut ar = twin::Arena::default();
+    let ti = crate::gen::translate::tr_slice_VkGraphicsPipelineCreateInfo(&map, &mut ar, gi, 1) as *mut vk::GraphicsPipelineCreateInfo;
+    drop(map);
+    // The translated library list (twin handles): swap the zoomed ones in.
+    let mut q = (*ti).p_next as *mut vk::BaseOutStructure;
+    while !q.is_null() {
+        if (*q).s_type == vk::StructureType::PIPELINE_LIBRARY_CREATE_INFO_KHR {
+            let l = &mut *(q as *mut vk::PipelineLibraryCreateInfoKHR);
+            let arr = l.p_libraries as *mut vk::Pipeline;
+            for &(j, z) in &swaps {
+                *arr.add(j) = vk::Pipeline::from_raw(z);
+            }
+        }
+        q = (*q).p_next;
+    }
+    (*ti).base_pipeline_handle = vk::Pipeline::null();
+    (*ti).base_pipeline_index = -1;
+    let mut pl = vk::Pipeline::null();
+    if (tw.fns.vkCreateGraphicsPipelines.unwrap())(tw.device, twin::cache_or(tw, vk::PipelineCache::null()), 1, ti, std::ptr::null(), &mut pl) == vk::Result::SUCCESS {
+        variants().lock().unwrap().insert(game_out.as_raw(), pl.as_raw());
+        VARIANTS.fetch_add(1, Ordering::Relaxed);
+        LINKED.fetch_add(1, Ordering::Relaxed);
+    } else {
+        SKIPPED.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+pub static LINKED: AtomicU64 = AtomicU64::new(0);

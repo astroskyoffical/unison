@@ -202,6 +202,7 @@ pub fn lost() -> bool {
 pub fn note_mismatch(call: &str, r: vk::Result) {
     if r == vk::Result::ERROR_DEVICE_LOST && !LOST.swap(true, std::sync::atomic::Ordering::Relaxed) {
         crate::log_line(format!("Twin GPU: device lost at {call}; the game continues on its own GPU (split off)"));
+        unsafe { report_fault() };
     }
     static SEEN: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
     let seen = SEEN.get_or_init(Default::default);
@@ -299,6 +300,12 @@ pub unsafe fn create(
             missing.push(n);
         }
     }
+    // Fault reports on device loss (driver tells what faulted), if offered.
+    let want_fault = supported.iter().any(|e| e == "VK_EXT_device_fault") && !exts.iter().any(|&e| CStr::from_ptr(e).to_bytes() == b"VK_EXT_device_fault");
+    if want_fault {
+        exts.push(c"VK_EXT_device_fault".as_ptr());
+    }
+    let mut fault_feat = vk::PhysicalDeviceFaultFeaturesEXT::default().device_fault(true);
     // Features: the game's pNext chain, copied (loader structs dropped) and
     // without device-group info that names the game's GPUs.
     let map = Map::default();
@@ -345,6 +352,10 @@ pub unsafe fn create(
     let qi = [vk::DeviceQueueCreateInfo::default().queue_family_index(family).queue_priorities(&prio)];
     let mut info = vk::DeviceCreateInfo::default().queue_create_infos(&qi).enabled_extension_names(&exts);
     info.p_next = chain as *const c_void;
+    if want_fault {
+        fault_feat.p_next = chain as *mut c_void;
+        info.p_next = &fault_feat as *const _ as *const c_void;
+    }
     let mut base_features = if app.p_enabled_features.is_null() { None } else { Some(*app.p_enabled_features) };
     if crate::twin_robust() {
         if let Some(f) = base_features.as_mut() {
@@ -375,6 +386,7 @@ pub unsafe fn create(
     }
     crate::log_line(format!("Twin device created on {name}"));
     let map = Map { qf_b: family, ..Default::default() };
+    LAST_TWIN.store(device.handle().as_raw(), std::sync::atomic::Ordering::Relaxed);
     Ok(Twin { device: device.handle(), fns, queue_b, map: Mutex::new(map) })
 }
 
@@ -1491,10 +1503,15 @@ unsafe fn translate_template_data(map: &Map, template: vk::DescriptorUpdateTempl
     let mut out = vec![0u64; size.div_ceil(8)];
     let dst = out.as_mut_ptr() as *mut u8;
     std::ptr::copy_nonoverlapping(data as *const u8, dst, size);
-    let h = |p: *mut u8| {
+    let mut missing: Vec<(vk::DescriptorType, u64)> = Vec::new();
+    let mut h = |p: *mut u8, t: vk::DescriptorType| {
         let v = (p as *mut u64).read_unaligned();
         if v != 0 {
-            (p as *mut u64).write_unaligned(map.get_raw(v));
+            let t2 = map.get_raw_quiet(v);
+            if t2 == 0 {
+                missing.push((t, v));
+            }
+            (p as *mut u64).write_unaligned(t2);
         }
     };
     for e in entries {
@@ -1509,12 +1526,19 @@ unsafe fn translate_template_data(map: &Map, template: vk::DescriptorUpdateTempl
                 | vk::DescriptorType::SAMPLED_IMAGE
                 | vk::DescriptorType::STORAGE_IMAGE
                 | vk::DescriptorType::INPUT_ATTACHMENT => {
-                    h(p); // sampler
-                    h(p.add(8)); // image view
+                    if matches!(e.descriptor_type, vk::DescriptorType::SAMPLER | vk::DescriptorType::COMBINED_IMAGE_SAMPLER) {
+                        h(p, vk::DescriptorType::SAMPLER);
+                    }
+                    if e.descriptor_type != vk::DescriptorType::SAMPLER {
+                        h(p.add(8), e.descriptor_type);
+                    }
                 }
-                _ => h(p), // buffer, buffer view or acceleration structure
+                _ => h(p, e.descriptor_type), // buffer, buffer view or acceleration structure
             }
         }
+    }
+    for (t, v) in missing {
+        note_null(format!("template {t:?}: game handle {v:#x} has no twin copy (written as null)"));
     }
     Some(out)
 }
@@ -1757,6 +1781,9 @@ pub unsafe extern "system" fn update_descriptor_sets(
                     // Samplers: with immutable samplers the field is ignored,
                     // so an unknown one becomes null rather than a failure.
                     ii.sampler = if uses_sampler { vk::Sampler::from_raw(map.get_raw_quiet(ii.sampler.as_raw())) } else { vk::Sampler::null() };
+                    if uses_sampler && ii.sampler.as_raw() == 0 && (*w.p_image_info).sampler.as_raw() != 0 {
+                        note_null(format!("{:?}: sampler without twin copy written as null", w.descriptor_type));
+                    }
                     if uses_view {
                         let t = map.get_raw_quiet(ii.image_view.as_raw());
                         if t == 0 && ii.image_view.as_raw() != 0 {
@@ -2167,4 +2194,52 @@ pub unsafe extern "system" fn destroy_command_pool(dev: vk::Device, pool: vk::Co
         wait_serial(tw, s, "command pool destroyed");
     }
     crate::gen::hooks::hook_vkDestroyCommandPool(dev, pool, alloc)
+}
+
+
+// ---- What faulted (VK_EXT_device_fault) ------------------------------------
+
+/// The twin to ask about a device loss (the most recent one created).
+pub static LAST_TWIN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+unsafe fn report_fault() {
+    let dev = LAST_TWIN.load(std::sync::atomic::Ordering::Relaxed);
+    if dev == 0 {
+        return;
+    }
+    let Some(ctx) = contexts().read().unwrap().values().find(|c| c.twin.as_ref().is_some_and(|t| t.device.as_raw() == dev)).copied() else { return };
+    let tw = ctx.twin.as_ref().unwrap();
+    let Some(f) = tw.fns.vkGetDeviceFaultInfoEXT else {
+        crate::log_line("Fault report: not available".into());
+        return;
+    };
+    let mut counts = vk::DeviceFaultCountsEXT::default();
+    let r = f(tw.device, &mut counts, std::ptr::null_mut());
+    crate::log_line(format!("Fault report: {r:?}, {} address records, {} vendor records", counts.address_info_count, counts.vendor_info_count));
+    let mut addrs = vec![vk::DeviceFaultAddressInfoEXT::default(); counts.address_info_count as usize];
+    let mut vends = vec![vk::DeviceFaultVendorInfoEXT::default(); counts.vendor_info_count as usize];
+    counts.vendor_binary_size = 0;
+    let mut info = vk::DeviceFaultInfoEXT::default();
+    info.p_address_infos = addrs.as_mut_ptr();
+    info.p_vendor_infos = vends.as_mut_ptr();
+    let r = f(tw.device, &mut counts, &mut info);
+    let desc = info.description_as_c_str().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default();
+    crate::log_line(format!("Fault report: {r:?}: {desc}"));
+    for a in &addrs[..counts.address_info_count as usize] {
+        crate::log_line(format!("  address {:#x} (precision {:#x}): {:?}", a.reported_address, a.address_precision, a.address_type));
+    }
+    for v in &vends[..counts.vendor_info_count as usize] {
+        let d = v.description_as_c_str().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default();
+        crate::log_line(format!("  vendor: {d} (code {:#x}, data {:#x})", v.vendor_fault_code, v.vendor_fault_data));
+    }
+}
+
+
+/// A descriptor written as null on the twin because its handle has no twin
+/// copy (first 12 logged, all counted).
+pub static NULLED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+fn note_null(what: String) {
+    if NULLED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 12 {
+        crate::log_line(format!("Twin GPU: descriptor {what}"));
+    }
 }
