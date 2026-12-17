@@ -1395,6 +1395,38 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
         let frame = g.frame;
         let k = key(q);
 
+        // "Capture now" from the Unison app: a request file next to the live
+        // status. Checked every 30 frames; starts a fresh capture right away.
+        if frame % 30 == 0 {
+            let req = g.live_path.as_ref().map(|p| p.with_file_name("capture.request"));
+            if let Some(req) = req.filter(|r| r.exists()) {
+                let _ = std::fs::remove_file(&req);
+                g.finished = false;
+                g.capture_started = Some(frame);
+                g.cap_frames = 0;
+                g.cap_interval_s = 0.0;
+                g.cap_wait_s = 0.0;
+                g.live.trace_path = None;
+                g.live.capture_fps = 0.0;
+                g.live.cpu_ms = 0.0;
+                for label in ["Capture", "Timing readback", "Trace"] {
+                    let st = g.live.step_mut(label);
+                    st.state = StepState::Pending;
+                    st.progress = 0.0;
+                    st.detail.clear();
+                }
+                if let Some(d) = g.devices.get_mut(&k) {
+                    for s in 0..SLOTS {
+                        drain_slot(d, s);
+                    }
+                    d.done_frames.clear();
+                    d.current.clear();
+                    d.instrument = true;
+                }
+                g.live.log(format!("Capture requested at frame {frame}"));
+            }
+        }
+
         if !g.finished {
             if g.capture_started.is_none() {
                 let st = g.live.step_mut("Warm-up");

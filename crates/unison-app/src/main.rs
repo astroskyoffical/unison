@@ -384,6 +384,16 @@ fn main() -> anyhow::Result<()> {
             apply_live(&ui, s);
         });
     }
+    {
+        let ui_weak = ui.as_weak();
+        let state = state.clone();
+        ui.on_capture_now(move || {
+            let ui = ui_weak.unwrap();
+            let mut guard = state.borrow_mut();
+            guard.live.request_capture();
+            apply_live(&ui, &guard);
+        });
+    }
     // Follow the running game a few times a second.
     let timer = slint::Timer::default();
     {

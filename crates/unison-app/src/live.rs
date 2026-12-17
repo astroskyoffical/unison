@@ -59,6 +59,15 @@ pub fn helper_speed() -> f64 {
 }
 
 impl Live {
+    /// Ask the layer in the running game to capture the next frames now.
+    pub fn request_capture(&mut self) {
+        if let Some(run) = self.run.as_mut() {
+            let _ = std::fs::write(out_dir().join("capture.request"), b"now");
+            run.analysis = None;
+            run.analysis_error = None;
+        }
+    }
+
     pub fn running(&self) -> bool {
         self.run.as_ref().is_some_and(|r| !r.exited)
     }
@@ -130,8 +139,11 @@ impl Live {
             if trace_done {
                 match Trace::load(&run.trace_path) {
                     Ok(trace) => {
-                        let fps = run.status.as_ref().map(|s| s.fps as f64).unwrap_or(60.0);
-                        let inp = Inputs { fps, helper_speed: helper_speed(), link_gbps: 48.0, overhead_ms: 0.05 };
+                        // Frame rate and CPU time measured over the capture window itself.
+                        let st = run.status.as_ref();
+                        let fps = st.map(|s| if s.capture_fps > 0.0 { s.capture_fps } else { s.fps } as f64).unwrap_or(60.0);
+                        let cpu_ms = st.filter(|s| s.cpu_ms > 0.0).map(|s| s.cpu_ms as f64);
+                        let inp = Inputs { fps, helper_speed: helper_speed(), link_gbps: 48.0, overhead_ms: 0.05, cpu_ms };
                         run.analysis = Some((Instant::now(), estimate(&trace, &inp)));
                     }
                     Err(e) => run.analysis_error = Some(e.to_string()),

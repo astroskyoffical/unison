@@ -129,6 +129,7 @@ export component AppWindow inherits Window {
     callback remove-game(int);
     callback engage();
     callback launch-calibration();
+    callback capture-now();
 
     in property <string> live-game;
     in property <string> live-identity;
@@ -721,6 +722,13 @@ export component AppWindow inherits Window {
                                     color: Theme.text-3;
                                     font-size: 11.5px;
                                     horizontal-alignment: right;
+                                }
+                            }
+                            if root.live-state != 0: VerticalLayout {
+                                alignment: center;
+                                GhostButton {
+                                    label: "Capture now";
+                                    clicked => { root.capture-now(); }
                                 }
                             }
                             VerticalLayout {
