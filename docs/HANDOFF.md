@@ -386,7 +386,33 @@ Tried, in order:
    sends and worker wake-ups (~5,500 per frame) cost more than they moved.
 6. Batching per recording thread (256 commands, flushed at command buffer
    end and on drain; only sent batches count for drain), worker spins before
-   sleeping: being measured.
+   sleeping: 208-214 fps (worse: the submit waited 1.9 ms for the worker,
+   which received each command buffer only when it ended).
+7. Twin submits deferred as worker jobs (game's thread waits only at
+   lockstep waits and at present for the band): 206-210 fps; present drain
+   1.7 ms, worker 2.9 ms/frame (twice the inline cost: per-copy mallocs on
+   both threads, cross-thread frees).
+8. Faster translation for both modes, measured (async off / on, fps):
+   - handle maps with a multiply-shift hash: 245-248 / 215-222
+   - Arena 4 KB bump chunks + per-thread pool: 253-261 / 230-234
+   - per-command timers opt-in (live `timers`): 273-278 / 246-252
+     (async on: worker 1.65 ms/frame, present drain 1.0 ms)
+
+Result: async replay works (no hangs, same PSNR) but is ~10 % slower than
+inline in this case, so it stays off. The inline path got 13 % faster.
+
+Reference, same scene, windowed 720p: 5080 alone 326 fps (GPU 20 %).
+Twin on the 5080 itself, clipped 25 %: 91.7 fps this morning (fullscreen,
+old code) -> 273-278 fps now: overhead 72 % -> ~15 %.
+
+Why async loses here, and what would make it win:
+- The present waits for the worker (the band of this frame needs the
+  twin's frame), so overlap exists only within a frame.
+- Options: (a) several workers, one per command buffer (DXVK records
+  several per frame; pools differ); (b) pipelined band (twin one frame
+  behind, needs warp at the seam: an owner decision, it breaks "visually
+  identical" without the warp); (c) cheaper copy pass (copy only what the
+  hook reads, skip re-translation of copies).
 
 Side finding: windowed Metro runs ~245 fps with the twin on the 5080
 (fullscreen earlier: 158 fps) at the same settings.
