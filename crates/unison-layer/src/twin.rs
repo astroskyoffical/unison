@@ -46,7 +46,9 @@ pub struct Map {
     pub qf_b: u32,
     /// Lookups of a non-null game handle that has no twin counterpart since
     /// the last clear_missing(): a twin call with such a handle is skipped.
-    missing: std::cell::Cell<u32>,
+    /// (kept per thread, see MISSING: several replay workers read the map
+    /// at once)
+    _missing: (),
     handles: FastMap<u64, u64>,
     /// Dispatchable objects (command buffers, queues): game pointer -> twin pointer.
     dispatch: FastMap<u64, u64>,
@@ -54,6 +56,28 @@ pub struct Map {
     /// run with it become deep copiers (async replay copies a command's
     /// data on the game's thread, translates it later on the worker).
     identity: bool,
+}
+
+thread_local! {
+    /// Lookups without a twin counterpart since this thread's last clear_missing().
+    static MISSING: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// The twin's handle map: many readers (command translation, also on the
+/// replay workers at once), one writer (creates and destroys). `lock()` is
+/// the writer, `read()` the reader.
+#[derive(Default)]
+pub struct MapLock(std::sync::RwLock<Map>);
+impl MapLock {
+    pub fn new(m: Map) -> MapLock {
+        MapLock(std::sync::RwLock::new(m))
+    }
+    pub fn lock(&self) -> std::sync::LockResult<std::sync::RwLockWriteGuard<'_, Map>> {
+        self.0.write()
+    }
+    pub fn read(&self) -> std::sync::LockResult<std::sync::RwLockReadGuard<'_, Map>> {
+        self.0.read()
+    }
 }
 
 impl Map {
@@ -84,10 +108,10 @@ impl Map {
         }
     }
     pub fn clear_missing(&self) {
-        self.missing.set(0);
+        MISSING.with(|m| m.set(0));
     }
     pub fn missing(&self) -> u32 {
-        self.missing.get()
+        MISSING.with(|m| m.get())
     }
     /// Twin handle for a raw game handle (0 when it has none).
     pub fn get_raw(&self, raw: u64) -> u64 {
@@ -97,7 +121,7 @@ impl Map {
         match self.handles.get(&raw) {
             Some(&v) => v,
             None => {
-                self.missing.set(self.missing.get() + 1);
+                MISSING.with(|m| m.set(m.get() + 1));
                 0
             }
         }
@@ -237,7 +261,7 @@ pub struct Twin {
     pub device: vk::Device,
     pub fns: DeviceFns,
     pub queue_b: vk::Queue,
-    pub map: Mutex<Map>,
+    pub map: MapLock,
 }
 
 impl Twin {
@@ -496,7 +520,7 @@ pub unsafe fn create(
     crate::log_line(format!("Twin device created on {name}"));
     let map = Map { qf_b: family, ..Default::default() };
     LAST_TWIN.store(device.handle().as_raw(), std::sync::atomic::Ordering::Relaxed);
-    Ok(Twin { device: device.handle(), fns, queue_b, map: Mutex::new(map) })
+    Ok(Twin { device: device.handle(), fns, queue_b, map: MapLock::new(map) })
 }
 
 // ---- Hand-written hooks (game GPU first, then the twin) -------------------
@@ -532,6 +556,7 @@ pub unsafe extern "system" fn allocate_command_buffers(dev: vk::Device, info: *c
         // The twin's pool may be in use by the replay worker (Vulkan wants
         // command pools externally synchronised).
         crate::replay::drain_at("allocate command buffers");
+        crate::replay::invalidate_routes();
         let n = (*info).command_buffer_count as usize;
         let mut map = tw.map.lock().unwrap();
         let mut bi = *info;
@@ -560,7 +585,8 @@ pub unsafe extern "system" fn allocate_command_buffers(dev: vk::Device, info: *c
 pub unsafe extern "system" fn free_command_buffers(dev: vk::Device, pool: vk::CommandPool, n: u32, cbs: *const vk::CommandBuffer) {
     let (a, tw) = ctx!(dev);
     if let Some(tw) = tw {
-        crate::replay::drain();
+        crate::replay::drain_at("free command buffers");
+        crate::replay::invalidate_routes();
         let s = (0..n as usize).map(|i| cb_serial(*cbs.add(i))).max().unwrap_or(0);
         wait_serial(tw, s, "command buffers freed");
         let mut map = tw.map.lock().unwrap();
@@ -573,6 +599,7 @@ pub unsafe extern "system" fn free_command_buffers(dev: vk::Device, pool: vk::Co
         }
         for i in 0..n as usize {
             map.remove_dispatch((*cbs.add(i)).as_raw());
+            crate::replay::forget((*cbs.add(i)).as_raw());
         }
     }
     (a.vkFreeCommandBuffers.unwrap())(dev, pool, n, cbs);
@@ -595,7 +622,7 @@ pub unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: 
         // Copied now (identity map), translated on the worker (async replay).
         let mut keep = Arena::default();
         let ci = if crate::replay::deferring() { crate::gen::translate::tr_VkCommandBufferBeginInfo(&Map::identity(), &mut keep, info) } else { info };
-        crate::replay::run("begin command buffer", move || {
+        crate::replay::run(cb, "begin command buffer", move || {
             let _keep = keep;
             if let Some(tb) = twin_cb(tw, cb) {
                 let map = tw.map.lock().unwrap();
@@ -614,7 +641,7 @@ pub unsafe extern "system" fn end_command_buffer(cb: vk::CommandBuffer) -> vk::R
     let (a, tw) = ctx!(cb);
     let r = (a.vkEndCommandBuffer.unwrap())(cb);
     if let Some(tw) = tw {
-        crate::replay::run("end command buffer", move || {
+        crate::replay::run(cb, "end command buffer", move || {
             if let Some(tb) = twin_cb(tw, cb) {
                 crate::profile::cb_end(tw, tb);
                 (tw.fns.vkEndCommandBuffer.unwrap())(tb);
@@ -633,7 +660,7 @@ pub unsafe extern "system" fn reset_command_buffer(cb: vk::CommandBuffer, flags:
     crate::quad::cb_begin(cb);
     if let Some(tw) = tw {
         wait_serial(tw, cb_serial(cb), "command buffer reset");
-        crate::replay::run("reset command buffer", move || {
+        crate::replay::run(cb, "reset command buffer", move || {
             if let Some(tb) = twin_cb(tw, cb) {
                 (tw.fns.vkResetCommandBuffer.unwrap())(tb, flags);
             }
@@ -647,7 +674,12 @@ pub unsafe extern "system" fn cmd_execute_commands(cb: vk::CommandBuffer, n: u32
     (a.vkCmdExecuteCommands.unwrap())(cb, n, cbs);
     if let Some(tw) = tw {
         let list: Vec<vk::CommandBuffer> = std::slice::from_raw_parts(cbs, n as usize).to_vec();
-        crate::replay::run("execute commands", move || {
+        // The secondaries may be recorded on other workers: they must be
+        // complete first.
+        if crate::replay::deferring() {
+            crate::replay::drain_at("execute commands");
+        }
+        crate::replay::run(cb, "execute commands", move || {
             if let Some(tb) = twin_cb(tw, cb) {
                 let tl: Vec<vk::CommandBuffer> = list.iter().filter_map(|&c| twin_cb(tw, c)).collect();
                 (tw.fns.vkCmdExecuteCommands.unwrap())(tb, tl.len() as u32, tl.as_ptr());
@@ -1256,8 +1288,7 @@ unsafe fn submit_twin(tw: &'static Twin, cbs: Vec<vk::CommandBuffer>) -> u64 {
         }
     };
     if deferred {
-        crate::replay::push("submit", submit);
-        crate::replay::flush();
+        crate::replay::push_submit(submit);
     } else {
         submit();
     }
@@ -1971,7 +2002,7 @@ pub unsafe extern "system" fn cmd_push_with_template(cb: vk::CommandBuffer, temp
     if let Some(d) = translate_template_data(&map, template, data) {
         drop(map);
         // d is owned: the call can run on the replay worker.
-        crate::replay::run("push descriptors (template)", move || (tw.fns.vkCmdPushDescriptorSetWithTemplateKHR.unwrap())(tb, ttpl, tlay, set, d.as_ptr() as *const c_void));
+        crate::replay::run(cb, "push descriptors (template)", move || (tw.fns.vkCmdPushDescriptorSetWithTemplateKHR.unwrap())(tb, ttpl, tlay, set, d.as_ptr() as *const c_void));
     }
 }
 
@@ -1994,7 +2025,7 @@ pub unsafe extern "system" fn cmd_push_with_template2(cb: vk::CommandBuffer, inf
         c.p_next = std::ptr::null();
         c.descriptor_update_template = ttpl;
         c.layout = tlay;
-        crate::replay::run("push descriptors (template 2)", move || {
+        crate::replay::run(cb, "push descriptors (template 2)", move || {
             let mut c = c;
             c.p_data = d.as_ptr() as *const c_void;
             (tw.fns.vkCmdPushDescriptorSetWithTemplate2KHR.unwrap())(tb, &c);
@@ -2682,6 +2713,11 @@ pub fn camera_report() {
 
 // ---- Reuse guard: never reset or begin what the twin still executes --------
 
+/// The game command pool a game command buffer came from (0 if unknown).
+pub fn pool_of(cb: u64) -> u64 {
+    cb_pool().lock().unwrap().get(&cb).copied().unwrap_or(0)
+}
+
 fn cb_pool() -> &'static Mutex<HashMap<u64, u64>> {
     static M: OnceLock<Mutex<HashMap<u64, u64>>> = OnceLock::new();
     M.get_or_init(Default::default)
@@ -2704,11 +2740,26 @@ fn cb_serial(cb: vk::CommandBuffer) -> u64 {
 }
 
 pub unsafe extern "system" fn reset_command_pool(dev: vk::Device, pool: vk::CommandPool, flags: vk::CommandPoolResetFlags) -> vk::Result {
-    let (_, tw) = ctx!(dev);
+    let (a, tw) = ctx!(dev);
     if let Some(tw) = tw {
-        crate::replay::drain();
+        // The twin's copies of the pool's command buffers must be done on
+        // the twin's GPU (that also means submitted and recorded).
         let s = pool_serials().lock().unwrap().get(&pool.as_raw()).copied().unwrap_or(0);
         wait_serial(tw, s, "command pool reset");
+        if crate::replay::deferring() && !crate::replay::pool_jobs() {
+            crate::replay::drain_at("command pool reset");
+        } else if crate::replay::deferring() {
+            // Async replay: the reset is a job on the pool's own worker,
+            // after the pool's earlier recording and before its next.
+            let r = (a.vkResetCommandPool.unwrap())(dev, pool, flags);
+            crate::replay::push_pool(pool.as_raw(), "reset command pool", move || {
+                let tp = tw.map.read().unwrap().get(pool);
+                if tp.as_raw() != 0 {
+                    (tw.fns.vkResetCommandPool.unwrap())(tw.device, tp, flags);
+                }
+            });
+            return r;
+        }
     }
     crate::gen::hooks::hook_vkResetCommandPool(dev, pool, flags)
 }
@@ -2716,7 +2767,8 @@ pub unsafe extern "system" fn reset_command_pool(dev: vk::Device, pool: vk::Comm
 pub unsafe extern "system" fn destroy_command_pool(dev: vk::Device, pool: vk::CommandPool, alloc: *const vk::AllocationCallbacks) {
     let (_, tw) = ctx!(dev);
     if let Some(tw) = tw {
-        crate::replay::drain();
+        crate::replay::drain_at("destroy command pool");
+        crate::replay::invalidate_routes();
         let s = pool_serials().lock().unwrap().remove(&pool.as_raw()).unwrap_or(0);
         wait_serial(tw, s, "command pool destroyed");
     }

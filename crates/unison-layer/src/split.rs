@@ -59,6 +59,10 @@ struct Slot {
     t_buf: HostBuf,
     /// The game's stitch for this slot is submitted and not yet waited for.
     busy: bool,
+    /// The twin's band copy into t_buf is submitted and not yet waited for.
+    t_pending: bool,
+    /// Rows the band copy of this slot holds.
+    rows: (u32, u32),
 }
 
 struct Split {
@@ -77,6 +81,8 @@ struct Split {
     /// memory (null: no timeline, the exchange stays synchronous).
     ready: vk::Semaphore,
     ready_val: u64,
+    /// Slot whose band was stitched this frame (with band lag, the previous).
+    src_slot: usize,
     frames: u64,
     psnr: Option<f64>,
     cost_ms: f64,
@@ -182,7 +188,7 @@ unsafe fn setup(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk::Queue, cap:
         let upload = host_buf(game, dev, &st.game_mem_props, size, vk::BufferUsageFlags::TRANSFER_SRC, false)?;
         let (t_cb, t_fence) = one_cb(&tw.fns, tw.device, qf_b)?;
         let t_buf = host_buf(&tw.fns, tw.device, &st.mem_props, size, vk::BufferUsageFlags::TRANSFER_DST, true)?;
-        slots.push(Slot { cb, fence, upload, t_cb, t_fence, t_buf, busy: false });
+        slots.push(Slot { cb, fence, upload, t_cb, t_fence, t_buf, busy: false, t_pending: false, rows: (0, 0) });
     }
     let mut done = Vec::new();
     for _ in 0..images.len() {
@@ -214,6 +220,7 @@ unsafe fn setup(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk::Queue, cap:
         done,
         ready,
         ready_val: 0,
+        src_slot: 0,
         frames: 0,
         psnr: None,
         cost_ms: 0.0,
@@ -339,6 +346,9 @@ fn write_stats(tw: &Twin, s: &mut Split, lv: &crate::Live) {
             // CPU cost of mirroring, per frame.
             "sync_ms": twin::SYNC_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "drain_ms": crate::replay::DRAIN_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
+            "drains": crate::replay::drain_report(),
+            "unknown_pool": crate::replay::UNKNOWN_POOL.load(Ordering::Relaxed),
+            "submit_wait_ms": crate::replay::SUBMIT_WAIT_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "worker_ms": crate::replay::WORK_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "cmd_ms": twin::CMD_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "drv_ms": twin::DRV_NS.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
@@ -394,7 +404,8 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
         }
     }
     let s = all.get_mut(&key).unwrap();
-    crate::replay::set(lv.async_replay);
+    crate::replay::set(lv.async_replay, lv.replay_workers as usize);
+    crate::replay::set_pool_jobs(lv.pool_jobs);
     twin::TIMERS.store(lv.timers, Ordering::Relaxed);
     crate::quad::ON.store(lv.quad_on, Ordering::Relaxed);
     crate::quad::ONLY_W.store(lv.quad_only_w as u64, Ordering::Relaxed);
@@ -433,9 +444,15 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     // (A GPU wait on a value the CPU signals later froze Metro in NVIDIA's
     // present: the band is waited for on the CPU, only the band itself.)
     let sync = lv.sync || lv.profile;
-    // The frame's twin submits (async replay: worker jobs) go before the
-    // band copy on the twin's queue.
-    crate::replay::drain_at("present");
+    // Band lag 1: the 5080 shows the band the twin finished for the previous
+    // frame; this frame's band copy is only queued (after the frame's twin
+    // submits), so nothing here waits for the twin.
+    let lag = lv.band_lag > 0 && !sync;
+    // Otherwise the frame's twin submits (async replay: worker jobs) go
+    // before the band copy on the twin's queue.
+    if !lag {
+        crate::replay::drain_at("present");
+    }
     if sync {
         twin::wait_twin(tw, "split: twin frame");
     }
@@ -496,19 +513,41 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
         (tf.vkCmdPipelineBarrier.unwrap())(sl.t_cb, vk::PipelineStageFlags::TRANSFER, vk::PipelineStageFlags::HOST | vk::PipelineStageFlags::BOTTOM_OF_PIPE, vk::DependencyFlags::empty(), 1, &host, 0, std::ptr::null(), 1, &back);
         (tf.vkEndCommandBuffer.unwrap())(sl.t_cb);
         let tsub = vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&sl.t_cb));
-        (tf.vkResetFences.unwrap())(tw.device, 1, &sl.t_fence);
-        {
-            let _q = twin::queue_lock();
-            (tf.vkQueueSubmit.unwrap())(tw.queue_b, 1, &tsub, sl.t_fence);
+        if sl.t_pending {
+            // Never consumed (the band moved): finish it before reuse.
+            wait_twin_fence(tf, tw.device, sl.t_fence);
         }
+        (tf.vkResetFences.unwrap())(tw.device, 1, &sl.t_fence);
+        let (t_cb, t_fence, queue_b, submit_fn) = (sl.t_cb, sl.t_fence, tw.queue_b, tf.vkQueueSubmit.unwrap());
+        let band_submit = move || {
+            let tsub = vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&t_cb));
+            let _q = twin::queue_lock();
+            submit_fn(queue_b, 1, &tsub, t_fence);
+        };
+        if lag && crate::replay::deferring() {
+            crate::replay::push_submit(band_submit);
+        } else {
+            band_submit();
+        }
+        let rows_now = s.rows;
+        s.slots[k].t_pending = true;
+        s.slots[k].rows = rows_now;
+        let sl = &s.slots[k];
         // 2. Host: twin band -> game upload buffer (here, or on the helper).
         let row = s.extent.width as usize * 4;
         let mark = lv.marker.then(|| (if lv.top { size.saturating_sub(2 * row) } else { 0 }, (2 * row).min(size)));
+        // Source: this frame's band, or with lag the previous frame's (when
+        // it holds the same rows).
+        let kp = (k + SLOTS - 1) % SLOTS;
+        let src_k = if lag && s.frames > 1 && s.slots[kp].rows == s.rows && s.slots[kp].t_pending { kp } else { k };
+        s.slots[src_k].t_pending = false;
+        s.src_slot = src_k;
+        let sl = &s.slots[k];
         let job = Job {
             twin_dev: tw.device,
             wait: tf.vkWaitForFences.unwrap(),
-            t_fence: sl.t_fence,
-            src: sl.t_buf.ptr,
+            t_fence: s.slots[src_k].t_fence,
+            src: s.slots[src_k].t_buf.ptr,
             dst: sl.upload.ptr,
             size,
             mark,
@@ -576,7 +615,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
 
     if measure {
         let a = std::slice::from_raw_parts(s.readback.ptr, size);
-        let b = std::slice::from_raw_parts(s.slots[k].t_buf.ptr, size);
+        let b = std::slice::from_raw_parts(s.slots[s.src_slot].t_buf.ptr, size);
         // With the game GPU clipped, it draws only the overlap rows of the
         // band: compare those (the rest of its band is not drawn by design).
         let row = s.extent.width as usize * 4;
@@ -742,7 +781,7 @@ pub unsafe extern "system" fn cmd_begin_rendering(cb: vk::CommandBuffer, info: *
     }
     drop(map);
     let (w, h) = (i.render_area.extent.width, i.render_area.extent.height);
-    crate::replay::run("begin rendering (split)", move || {
+    crate::replay::run(cb, "begin rendering (split)", move || {
         let _ar = ar;
         (tw.fns.vkCmdBeginRendering.unwrap())(tb, ti);
         crate::profile::pass_begin(tw, tb, w, h);
@@ -765,7 +804,7 @@ unsafe fn profile_pass_end(cb: vk::CommandBuffer) {
     let (_, tw) = twin::context(cb);
     if let Some(tw) = tw {
         if let Some(tb) = twin::twin_cb(tw, cb) {
-            crate::replay::run("pass end (profile)", move || crate::profile::pass_end(tw, tb));
+            crate::replay::run(cb, "pass end (profile)", move || crate::profile::pass_end(tw, tb));
         }
     }
 }
@@ -827,7 +866,7 @@ unsafe fn begin_pass_common(
     }
     drop(map);
     let (w, h) = (i.render_area.extent.width, i.render_area.extent.height);
-    crate::replay::run("begin render pass (split)", move || {
+    crate::replay::run(cb, "begin render pass (split)", move || {
         let _ar = ar;
         twin_call(tw, tb, ti);
         crate::profile::pass_begin(tw, tb, w, h);
@@ -862,7 +901,7 @@ pub unsafe extern "system" fn cmd_set_scissor(cb: vk::CommandBuffer, first: u32,
     (a.vkCmdSetScissor.unwrap())(cb, first, n, g.as_ptr());
     if let Some(tw) = tw {
         if let Some(tb) = twin::twin_cb(tw, cb) {
-            crate::replay::run("set scissor (split)", move || (tw.fns.vkCmdSetScissor.unwrap())(tb, first, n, t.as_ptr()));
+            crate::replay::run(cb, "set scissor (split)", move || (tw.fns.vkCmdSetScissor.unwrap())(tb, first, n, t.as_ptr()));
         }
     }
 }
@@ -876,7 +915,7 @@ pub unsafe extern "system" fn cmd_set_scissor_with_count(cb: vk::CommandBuffer, 
     (a.vkCmdSetScissorWithCount.unwrap())(cb, n, g.as_ptr());
     if let Some(tw) = tw {
         if let Some(tb) = twin::twin_cb(tw, cb) {
-            crate::replay::run("set scissor with count (split)", move || (tw.fns.vkCmdSetScissorWithCount.unwrap())(tb, n, t.as_ptr()));
+            crate::replay::run(cb, "set scissor with count (split)", move || (tw.fns.vkCmdSetScissorWithCount.unwrap())(tb, n, t.as_ptr()));
         }
     }
 }
@@ -954,6 +993,16 @@ unsafe fn run_job(j: Job, late: bool) {
         if let Some(sig) = j.signal {
             let si = vk::SemaphoreSignalInfo::default().semaphore(j.ready).value(j.value);
             sig(j.game_dev, &si);
+        }
+    }
+}
+
+/// Bounded wait for one of our own fences on the twin.
+unsafe fn wait_twin_fence(tf: &crate::gen::fns::DeviceFns, dev: vk::Device, fence: vk::Fence) {
+    let t0 = Instant::now();
+    while (tf.vkWaitForFences.unwrap())(dev, 1, &fence, vk::TRUE, 250_000_000) == vk::Result::TIMEOUT {
+        if t0.elapsed().as_secs_f32() > 2.0 {
+            break;
         }
     }
 }

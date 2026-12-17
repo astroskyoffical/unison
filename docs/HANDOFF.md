@@ -416,3 +416,30 @@ Why async loses here, and what would make it win:
 
 Side finding: windowed Metro runs ~245 fps with the twin on the 5080
 (fullscreen earlier: 158 fps) at the same settings.
+
+### Async replay, part 2 (multi-worker, band lag)
+
+9. Three recording workers (command -> worker of its command buffer's pool,
+   so one pool is only used by one thread) + one submit thread (each submit
+   waits for the recorders' work queued before it). First run: 2 workers
+   lost the device - cause: switching the worker count moved a command
+   buffer to another worker while its old worker still had queued commands
+   (recorded out of order). Fix: drain when a buffer's route changes; routes
+   carry a generation and are invalidated on pool/buffer churn.
+   Result: 1w 240, 2w 248, 3w 251 vs off 276 fps.
+10. Band lag (live `band_lag` 1): the 5080 stitches the band the twin
+    finished for the previous frame; this frame's copy is only queued.
+    No change (the wait was elsewhere).
+11. Per-place drain stats (split-stats "drains"): ~15 drains a frame came
+    from vkCmdSetDepthBias2EXT - DXVK chains VkDepthBiasRepresentationInfoEXT,
+    and the deferral path took only null pNext. Fix: pNext-only structs are
+    copied with their chain (tr_chain with the identity map).
+12. Twin pool resets as worker jobs (live `pool_jobs`): crashes inside
+    nvoglv64.dll (access violation, offset 0xda366c), also with one worker,
+    so an ordering problem, not pool sharing. Worth only ~0.15 ms/frame;
+    left off.
+
+Result (twin on the 5080, 720p windowed, clipped 25 %):
+async off 272-277 fps, async on 3 workers 272 (lag1 280), 1 worker 281;
+drain 0.26-0.38 ms/frame. Async replay is now even with inline; kept off by
+default. 5080 alone: 326 fps.

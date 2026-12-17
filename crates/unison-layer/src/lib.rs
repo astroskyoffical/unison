@@ -395,6 +395,16 @@ struct Settings {
     /// Live: record the twin's commands on a worker thread (async replay).
     #[serde(default)]
     async_replay: bool,
+    /// Live: 1 = the 5080 shows the twin's band of the previous frame (no
+    /// wait for the twin at present; one frame of lag inside the band).
+    #[serde(default)]
+    band_lag: u32,
+    /// Live (experimental): twin pool resets as worker jobs.
+    #[serde(default)]
+    pool_jobs: bool,
+    /// Live: recording workers for async replay (1-3, default 3).
+    #[serde(default)]
+    replay_workers: Option<u32>,
     /// Live: per-command CPU timers (cmd_ms, drv_ms in split-stats).
     #[serde(default)]
     timers: bool,
@@ -455,6 +465,9 @@ pub struct Live {
     pub lag: u32,
     pub async_replay: bool,
     pub timers: bool,
+    pub replay_workers: u32,
+    pub band_lag: u32,
+    pub pool_jobs: bool,
 }
 
 fn settings_path() -> Option<PathBuf> {
@@ -482,6 +495,9 @@ fn live_from(s: &Settings) -> Live {
         sync: s.sync,
         async_replay: s.async_replay,
         timers: s.timers,
+        replay_workers: s.replay_workers.unwrap_or(3),
+        band_lag: s.band_lag,
+        pool_jobs: s.pool_jobs,
         lag: if s.sync { 0 } else { s.twin_lag.unwrap_or(2) },
     }
 }

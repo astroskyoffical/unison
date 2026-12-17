@@ -1,0 +1,6 @@
+[
+  { "name": "async ON 3w (drain at reset)",   "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true, "async_replay": true, "replay_workers": 3 } },
+  { "name": "async ON 3w lag1",               "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true, "async_replay": true, "replay_workers": 3, "band_lag": 1 } },
+  { "name": "async ON 1w pool jobs",          "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true, "async_replay": true, "replay_workers": 1, "pool_jobs": true } },
+  { "name": "async ON 3w pool jobs",          "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true, "async_replay": true, "replay_workers": 3, "pool_jobs": true } }
+]

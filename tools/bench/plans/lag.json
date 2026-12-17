@@ -1,0 +1,6 @@
+[
+  { "name": "lag0 async OFF",        "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true } },
+  { "name": "lag0 async ON 3w",      "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true, "async_replay": true, "replay_workers": 3 } },
+  { "name": "lag1 async ON 3w",      "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true, "band_lag": 1, "async_replay": true, "replay_workers": 3 } },
+  { "name": "lag1 async OFF",        "settings": { "twin": "same", "shared_host": true, "split": 0.25, "split_max": 0.6, "clip_twin": true, "clip_game": true, "band_lag": 1 } }
+]

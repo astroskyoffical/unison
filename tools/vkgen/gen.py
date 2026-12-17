@@ -396,14 +396,16 @@ def copy_expr(pn, pt, m, params, vkp):
     if m.type == "char" or (m.len and "null-terminated" in m.len):
         return None
     if pnext_only(m.type):
-        # Copied as is when every pNext is null (checked when called).
+        # Copied with its pNext chain (the chain copier keeps every struct
+        # ash knows; measured: DXVK chains VkDepthBiasRepresentationInfoEXT
+        # into vkCmdSetDepthBias2EXT ~15 times a frame).
         if cnt:
-            CONDS.append(f"({pn}.is_null() || (0..{cnt}).all(|i| (*{pn}.add(i)).p_next.is_null()))")
-            return f"(if {pn}.is_null() || {cnt} == 0 {{ {pn} }} else {{ keep.copy_slice({pn}, {cnt}).as_ptr() }})"
+            return (f"(if {pn}.is_null() || {cnt} == 0 {{ {pn} }} else {{ let v = keep.copy_slice({pn}, {cnt}); "
+                    f"for e in v.iter_mut() {{ e.p_next = crate::gen::translate::tr_chain(&idm, &mut keep, e.p_next as *const std::ffi::c_void) as _; }} v.as_ptr() }})")
         if m.len:
             return None
-        CONDS.append(f"({pn}.is_null() || (*{pn}).p_next.is_null())")
-        return f"(if {pn}.is_null() {{ {pn} }} else {{ let c = keep.copy({pn}); c as *const _ }})"
+        return (f"(if {pn}.is_null() {{ {pn} }} else {{ let c = keep.copy({pn}); "
+                f"c.p_next = crate::gen::translate::tr_chain(&idm, &mut keep, c.p_next as *const std::ffi::c_void) as _; c as *const _ }})")
     if has_pointers(m.type):
         return None
     if m.type == "void":
@@ -441,12 +443,12 @@ def defer_cmd(n, lines, params, vkp, sig, args, first):
         for pn, e in copies:
             out.append(f"            let c_{pn} = {e};")
         cargs = ", ".join(f"c_{pn}" for pn, _ in copies)
-        out.append(f"            crate::replay::push(\"{n}\", move || {{ let _keep = keep; twin_{n}(tw, {cargs}); }});")
+        out.append(f"            crate::replay::push(c_{first}.as_raw(), \"{n}\", move || {{ let _keep = keep; twin_{n}(tw, {cargs}); }});")
     else:
-        out.append("            crate::replay::drain();")
+        out.append(f"            crate::replay::drain_at(\"{n}\");")
         out.append(f"            twin_{n}(tw, {args});")
     if ok and CONDS:
-        out.append(f"        }} else if crate::replay::deferring() {{ crate::replay::drain(); twin_{n}(tw, {args}); }} else {{ twin_{n}(tw, {args}); }}")
+        out.append(f"        }} else if crate::replay::deferring() {{ crate::replay::drain_at(\"{n}\"); twin_{n}(tw, {args}); }} else {{ twin_{n}(tw, {args}); }}")
     else:
         out.append(f"        }} else {{ twin_{n}(tw, {args}); }}")
     out.append("    }")
@@ -455,7 +457,9 @@ def defer_cmd(n, lines, params, vkp, sig, args, first):
     out.append("")
     out.append(f"pub unsafe fn twin_{n}(tw: &'static twin::Twin, {sig}) {{")
     out.append("    {")
-    body = [b.replace("let mut map = tw.map.lock().unwrap();", "crate::replay::phase(1); let mut map = tw.map.lock().unwrap(); crate::replay::phase(0);")
+    # Command translation only reads the map: a read lock, so several replay
+    # workers translate at once.
+    body = [b.replace("let mut map = tw.map.lock().unwrap();", "crate::replay::phase(1); let map = tw.map.read().unwrap(); crate::replay::phase(0);")
              .replace("{ let _drv = twin::timer(&twin::DRV_NS); f(", "{ drop(map); let _drv = twin::timer(&twin::DRV_NS); crate::replay::phase(2); f(") for b in body]
     out += body
     out.append("    }")
