@@ -11,8 +11,10 @@ license = "MIT"
 [workspace.dependencies]
 serde = { version = "=1.0.228", features = ["derive"] }
 toml = "=1.2.3"
+serde_json = "=1.0.154"
+ash = "=0.38.0"
 anyhow = "=1.0.105"
-windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Wdk_Graphics_Direct3D"] }
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Wdk_Graphics_Direct3D", "Win32_System_Registry"] }
 slint = "=1.19.1"
 slint-build = "=1.19.1"
 
