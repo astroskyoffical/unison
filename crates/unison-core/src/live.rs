@@ -46,6 +46,13 @@ pub struct LiveStatus {
     pub trace_path: Option<String>,
     /// Seconds since the layer loaded.
     pub uptime_s: f32,
+    /// Frame rate during the capture window (0 until measured).
+    #[serde(default)]
+    pub capture_fps: f32,
+    /// CPU time per frame during the capture: frame interval minus the time
+    /// the game was blocked waiting for the GPU (fences, acquire, present).
+    #[serde(default)]
+    pub cpu_ms: f32,
 }
 
 impl LiveStatus {

@@ -23,11 +23,19 @@ use std::ffi::{c_char, c_void, CStr};
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Instant;
+mod spirv;
+
 use unison_core::live::{LiveStatus, StepState};
 use unison_core::trace::{Access, AccessMode, Format, Frame, GraphicsApi, Pass, PassKind, Resource, Trace};
 
-const WARMUP_FRAMES: u64 = 300;
-const CAPTURE_FRAMES: u64 = 120;
+/// Frames to skip before measuring (UNISON_WARMUP_FRAMES) and frames to
+/// measure (UNISON_CAPTURE_FRAMES).
+fn warmup_frames() -> u64 {
+    std::env::var("UNISON_WARMUP_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(300)
+}
+fn capture_frames() -> u64 {
+    std::env::var("UNISON_CAPTURE_FRAMES").ok().and_then(|v| v.parse().ok()).unwrap_or(120)
+}
 const SLOTS: usize = 4;
 const QUERIES_PER_SLOT: u32 = 4096;
 
@@ -125,6 +133,19 @@ struct DevFns {
     reset_qp: Option<vk::PFN_vkResetQueryPool>,
     create_swapchain: Option<vk::PFN_vkCreateSwapchainKHR>,
     get_swapchain_images: Option<vk::PFN_vkGetSwapchainImagesKHR>,
+    create_shader_module: vk::PFN_vkCreateShaderModule,
+    create_compute_pipelines: vk::PFN_vkCreateComputePipelines,
+    create_rt_pipelines: Option<vk::PFN_vkCreateRayTracingPipelinesKHR>,
+    update_descriptor_sets: vk::PFN_vkUpdateDescriptorSets,
+    bind_pipeline: vk::PFN_vkCmdBindPipeline,
+    bind_descriptor_sets: vk::PFN_vkCmdBindDescriptorSets,
+    dispatch_indirect: vk::PFN_vkCmdDispatchIndirect,
+    trace_rays: Option<vk::PFN_vkCmdTraceRaysKHR>,
+    wait_fences: vk::PFN_vkWaitForFences,
+    acquire: Option<vk::PFN_vkAcquireNextImageKHR>,
+    queue_wait_idle: vk::PFN_vkQueueWaitIdle,
+    device_wait_idle: vk::PFN_vkDeviceWaitIdle,
+    wait_semaphores: Option<vk::PFN_vkWaitSemaphores>,
 }
 
 #[derive(Clone, Copy)]
@@ -140,7 +161,16 @@ struct ImageInfo {
 #[derive(Clone)]
 enum EventKind {
     Pass { width: u32, height: u32, attachments: Vec<(u64, bool)> },
-    Dispatch { x: u32, y: u32, z: u32 },
+    /// x = y = z = 0 for an indirect dispatch. Accesses: (image, use).
+    Dispatch { x: u32, y: u32, z: u32, accesses: Vec<(u64, spirv::Use)> },
+    TraceRays { w: u32, h: u32, accesses: Vec<(u64, spirv::Use)> },
+}
+
+/// Pipelines and descriptor sets bound in one command buffer, per bind point.
+#[derive(Default, Clone)]
+struct Bound {
+    pipeline: HashMap<i32, u64>,
+    sets: HashMap<(i32, u32), u64>,
 }
 
 #[derive(Clone)]
@@ -169,6 +199,11 @@ struct Dev {
     rps: HashMap<u64, Vec<bool>>, // per attachment: previous contents loaded?
     cb_events: HashMap<u64, Vec<Event>>,
     swap_extent: (u32, u32),
+    modules: HashMap<u64, spirv::Bindings>,
+    pipelines: HashMap<u64, spirv::Bindings>,
+    /// descriptor set -> binding -> images
+    set_images: HashMap<u64, HashMap<u32, Vec<u64>>>,
+    bound: HashMap<u64, Bound>,
     // capture
     slot: usize,
     next_query: u32,
@@ -191,6 +226,15 @@ struct Global {
     fps_since: Instant,
     capture_started: Option<u64>,
     finished: bool,
+    /// Thread that presents: only its waits count as "blocked on the GPU".
+    present_thread: Option<std::thread::ThreadId>,
+    /// Seconds the present thread spent waiting since the last present.
+    wait_s: f64,
+    last_present: Option<Instant>,
+    /// Capture window: frames, total interval, total waiting (seconds).
+    cap_frames: u64,
+    cap_interval_s: f64,
+    cap_wait_s: f64,
 }
 
 fn global() -> MutexGuard<'static, Global> {
@@ -219,6 +263,12 @@ fn global() -> MutexGuard<'static, Global> {
             fps_since: Instant::now(),
             capture_started: None,
             finished: false,
+            present_thread: None,
+            wait_s: 0.0,
+            last_present: None,
+            cap_frames: 0,
+            cap_interval_s: 0.0,
+            cap_wait_s: 0.0,
         })
     })
     .lock()
@@ -529,6 +579,19 @@ unsafe extern "system" fn create_device(
         reset_qp: load(get(c"vkResetQueryPool")).or_else(|| load(get(c"vkResetQueryPoolEXT"))),
         create_swapchain: load(get(c"vkCreateSwapchainKHR")),
         get_swapchain_images: load(get(c"vkGetSwapchainImagesKHR")),
+        create_shader_module: load(get(c"vkCreateShaderModule")).unwrap(),
+        create_compute_pipelines: load(get(c"vkCreateComputePipelines")).unwrap(),
+        create_rt_pipelines: load(get(c"vkCreateRayTracingPipelinesKHR")),
+        update_descriptor_sets: load(get(c"vkUpdateDescriptorSets")).unwrap(),
+        bind_pipeline: load(get(c"vkCmdBindPipeline")).unwrap(),
+        bind_descriptor_sets: load(get(c"vkCmdBindDescriptorSets")).unwrap(),
+        dispatch_indirect: load(get(c"vkCmdDispatchIndirect")).unwrap(),
+        trace_rays: load(get(c"vkCmdTraceRaysKHR")),
+        wait_fences: load(get(c"vkWaitForFences")).unwrap(),
+        acquire: load(get(c"vkAcquireNextImageKHR")),
+        queue_wait_idle: load(get(c"vkQueueWaitIdle")).unwrap(),
+        device_wait_idle: load(get(c"vkDeviceWaitIdle")).unwrap(),
+        wait_semaphores: load(get(c"vkWaitSemaphores")).or_else(|| load(get(c"vkWaitSemaphoresKHR"))),
     };
     let mut props = vk::PhysicalDeviceProperties::default();
     props_fn(pd, &mut props);
@@ -560,6 +623,10 @@ unsafe extern "system" fn create_device(
             rps: HashMap::new(),
             cb_events: HashMap::new(),
             swap_extent: (0, 0),
+            modules: HashMap::new(),
+            pipelines: HashMap::new(),
+            set_images: HashMap::new(),
+            bound: HashMap::new(),
             slot: 0,
             next_query: 0,
             instrument: false,
@@ -843,11 +910,259 @@ unsafe extern "system" fn cmd_end_rendering(cb: vk::CommandBuffer) {
     end_pass_event(cb);
 }
 
+/// Images the bound pipeline really uses at `bind_point`, from its shaders'
+/// reflection and the descriptor sets bound in this command buffer.
+fn bound_accesses(d: &Dev, cb: vk::CommandBuffer, bind_point: vk::PipelineBindPoint) -> Vec<(u64, spirv::Use)> {
+    let bp = bind_point.as_raw();
+    let Some(b) = d.bound.get(&cb.as_raw()) else { return Vec::new() };
+    let Some(refl) = b.pipeline.get(&bp).and_then(|p| d.pipelines.get(p)) else { return Vec::new() };
+    let mut out: HashMap<u64, spirv::Use> = HashMap::new();
+    for (&(set_idx, binding), u) in refl {
+        let Some(set) = b.sets.get(&(bp, set_idx)) else { continue };
+        if let Some(imgs) = d.set_images.get(set).and_then(|m| m.get(&binding)) {
+            for &img in imgs {
+                let e = out.entry(img).or_default();
+                e.read |= u.read;
+                e.write |= u.write;
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
 unsafe extern "system" fn cmd_dispatch(cb: vk::CommandBuffer, x: u32, y: u32, z: u32) {
     let f = dev_fns!(cb);
-    begin_pass_event(cb, |_| EventKind::Dispatch { x, y, z });
+    begin_pass_event(cb, |d| EventKind::Dispatch { x, y, z, accesses: bound_accesses(d, cb, vk::PipelineBindPoint::COMPUTE) });
     (f.dispatch)(cb, x, y, z);
     end_pass_event(cb);
+}
+
+unsafe extern "system" fn cmd_dispatch_indirect(cb: vk::CommandBuffer, buf: vk::Buffer, off: vk::DeviceSize) {
+    let f = dev_fns!(cb);
+    begin_pass_event(cb, |d| EventKind::Dispatch { x: 0, y: 0, z: 0, accesses: bound_accesses(d, cb, vk::PipelineBindPoint::COMPUTE) });
+    (f.dispatch_indirect)(cb, buf, off);
+    end_pass_event(cb);
+}
+
+unsafe extern "system" fn cmd_trace_rays(
+    cb: vk::CommandBuffer,
+    rg: *const vk::StridedDeviceAddressRegionKHR,
+    miss: *const vk::StridedDeviceAddressRegionKHR,
+    hit: *const vk::StridedDeviceAddressRegionKHR,
+    call: *const vk::StridedDeviceAddressRegionKHR,
+    w: u32,
+    h: u32,
+    depth: u32,
+) {
+    let f = dev_fns!(cb);
+    begin_pass_event(cb, |d| EventKind::TraceRays { w, h, accesses: bound_accesses(d, cb, vk::PipelineBindPoint::RAY_TRACING_KHR) });
+    if let Some(next) = f.trace_rays {
+        next(cb, rg, miss, hit, call, w, h, depth);
+    }
+    end_pass_event(cb);
+}
+
+unsafe extern "system" fn cmd_bind_pipeline(cb: vk::CommandBuffer, bp: vk::PipelineBindPoint, p: vk::Pipeline) {
+    let f = dev_fns!(cb);
+    (f.bind_pipeline)(cb, bp, p);
+    if let Some(d) = global().devices.get_mut(&key(cb)) {
+        d.bound.entry(cb.as_raw()).or_default().pipeline.insert(bp.as_raw(), p.as_raw());
+    }
+}
+
+unsafe extern "system" fn cmd_bind_descriptor_sets(
+    cb: vk::CommandBuffer,
+    bp: vk::PipelineBindPoint,
+    layout: vk::PipelineLayout,
+    first: u32,
+    count: u32,
+    sets: *const vk::DescriptorSet,
+    dyn_count: u32,
+    dyn_offsets: *const u32,
+) {
+    let f = dev_fns!(cb);
+    (f.bind_descriptor_sets)(cb, bp, layout, first, count, sets, dyn_count, dyn_offsets);
+    if count > 0 {
+        if let Some(d) = global().devices.get_mut(&key(cb)) {
+            let b = d.bound.entry(cb.as_raw()).or_default();
+            for (i, s) in std::slice::from_raw_parts(sets, count as usize).iter().enumerate() {
+                b.sets.insert((bp.as_raw(), first + i as u32), s.as_raw());
+            }
+        }
+    }
+}
+
+unsafe extern "system" fn create_shader_module(dev: vk::Device, info: *const vk::ShaderModuleCreateInfo, a: *const vk::AllocationCallbacks, out: *mut vk::ShaderModule) -> vk::Result {
+    let f = dev_fns!(dev);
+    let r = (f.create_shader_module)(dev, info, a, out);
+    if r == vk::Result::SUCCESS {
+        let i = &*info;
+        let words = std::slice::from_raw_parts(i.p_code, i.code_size / 4);
+        let refl = spirv::reflect(words);
+        if let Some(d) = global().devices.get_mut(&key(dev)) {
+            d.modules.insert((*out).as_raw(), refl);
+        }
+    }
+    r
+}
+
+fn union_stages(d: &Dev, modules: impl Iterator<Item = u64>) -> spirv::Bindings {
+    let mut out = spirv::Bindings::new();
+    for m in modules {
+        if let Some(b) = d.modules.get(&m) {
+            for (k, u) in b {
+                let e = out.entry(*k).or_default();
+                e.read |= u.read;
+                e.write |= u.write;
+            }
+        }
+    }
+    out
+}
+
+unsafe extern "system" fn create_compute_pipelines(
+    dev: vk::Device,
+    cache: vk::PipelineCache,
+    n: u32,
+    infos: *const vk::ComputePipelineCreateInfo,
+    a: *const vk::AllocationCallbacks,
+    out: *mut vk::Pipeline,
+) -> vk::Result {
+    let f = dev_fns!(dev);
+    let r = (f.create_compute_pipelines)(dev, cache, n, infos, a, out);
+    if r == vk::Result::SUCCESS && n > 0 {
+        let mut g = global();
+        if let Some(d) = g.devices.get_mut(&key(dev)) {
+            for (info, p) in std::slice::from_raw_parts(infos, n as usize).iter().zip(std::slice::from_raw_parts(out, n as usize)) {
+                let refl = union_stages(d, std::iter::once(info.stage.module.as_raw()));
+                d.pipelines.insert(p.as_raw(), refl);
+            }
+        }
+    }
+    r
+}
+
+unsafe extern "system" fn create_rt_pipelines(
+    dev: vk::Device,
+    op: vk::DeferredOperationKHR,
+    cache: vk::PipelineCache,
+    n: u32,
+    infos: *const vk::RayTracingPipelineCreateInfoKHR,
+    a: *const vk::AllocationCallbacks,
+    out: *mut vk::Pipeline,
+) -> vk::Result {
+    let f = dev_fns!(dev);
+    let Some(next) = f.create_rt_pipelines else { return vk::Result::ERROR_EXTENSION_NOT_PRESENT };
+    let r = next(dev, op, cache, n, infos, a, out);
+    if r == vk::Result::SUCCESS && n > 0 {
+        let mut g = global();
+        if let Some(d) = g.devices.get_mut(&key(dev)) {
+            for (info, p) in std::slice::from_raw_parts(infos, n as usize).iter().zip(std::slice::from_raw_parts(out, n as usize)) {
+                let stages: Vec<u64> = if info.stage_count > 0 {
+                    std::slice::from_raw_parts(info.p_stages, info.stage_count as usize).iter().map(|s| s.module.as_raw()).collect()
+                } else {
+                    Vec::new()
+                };
+                let refl = union_stages(d, stages.into_iter());
+                d.pipelines.insert(p.as_raw(), refl);
+            }
+        }
+    }
+    r
+}
+
+unsafe extern "system" fn update_descriptor_sets(
+    dev: vk::Device,
+    nw: u32,
+    writes: *const vk::WriteDescriptorSet,
+    nc: u32,
+    copies: *const vk::CopyDescriptorSet,
+) {
+    let f = dev_fns!(dev);
+    if nw > 0 {
+        let mut g = global();
+        if let Some(d) = g.devices.get_mut(&key(dev)) {
+            for w in std::slice::from_raw_parts(writes, nw as usize) {
+                let is_image = matches!(
+                    w.descriptor_type,
+                    vk::DescriptorType::STORAGE_IMAGE | vk::DescriptorType::SAMPLED_IMAGE | vk::DescriptorType::COMBINED_IMAGE_SAMPLER | vk::DescriptorType::INPUT_ATTACHMENT
+                );
+                if !is_image || w.p_image_info.is_null() || w.descriptor_count == 0 {
+                    continue;
+                }
+                let imgs: Vec<u64> = std::slice::from_raw_parts(w.p_image_info, w.descriptor_count as usize)
+                    .iter()
+                    .filter_map(|ii| d.views.get(&ii.image_view.as_raw()).copied())
+                    .collect();
+                let entry = d.set_images.entry(w.dst_set.as_raw()).or_default().entry(w.dst_binding).or_default();
+                if w.dst_array_element == 0 && w.descriptor_count > 0 {
+                    entry.clear();
+                }
+                for img in imgs {
+                    if !entry.contains(&img) {
+                        entry.push(img);
+                    }
+                }
+            }
+        }
+    }
+    (f.update_descriptor_sets)(dev, nw, writes, nc, copies);
+}
+
+// ---- Waiting on the GPU ------------------------------------------------
+
+fn add_wait(t: Instant) {
+    let dt = t.elapsed().as_secs_f64();
+    let mut g = global();
+    if g.present_thread == Some(std::thread::current().id()) {
+        g.wait_s += dt;
+    }
+}
+
+unsafe extern "system" fn wait_for_fences(dev: vk::Device, n: u32, f: *const vk::Fence, all: vk::Bool32, timeout: u64) -> vk::Result {
+    let fns = dev_fns!(dev);
+    let t = Instant::now();
+    let r = (fns.wait_fences)(dev, n, f, all, timeout);
+    add_wait(t);
+    r
+}
+
+unsafe extern "system" fn acquire_next_image(dev: vk::Device, sc: vk::SwapchainKHR, timeout: u64, sem: vk::Semaphore, fence: vk::Fence, idx: *mut u32) -> vk::Result {
+    let fns = dev_fns!(dev);
+    let t = Instant::now();
+    let r = match fns.acquire {
+        Some(next) => next(dev, sc, timeout, sem, fence, idx),
+        None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
+    };
+    add_wait(t);
+    r
+}
+
+unsafe extern "system" fn queue_wait_idle(q: vk::Queue) -> vk::Result {
+    let fns = dev_fns!(q);
+    let t = Instant::now();
+    let r = (fns.queue_wait_idle)(q);
+    add_wait(t);
+    r
+}
+
+unsafe extern "system" fn device_wait_idle(dev: vk::Device) -> vk::Result {
+    let fns = dev_fns!(dev);
+    let t = Instant::now();
+    let r = (fns.device_wait_idle)(dev);
+    add_wait(t);
+    r
+}
+
+unsafe extern "system" fn wait_semaphores(dev: vk::Device, info: *const vk::SemaphoreWaitInfo, timeout: u64) -> vk::Result {
+    let fns = dev_fns!(dev);
+    let t = Instant::now();
+    let r = match fns.wait_semaphores {
+        Some(next) => next(dev, info, timeout),
+        None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
+    };
+    add_wait(t);
+    r
 }
 
 // ---- Submission and frames ---------------------------------------------
@@ -981,8 +1296,47 @@ fn build_trace(g: &Global, d: &Dev) -> Trace {
                     }
                     passes.push(Pass { name: format!("render pass {i} ({width}x{height})"), kind: PassKind::Graphics, gpu_ms: *ms, accesses, halo_px: None });
                 }
-                EventKind::Dispatch { x, y, z } => {
-                    passes.push(Pass { name: format!("dispatch {i} ({x}x{y}x{z} groups)"), kind: PassKind::Compute, gpu_ms: *ms, accesses: Vec::new(), halo_px: None });
+                EventKind::Dispatch { accesses: acc, .. } | EventKind::TraceRays { accesses: acc, .. } => {
+                    let mut accesses = Vec::new();
+                    for &(img, u) in acc {
+                        let next_id = ids.len() as u32;
+                        let id = *ids.entry(img).or_insert_with(|| {
+                            let ii = d.images.get(&img).copied().unwrap_or(ImageInfo {
+                                format: vk::Format::R8G8B8A8_UNORM,
+                                width: 1,
+                                height: 1,
+                                layers: 1,
+                                mips: 1,
+                                presented: false,
+                            });
+                            resources.push(Resource {
+                                id: next_id,
+                                name: format!("{}{}x{} {:?}", if ii.presented { "swapchain " } else { "" }, ii.width, ii.height, ii.format),
+                                format: map_format(ii.format),
+                                width: ii.width,
+                                height: ii.height,
+                                layers: ii.layers.max(1),
+                                mips: ii.mips.max(1),
+                                bytes: None,
+                                presented: ii.presented,
+                            });
+                            next_id
+                        });
+                        let mode = match (u.read, u.write) {
+                            (true, true) => AccessMode::ReadWrite,
+                            (false, true) => AccessMode::Write,
+                            _ => AccessMode::Read,
+                        };
+                        accesses.push(Access { resource: id, mode, discard: false, region: None });
+                    }
+                    let name = match kind {
+                        EventKind::Dispatch { x, y, z, .. } if *x == 0 && *y == 0 => format!("dispatch {i} (indirect)"),
+                        EventKind::Dispatch { x, y, z, .. } => format!("dispatch {i} ({x}x{y}x{z} groups)"),
+                        EventKind::TraceRays { w, h, .. } => format!("trace rays {i} ({w}x{h})"),
+                        _ => unreachable!(),
+                    };
+                    let kind = if matches!(kind, EventKind::TraceRays { .. }) { PassKind::RayTracing } else { PassKind::Compute };
+                    passes.push(Pass { name, kind, gpu_ms: *ms, accesses, halo_px: None });
                 }
             }
         }
@@ -1005,9 +1359,30 @@ fn build_trace(g: &Global, d: &Dev) -> Trace {
 
 unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentInfoKHR) -> vk::Result {
     let f = dev_fns!(q);
+    let t0 = Instant::now();
+    let result = match f.queue_present {
+        Some(next) => next(q, info),
+        None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
+    };
+    let t1 = Instant::now();
     {
         let mut guard = global();
         let g = &mut *guard;
+        g.present_thread.get_or_insert(std::thread::current().id());
+        // Frame interval and how much of it the game spent blocked on the GPU.
+        let wait = g.wait_s + (t1 - t0).as_secs_f64();
+        g.wait_s = 0.0;
+        if let Some(last) = g.last_present.replace(t1) {
+            let interval = (t1 - last).as_secs_f64();
+            let capturing = g.capture_started.is_some_and(|s| g.frame > s && g.frame <= s + capture_frames());
+            if capturing && !g.finished {
+                g.cap_frames += 1;
+                g.cap_interval_s += interval;
+                g.cap_wait_s += wait.min(interval);
+                g.live.capture_fps = (g.cap_frames as f64 / g.cap_interval_s) as f32;
+                g.live.cpu_ms = ((g.cap_interval_s - g.cap_wait_s) / g.cap_frames as f64 * 1e3) as f32;
+            }
+        }
         g.frame += 1;
         g.fps_frames += 1;
         let el = g.fps_since.elapsed().as_secs_f32();
@@ -1024,9 +1399,9 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
             if g.capture_started.is_none() {
                 let st = g.live.step_mut("Warm-up");
                 st.state = StepState::Running;
-                st.progress = (frame as f32 / WARMUP_FRAMES as f32).min(1.0);
-                st.detail = format!("Letting the race settle before measuring: frame {frame} / {WARMUP_FRAMES}");
-                if frame >= WARMUP_FRAMES {
+                st.progress = (frame as f32 / warmup_frames() as f32).min(1.0);
+                st.detail = format!("Letting the game settle before measuring, play normally: frame {frame} / {}", warmup_frames());
+                if frame >= warmup_frames() {
                     st.state = StepState::Done;
                     st.progress = 1.0;
                     g.capture_started = Some(frame);
@@ -1044,10 +1419,10 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
                     // Close this frame's events into the current slot.
                     let events = std::mem::take(&mut d.current);
                     passes_last = events.len();
-                    if captured > 0 && captured <= CAPTURE_FRAMES {
+                    if captured > 0 && captured <= capture_frames() {
                         d.pending[d.slot].push(CapturedFrame { index: frame, events });
                     }
-                    if captured >= CAPTURE_FRAMES {
+                    if captured >= capture_frames() {
                         d.instrument = false;
                         finished_capture = true;
                     }
@@ -1063,8 +1438,11 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
                     st.progress = 1.0;
                 } else {
                     st.state = StepState::Running;
-                    st.progress = captured as f32 / CAPTURE_FRAMES as f32;
-                    st.detail = format!("Timing every render pass with GPU timestamps: frame {captured} / {CAPTURE_FRAMES}, {passes_last} passes in the last frame");
+                    st.progress = captured as f32 / capture_frames() as f32;
+                    st.detail = format!(
+                        "Timing every pass with GPU timestamps while you play: frame {captured} / {}, {passes_last} passes in the last frame",
+                        capture_frames()
+                    );
                 }
                 if finished_capture {
                     let rb = g.live.step_mut("Timing readback");
@@ -1073,7 +1451,7 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
                     rb.detail = "Reading the last timestamps back from the GPU".into();
                 }
                 // A few frames after capture, all slots are drained: write the trace.
-                if captured >= CAPTURE_FRAMES + SLOTS as u64 + 1 {
+                if captured >= capture_frames() + SLOTS as u64 + 1 {
                     if let Some(d) = g.devices.get_mut(&k) {
                         for s in 0..SLOTS {
                             drain_slot(d, s);
@@ -1089,14 +1467,17 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
                         rb.progress = 1.0;
                         rb.detail = format!("{frames} frames read back");
                         let path = g.trace_path.clone();
+                        let (cpu_ms, cap_fps) = (g.live.cpu_ms, g.live.capture_fps);
                         let st = g.live.step_mut("Trace");
                         match path.as_ref().map(|p| trace.save(p)) {
                             Some(Ok(())) => {
                                 st.state = StepState::Done;
                                 st.progress = 1.0;
                                 st.detail = format!(
-                                    "{} images, {avg_passes:.1} timed passes per frame, {avg_ms:.2} ms of measured GPU work per frame",
-                                    trace.resources.len()
+                                    "{} images, {avg_passes:.1} timed passes per frame, {avg_ms:.2} ms of GPU work and {:.2} ms of CPU work per frame at {:.0} fps",
+                                    trace.resources.len(),
+                                    cpu_ms,
+                                    cap_fps
                                 );
                                 g.live.trace_path = path.map(|p| p.display().to_string());
                             }
@@ -1118,10 +1499,7 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
         }
         g.write_live(false);
     }
-    match f.queue_present {
-        Some(next) => next(q, info),
-        None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
-    }
+    result
 }
 
 // ---- Proc address lookup -----------------------------------------------
@@ -1158,9 +1536,22 @@ unsafe fn ours(name: &CStr) -> vk::PFN_vkVoidFunction {
         b"vkCmdBeginRendering" | b"vkCmdBeginRenderingKHR" => f!(cmd_begin_rendering),
         b"vkCmdEndRendering" | b"vkCmdEndRenderingKHR" => f!(cmd_end_rendering),
         b"vkCmdDispatch" => f!(cmd_dispatch),
+        b"vkCmdDispatchIndirect" => f!(cmd_dispatch_indirect),
+        b"vkCmdTraceRaysKHR" => f!(cmd_trace_rays),
+        b"vkCmdBindPipeline" => f!(cmd_bind_pipeline),
+        b"vkCmdBindDescriptorSets" => f!(cmd_bind_descriptor_sets),
+        b"vkCreateShaderModule" => f!(create_shader_module),
+        b"vkCreateComputePipelines" => f!(create_compute_pipelines),
+        b"vkCreateRayTracingPipelinesKHR" => f!(create_rt_pipelines),
+        b"vkUpdateDescriptorSets" => f!(update_descriptor_sets),
         b"vkQueueSubmit" => f!(queue_submit),
         b"vkQueueSubmit2" | b"vkQueueSubmit2KHR" => f!(queue_submit2),
         b"vkQueuePresentKHR" => f!(queue_present),
+        b"vkWaitForFences" => f!(wait_for_fences),
+        b"vkAcquireNextImageKHR" => f!(acquire_next_image),
+        b"vkQueueWaitIdle" => f!(queue_wait_idle),
+        b"vkDeviceWaitIdle" => f!(device_wait_idle),
+        b"vkWaitSemaphores" | b"vkWaitSemaphoresKHR" => f!(wait_semaphores),
         _ => None,
     }
 }

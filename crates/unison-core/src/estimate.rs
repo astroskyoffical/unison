@@ -18,6 +18,9 @@ pub struct Inputs {
     pub link_gbps: f64,
     /// Fixed cost per split frame, ms (lab: 0.02-0.1).
     pub overhead_ms: f64,
+    /// Measured CPU time per frame, when the layer could measure it.
+    #[serde(default)]
+    pub cpu_ms: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -52,7 +55,11 @@ pub fn estimate(trace: &Trace, inp: &Inputs) -> Estimate {
     // the GPU is idle for part of the frame, the CPU side sets the pace and
     // takes the whole frame; if the GPU is busy all the time, the CPU side
     // is shorter (by how much is unknown, so it is taken as not limiting).
-    let cpu_ms = if gpu_busy < 0.95 { frame_ms } else { 0.0 };
+    let cpu_ms = match inp.cpu_ms {
+        Some(c) => c.min(frame_ms),
+        None if gpu_busy < 0.95 => frame_ms,
+        None => 0.0,
+    };
 
     let classes = classify(trace);
     let frame_local = classes.iter().filter(|c| c.class == Class::FrameLocal).count();
@@ -89,9 +96,12 @@ pub fn estimate(trace: &Trace, inp: &Inputs) -> Estimate {
         },
     );
 
-    let verdict = if gpu_busy < 0.5 {
+    let cpu_bound = cpu_ms >= gpu_ms * 0.9;
+    let verdict = if cpu_bound || gpu_busy < 0.5 {
         format!(
-            "CPU-bound: the display GPU is busy only {:.1} % of each frame, so a second GPU cannot raise the frame rate. Keep one GPU for rendering; give the helper side jobs (stream encoding, capture).",
+            "CPU-bound: the CPU needs {:.2} ms per frame and the GPU only {:.2} ms (busy {:.1} %), so a second GPU cannot raise the frame rate. Keep one GPU for rendering; give the helper side jobs (stream encoding, capture).",
+            cpu_ms,
+            gpu_ms,
             gpu_busy * 100.0
         )
     } else if s < 0.05 {
@@ -113,7 +123,7 @@ mod tests {
     use crate::synthetic;
 
     fn inputs(fps: f64, helper: f64) -> Inputs {
-        Inputs { fps, helper_speed: helper, link_gbps: 25.0, overhead_ms: 0.05 }
+        Inputs { fps, helper_speed: helper, link_gbps: 25.0, overhead_ms: 0.05, cpu_ms: None }
     }
 
     #[test]
@@ -136,6 +146,22 @@ mod tests {
         assert!(sfr.speedup > 1.5 && sfr.speedup < 1.66, "{}", sfr.speedup);
         // particles, exposure, TAA history, UI overlay (see classify tests)
         assert_eq!(e.carried_over, 4);
+    }
+
+    #[test]
+    fn measured_cpu_time_decides() {
+        let t = synthetic::taa_game(4);
+        // GPU 10.8 ms in a 12.5 ms frame (86 % busy), CPU measured at 3 ms:
+        // the GPU sets the pace, so split-frame pays off.
+        let mut i = inputs(80.0, 0.65);
+        i.cpu_ms = Some(3.0);
+        let e = estimate(&t, &i);
+        let sfr = e.modes.iter().find(|m| m.mode == "Split-frame").unwrap();
+        assert!(sfr.speedup > 1.7, "{}", sfr.speedup);
+        // Same frame, but the CPU needs 12 ms: nothing to gain.
+        i.cpu_ms = Some(12.0);
+        let e = estimate(&t, &i);
+        assert!(e.verdict.starts_with("CPU-bound"), "{}", e.verdict);
     }
 
     #[test]

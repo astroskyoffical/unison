@@ -98,6 +98,22 @@ Streaming (game on the 5080 at ~4.6 ms/frame, lossless tile codec on GPU):
   but about 0.1 ms per encode when every second frame is. Needs a GPU
   profiler (Nsight) before trusting the 1.2 ms.
 
+## Real games (2026-12-17)
+
+- SuperTuxKart 1.5 (Vulkan): layer works (identity shown in the game's own
+  log), CPU-bound (GPU ~0.1 ms of a ~7 ms frame); verdict: no split.
+- Quake II RTX 1.8.1 installed (per-user NSIS, unsigned, SHA-256
+  9256910a...5018) into games/q2rtx. Layer with descriptor tracking + SPIR-V
+  reflection captures ~40 passes/frame, 912 images (844 static, 27
+  per-frame, 41 carried over = 258 MB/frame upper bound).
+  GPU load at 3440x1440: 7.55 ms/frame at 100 % scale, 12.25 ms at 130 %
+  (about 4K pixels), CPU ~1.0-1.2 ms: GPU-bound.
+- Next: split rendering of Quake II RTX done entirely by the layer, see
+  docs/SPLIT_DESIGN.md (owner: the game's own device-group SLI must NOT be
+  used; the layer does everything).
+- Layer now also measures CPU time per frame (time blocked on the GPU on the
+  present thread is subtracted) and the frame rate during the capture.
+
 ## Hardware seen by Windows today
 
 - NVIDIA GeForce RTX 5080 (10de:2c02)
