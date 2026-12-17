@@ -1,23 +1,38 @@
-//! Unison AFR lab: proves multi-GPU rendering on real hardware.
+//! Unison lab: multi-GPU rendering experiments on real hardware.
 //!
-//! Two (or more) Vulkan devices, from any vendors, render a synthetic frame
-//! in two steps: a heavy "render" step and a light "resolve" step that blends
-//! with the previous frame's history (the data a TAA pass carries between
-//! frames). Data moves between the GPUs through blocks of system RAM that are
-//! imported into every device (VK_EXT_external_memory_host), so each GPU's
-//! copy engine reads and writes the same memory and the CPU copies nothing.
+//! Vulkan devices of any vendors render a synthetic frame in two steps: a
+//! heavy "render" step and a light "resolve" step that blends with the
+//! previous frame's history (what a TAA pass carries between frames). Data
+//! moves between GPUs through blocks of system RAM imported into every
+//! device (VK_EXT_external_memory_host): each GPU's copy engine reads and
+//! writes the same memory and the CPU copies nothing.
 //!
-//! Every mode is compared frame by frame with a single-GPU reference: the
-//! shaders use integer maths only, so the result must be bit-identical on
-//! every vendor. Then each mode is timed.
+//! Shaders use integer maths only, so every vendor must produce the same
+//! bits: each mode is checked frame by frame against a single-GPU reference
+//! before it is timed.
+//!
+//! Experiments:
+//! - `modes`: split-frame (row split chosen by measurement), AFR with
+//!   history kept on the display GPU, AFR with history moving.
+//! - `scaling`: extra busy work ("ballast") makes the display GPU exactly as
+//!   slow as the helper, then 2x, 4x... faster: measures how much of the
+//!   ideal gain survives at each speed ratio, so pairs of GPUs that are not
+//!   in this machine (two iGPUs, a 5080 + 5070) can be extrapolated.
+//! - `stream`: the display GPU renders the game, a second GPU compresses
+//!   frames for streaming straight from system RAM, with the GPU port of
+//!   unison-core's lossless tile codec; sizes must match the Rust encoder
+//!   byte for byte.
 
 use anyhow::{anyhow, bail, Context, Result};
 use ash::vk;
 use serde::Serialize;
 use std::time::Instant;
+use unison_core::codec::{med_pack_encode, ImageView};
 
 const RENDER_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/render.spv"));
 const RESOLVE_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/resolve.spv"));
+const BALLAST_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/ballast.spv"));
+const MEDSIZE_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/medsize.spv"));
 
 #[derive(Clone, Copy)]
 struct Buf {
@@ -30,6 +45,15 @@ struct HostShared {
     ptr: *mut u8,
     layout: std::alloc::Layout,
     per_gpu: Vec<Buf>,
+}
+
+impl HostShared {
+    fn bytes(&self, len: usize) -> &[u8] {
+        unsafe { std::slice::from_raw_parts(self.ptr, len) }
+    }
+    fn words(&self, n: usize) -> &[u32] {
+        unsafe { std::slice::from_raw_parts(self.ptr as *const u32, n) }
+    }
 }
 
 struct Gpu {
@@ -46,13 +70,24 @@ struct Gpu {
     layout: vk::PipelineLayout,
     render: vk::Pipeline,
     resolve: vk::Pipeline,
+    ballast: vk::Pipeline,
     desc_pool: vk::DescriptorPool,
-    /// One descriptor set per frame slot: cur[slot], hist, out.
+    /// One descriptor set per frame slot: cur[slot], hist, out, scratch.
     sets: Vec<vk::DescriptorSet>,
     cur: Vec<Buf>,
     hist: Buf,
     out: Buf,
     display: Buf,
+    scratch: Buf,
+    /// Codec pipeline: binding 0 frame, binding 1 bit counts.
+    ms_set_layout: vk::DescriptorSetLayout,
+    ms_layout: vk::PipelineLayout,
+    medsize: vk::Pipeline,
+    ms_pool: vk::DescriptorPool,
+    ms_sets: Vec<vk::DescriptorSet>,
+    sizes_dev: Buf,
+    /// Ballast iterations per pixel added to every render task (0 = none).
+    ballast_iters: u32,
     busy: bool,
 }
 
@@ -67,6 +102,14 @@ struct Push {
     iters: u32,
 }
 
+const H_HIST: usize = 0;
+const H_OUT: usize = 1;
+const H_READ: usize = 2;
+const H_SIZES: usize = 3;
+const H_STREAM: usize = 4; // 3 blocks
+const STREAM_SLOTS: usize = 3;
+const H_FIXED: usize = H_STREAM + STREAM_SLOTS;
+
 struct Lab {
     _entry: ash::Entry,
     instance: ash::Instance,
@@ -75,19 +118,16 @@ struct Lab {
     height: u32,
     iters: u32,
     slots: usize,
-    /// Most frames' render tasks per submission.
     batch: usize,
     hosts: Vec<HostShared>,
 }
 
-// Indices into Lab::hosts after the per-slot frame blocks.
-const H_HIST: usize = 0;
-const H_OUT: usize = 1;
-const H_READ: usize = 2;
-const H_FIXED: usize = 3;
-
 fn frame_bytes(w: u32, h: u32) -> u64 {
     w as u64 * h as u64 * 4
+}
+
+fn tile_channels(w: u32, h: u32) -> u32 {
+    w.div_ceil(8) * h.div_ceil(8) * 4
 }
 
 fn find_memory(mem: &vk::PhysicalDeviceMemoryProperties, bits: u32, want: vk::MemoryPropertyFlags) -> Option<u32> {
@@ -102,6 +142,29 @@ unsafe fn make_buffer(device: &ash::Device, mem: &vk::PhysicalDeviceMemoryProper
     let memory = device.allocate_memory(&vk::MemoryAllocateInfo::default().allocation_size(req.size).memory_type_index(ty), None)?;
     device.bind_buffer_memory(buffer, memory, 0)?;
     Ok(Buf { buffer, memory })
+}
+
+unsafe fn storage_layout(device: &ash::Device, n: u32) -> Result<vk::DescriptorSetLayout> {
+    let bindings: Vec<_> = (0..n)
+        .map(|b| {
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(b)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE)
+        })
+        .collect();
+    Ok(device.create_descriptor_set_layout(&vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings), None)?)
+}
+
+unsafe fn write_set(device: &ash::Device, set: vk::DescriptorSet, bufs: &[Buf]) {
+    let infos: Vec<[vk::DescriptorBufferInfo; 1]> = bufs.iter().map(|b| [vk::DescriptorBufferInfo::default().buffer(b.buffer).range(vk::WHOLE_SIZE)]).collect();
+    let writes: Vec<_> = infos
+        .iter()
+        .enumerate()
+        .map(|(i, info)| vk::WriteDescriptorSet::default().dst_set(set).dst_binding(i as u32).descriptor_type(vk::DescriptorType::STORAGE_BUFFER).buffer_info(info))
+        .collect();
+    device.update_descriptor_sets(&writes, &[]);
 }
 
 impl Gpu {
@@ -126,11 +189,7 @@ impl Gpu {
         let prio = [1.0f32];
         let queue_info = [vk::DeviceQueueCreateInfo::default().queue_family_index(family).queue_priorities(&prio)];
         let ext_names = [host_ext.as_ptr()];
-        let device = instance.create_device(
-            pd,
-            &vk::DeviceCreateInfo::default().queue_create_infos(&queue_info).enabled_extension_names(&ext_names),
-            None,
-        )?;
+        let device = instance.create_device(pd, &vk::DeviceCreateInfo::default().queue_create_infos(&queue_info).enabled_extension_names(&ext_names), None)?;
         let queue = device.get_device_queue(family, 0);
         let pool = device.create_command_pool(
             &vk::CommandPoolCreateInfo::default().queue_family_index(family).flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER),
@@ -142,20 +201,12 @@ impl Gpu {
         let fence = device.create_fence(&vk::FenceCreateInfo::default(), None)?;
         let mem = instance.get_physical_device_memory_properties(pd);
 
-        let bindings: Vec<_> = (0..3)
-            .map(|b| {
-                vk::DescriptorSetLayoutBinding::default()
-                    .binding(b)
-                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
-                    .descriptor_count(1)
-                    .stage_flags(vk::ShaderStageFlags::COMPUTE)
-            })
-            .collect();
-        let set_layout = device.create_descriptor_set_layout(&vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings), None)?;
         let ranges = [vk::PushConstantRange::default().stage_flags(vk::ShaderStageFlags::COMPUTE).size(std::mem::size_of::<Push>() as u32)];
-        let set_layouts = [set_layout];
-        let layout = device.create_pipeline_layout(&vk::PipelineLayoutCreateInfo::default().set_layouts(&set_layouts).push_constant_ranges(&ranges), None)?;
-        let pipeline = |spv: &[u8]| -> Result<vk::Pipeline> {
+        let set_layout = storage_layout(&device, 4)?;
+        let layout = device.create_pipeline_layout(&vk::PipelineLayoutCreateInfo::default().set_layouts(&[set_layout]).push_constant_ranges(&ranges), None)?;
+        let ms_set_layout = storage_layout(&device, 2)?;
+        let ms_layout = device.create_pipeline_layout(&vk::PipelineLayoutCreateInfo::default().set_layouts(&[ms_set_layout]).push_constant_ranges(&ranges), None)?;
+        let pipeline = |spv: &[u8], layout: vk::PipelineLayout| -> Result<vk::Pipeline> {
             let code = ash::util::read_spv(&mut std::io::Cursor::new(spv))?;
             let module = device.create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None)?;
             let stage = vk::PipelineShaderStageCreateInfo::default().stage(vk::ShaderStageFlags::COMPUTE).module(module).name(c"main");
@@ -164,31 +215,29 @@ impl Gpu {
             device.destroy_shader_module(module, None);
             Ok(p)
         };
-        let render = pipeline(RENDER_SPV)?;
-        let resolve = pipeline(RESOLVE_SPV)?;
+        let render = pipeline(RENDER_SPV, layout)?;
+        let resolve = pipeline(RESOLVE_SPV, layout)?;
+        let ballast = pipeline(BALLAST_SPV, layout)?;
+        let medsize = pipeline(MEDSIZE_SPV, ms_layout)?;
 
         let size = frame_bytes(width, height);
-        let local = || make_buffer(&device, &mem, size, vk::MemoryPropertyFlags::DEVICE_LOCAL);
-        let cur = (0..slots).map(|_| local()).collect::<Result<Vec<_>>>()?;
-        let hist = local()?;
-        let out = local()?;
-        let display = local()?;
+        let local = |n: u64| make_buffer(&device, &mem, n, vk::MemoryPropertyFlags::DEVICE_LOCAL);
+        let cur = (0..slots).map(|_| local(size)).collect::<Result<Vec<_>>>()?;
+        let hist = local(size)?;
+        let out = local(size)?;
+        let display = local(size)?;
+        let scratch = local(4096)?;
+        let sizes_dev = local(tile_channels(width, height) as u64 * 4)?;
 
-        let pool_sizes = [vk::DescriptorPoolSize::default().ty(vk::DescriptorType::STORAGE_BUFFER).descriptor_count(3 * slots as u32)];
+        let pool_sizes = [vk::DescriptorPoolSize::default().ty(vk::DescriptorType::STORAGE_BUFFER).descriptor_count(4 * slots as u32)];
         let desc_pool = device.create_descriptor_pool(&vk::DescriptorPoolCreateInfo::default().max_sets(slots as u32).pool_sizes(&pool_sizes), None)?;
         let layouts = vec![set_layout; slots];
         let sets = device.allocate_descriptor_sets(&vk::DescriptorSetAllocateInfo::default().descriptor_pool(desc_pool).set_layouts(&layouts))?;
         for (slot, &set) in sets.iter().enumerate() {
-            let infos = [cur[slot], hist, out].map(|b| [vk::DescriptorBufferInfo::default().buffer(b.buffer).range(vk::WHOLE_SIZE)]);
-            let writes: Vec<_> = infos
-                .iter()
-                .enumerate()
-                .map(|(b, info)| {
-                    vk::WriteDescriptorSet::default().dst_set(set).dst_binding(b as u32).descriptor_type(vk::DescriptorType::STORAGE_BUFFER).buffer_info(info)
-                })
-                .collect();
-            device.update_descriptor_sets(&writes, &[]);
+            write_set(&device, set, &[cur[slot], hist, out, scratch]);
         }
+        let ms_sizes = [vk::DescriptorPoolSize::default().ty(vk::DescriptorType::STORAGE_BUFFER).descriptor_count(16)];
+        let ms_pool = device.create_descriptor_pool(&vk::DescriptorPoolCreateInfo::default().max_sets(8).pool_sizes(&ms_sizes), None)?;
 
         Ok(Gpu {
             name,
@@ -204,14 +253,30 @@ impl Gpu {
             layout,
             render,
             resolve,
+            ballast,
             desc_pool,
             sets,
             cur,
             hist,
             out,
             display,
+            scratch,
+            ms_set_layout,
+            ms_layout,
+            medsize,
+            ms_pool,
+            ms_sets: Vec::new(),
+            sizes_dev,
+            ballast_iters: 0,
             busy: false,
         })
+    }
+
+    unsafe fn add_ms_set(&mut self, frame: Buf, sizes: Buf) -> Result<()> {
+        let set = self.device.allocate_descriptor_sets(&vk::DescriptorSetAllocateInfo::default().descriptor_pool(self.ms_pool).set_layouts(&[self.ms_set_layout]))?[0];
+        write_set(&self.device, set, &[frame, sizes]);
+        self.ms_sets.push(set);
+        Ok(())
     }
 
     unsafe fn begin(&self) -> Result<()> {
@@ -234,14 +299,35 @@ impl Gpu {
         );
     }
 
+    unsafe fn push_bytes(push: &Push) -> &[u8] {
+        std::slice::from_raw_parts(push as *const Push as *const u8, std::mem::size_of::<Push>())
+    }
+
+    /// Render (`resolve` = false) rows `row0..row1`, plus ballast if set; or
+    /// resolve the whole frame.
     unsafe fn dispatch(&self, resolve: bool, slot: usize, push: Push) {
         let pipe = if resolve { self.resolve } else { self.render };
         self.device.cmd_bind_pipeline(self.cb, vk::PipelineBindPoint::COMPUTE, pipe);
         self.device.cmd_bind_descriptor_sets(self.cb, vk::PipelineBindPoint::COMPUTE, self.layout, 0, &[self.sets[slot]], &[]);
-        let bytes = std::slice::from_raw_parts(&push as *const Push as *const u8, std::mem::size_of::<Push>());
-        self.device.cmd_push_constants(self.cb, self.layout, vk::ShaderStageFlags::COMPUTE, 0, bytes);
+        self.device.cmd_push_constants(self.cb, self.layout, vk::ShaderStageFlags::COMPUTE, 0, Self::push_bytes(&push));
         let rows = if resolve { push.height } else { push.row1 - push.row0 };
         self.device.cmd_dispatch(self.cb, push.width.div_ceil(8), rows.div_ceil(8), 1);
+        self.barrier();
+        if !resolve && self.ballast_iters > 0 {
+            let b = Push { iters: self.ballast_iters, ..push };
+            self.device.cmd_bind_pipeline(self.cb, vk::PipelineBindPoint::COMPUTE, self.ballast);
+            self.device.cmd_push_constants(self.cb, self.layout, vk::ShaderStageFlags::COMPUTE, 0, Self::push_bytes(&b));
+            self.device.cmd_dispatch(self.cb, push.width.div_ceil(8), rows.div_ceil(8), 1);
+            self.barrier();
+        }
+    }
+
+    /// Bit counts of the lossless tile codec for the frame bound in `ms_sets[set]`.
+    unsafe fn codec_size(&self, set: usize, push: Push) {
+        self.device.cmd_bind_pipeline(self.cb, vk::PipelineBindPoint::COMPUTE, self.medsize);
+        self.device.cmd_bind_descriptor_sets(self.cb, vk::PipelineBindPoint::COMPUTE, self.ms_layout, 0, &[self.ms_sets[set]], &[]);
+        self.device.cmd_push_constants(self.cb, self.ms_layout, vk::ShaderStageFlags::COMPUTE, 0, Self::push_bytes(&push));
+        self.device.cmd_dispatch(self.cb, tile_channels(push.width, push.height).div_ceil(64), 1, 1);
         self.barrier();
     }
 
@@ -322,10 +408,6 @@ impl HostShared {
         }
         Ok(HostShared { ptr, layout, per_gpu })
     }
-
-    fn bytes(&self, len: usize) -> &[u8] {
-        unsafe { std::slice::from_raw_parts(self.ptr, len) }
-    }
 }
 
 /// What happens to one frame: which GPU renders which rows, who resolves.
@@ -335,38 +417,12 @@ struct FramePlan {
     resolve: usize,
 }
 
-#[derive(Serialize, Clone, Debug)]
-struct ModeResult {
-    mode: String,
-    frames: u32,
-    ms_per_frame: f64,
-    fps: f64,
-    speedup_vs_display_gpu: f64,
-    ideal_speedup: f64,
-    verified_frames: u32,
-    exact_frames: u32,
-    note: String,
-}
-
-#[derive(Serialize)]
-struct LinkResult {
-    gpu: String,
-    to_host_gbps: f64,
-    from_host_gbps: f64,
-}
-
-#[derive(Serialize)]
-struct Report {
-    width: u32,
-    height: u32,
-    iterations: u32,
-    slots: usize,
-    batch: usize,
-    gpus: Vec<String>,
-    single_ms: Vec<f64>,
-    single_exact: Vec<u32>,
-    links: Vec<LinkResult>,
-    modes: Vec<ModeResult>,
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Job {
+    /// Render tasks `first..first + count` of this GPU, submitted together.
+    Render(usize, usize),
+    Resolve(usize),
+    Present(usize),
 }
 
 fn fnv(data: &[u8]) -> u64 {
@@ -376,14 +432,6 @@ fn fnv(data: &[u8]) -> u64 {
         h = h.wrapping_mul(0x100000001b3);
     }
     h
-}
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Job {
-    /// Render tasks of these frames, submitted together.
-    Render(usize, usize),
-    Resolve(usize),
-    Present(usize),
 }
 
 impl Lab {
@@ -403,8 +451,18 @@ impl Lab {
         }
         let fb = frame_bytes(width, height);
         let mut hosts = Vec::new();
-        for _ in 0..(H_FIXED + slots) {
-            hosts.push(HostShared::new(&instance, &gpus, fb)?);
+        for i in 0..(H_FIXED + slots) {
+            let size = if i == H_SIZES { tile_channels(width, height) as u64 * 4 } else { fb };
+            hosts.push(HostShared::new(&instance, &gpus, size)?);
+        }
+        // Codec sets: 0 = this GPU's output -> its own bit counts;
+        // 1..=3 = shared stream frame j -> shared bit counts.
+        for g in 0..gpus.len() {
+            let (out, sizes) = (gpus[g].out, gpus[g].sizes_dev);
+            gpus[g].add_ms_set(out, sizes)?;
+            for j in 0..STREAM_SLOTS {
+                gpus[g].add_ms_set(hosts[H_STREAM + j].per_gpu[g], hosts[H_SIZES].per_gpu[g])?;
+            }
         }
         Ok(Lab { _entry: entry, instance, gpus, width, height, iters, slots, batch: batch.max(1), hosts })
     }
@@ -421,12 +479,16 @@ impl Lab {
         Push { frame, width: self.width, height: self.height, row0, row1, iters: self.iters }
     }
 
+    fn fb(&self) -> u64 {
+        frame_bytes(self.width, self.height)
+    }
+
     /// Run `frames` frames following `plan`. With `verify`, every presented
     /// frame is read back and hashed.
     unsafe fn run(&mut self, frames: u32, plan: &dyn Fn(u32) -> FramePlan, verify: bool) -> Result<(f64, Vec<u64>)> {
         let n = frames as usize;
         let plans: Vec<FramePlan> = (0..frames).map(plan).collect();
-        let fb = frame_bytes(self.width, self.height);
+        let fb = self.fb();
         let row_bytes = self.width as u64 * 4;
         let ng = self.gpus.len();
         let gpu_renders: Vec<Vec<(usize, u32, u32)>> = (0..ng)
@@ -442,9 +504,8 @@ impl Lab {
         let mut renders_left: Vec<usize> = plans.iter().map(|p| p.renders.len()).collect();
         let mut resolved = 0usize;
         let mut resolving = false;
-        // Frames resolved on the display GPU need no separate present.
         let mut presented: Vec<bool> = plans.iter().map(|p| p.resolve == 0).collect();
-        let mut out_owner: Option<usize> = None; // frame whose output sits in the shared output block
+        let mut out_owner: Option<usize> = None;
         let mut hashes = vec![0u64; n];
         let mut job: Vec<Option<Job>> = vec![None; ng];
         let start = Instant::now();
@@ -541,21 +602,18 @@ impl Lab {
                     }
                 }
                 // 3. Render ahead, up to `slots` frames past the last resolved
-                // one; up to `batch` frames' render tasks go in one submission,
-                // so the fixed cost of a submission is shared.
+                // one, `batch` frames' tasks per submission.
                 let first = render_next[g];
-                let count = gpu_renders[g][first..]
-                    .iter()
-                    .take(self.batch)
-                    .take_while(|&&(k, _, _)| k < resolved + self.slots)
-                    .count();
+                let count = gpu_renders[g][first..].iter().take(self.batch).take_while(|&&(k, _, _)| k < resolved + self.slots).count();
                 if count > 0 {
                     let tasks: Vec<(usize, u32, u32)> = gpu_renders[g][first..first + count].to_vec();
-                    let copies: Vec<(usize, Buf, bool)> = tasks.iter().map(|&(k, _, _)| (k % self.slots, self.host_cur(k % self.slots, g), plans[k].resolve != g)).collect();
-                    let pushes: Vec<Push> = tasks.iter().map(|&(k, r0, r1)| self.push(k as u32, r0, r1)).collect();
+                    let extra: Vec<(Buf, bool, Push)> =
+                        tasks.iter().map(|&(k, r0, r1)| (self.host_cur(k % self.slots, g), plans[k].resolve != g, self.push(k as u32, r0, r1))).collect();
+                    let slots = self.slots;
                     let gpu = &mut self.gpus[g];
                     gpu.begin()?;
-                    for ((&(_, r0, r1), &(slot, host_cur, to_host)), &p) in tasks.iter().zip(&copies).zip(&pushes) {
+                    for (&(k, r0, r1), &(host_cur, to_host, p)) in tasks.iter().zip(&extra) {
+                        let slot = k % slots;
                         gpu.dispatch(false, slot, p);
                         if to_host {
                             gpu.copy(gpu.cur[slot], host_cur, r0 as u64 * row_bytes, (r1 - r0) as u64 * row_bytes);
@@ -574,13 +632,12 @@ impl Lab {
                 std::thread::yield_now();
             }
         }
-        let ms = start.elapsed().as_secs_f64() * 1e3 / frames as f64;
-        Ok((ms, hashes))
+        Ok((start.elapsed().as_secs_f64() * 1e3 / frames as f64, hashes))
     }
 
     /// Copy speed between each GPU's own memory and the shared system RAM.
     unsafe fn link_bench(&mut self) -> Result<Vec<LinkResult>> {
-        let fb = frame_bytes(self.width, self.height);
+        let fb = self.fb();
         let reps = 20u64;
         let mut out = Vec::new();
         for g in 0..self.gpus.len() {
@@ -606,6 +663,17 @@ impl Lab {
         Ok(out)
     }
 
+    /// Bytes the Rust reference encoder produces for an RGBA8 frame.
+    fn rust_codec_bytes(&self, frame: &[u8]) -> usize {
+        let view = ImageView { data: frame, width: self.width, height: self.height, word_bytes: 1, channels: 4, float: false };
+        med_pack_encode(&view).len()
+    }
+
+    /// Bytes implied by the GPU's per-tile bit counts (16-byte header + bitstream).
+    fn gpu_codec_bytes(&self, bits: &[u32]) -> usize {
+        16 + (bits.iter().map(|&b| b as u64).sum::<u64>().div_ceil(8)) as usize
+    }
+
     unsafe fn destroy(self) {
         let Lab { instance, mut gpus, hosts, .. } = self;
         for g in &mut gpus {
@@ -619,15 +687,19 @@ impl Lab {
         }
         for g in &gpus {
             let d = &g.device;
-            for b in g.cur.iter().chain([&g.hist, &g.out, &g.display]) {
+            for b in g.cur.iter().chain([&g.hist, &g.out, &g.display, &g.scratch, &g.sizes_dev]) {
                 d.destroy_buffer(b.buffer, None);
                 d.free_memory(b.memory, None);
             }
-            d.destroy_pipeline(g.render, None);
-            d.destroy_pipeline(g.resolve, None);
+            for p in [g.render, g.resolve, g.ballast, g.medsize] {
+                d.destroy_pipeline(p, None);
+            }
             d.destroy_pipeline_layout(g.layout, None);
+            d.destroy_pipeline_layout(g.ms_layout, None);
             d.destroy_descriptor_pool(g.desc_pool, None);
+            d.destroy_descriptor_pool(g.ms_pool, None);
             d.destroy_descriptor_set_layout(g.set_layout, None);
+            d.destroy_descriptor_set_layout(g.ms_set_layout, None);
             d.destroy_fence(g.fence, None);
             d.destroy_command_pool(g.pool, None);
             d.destroy_device(None);
@@ -639,6 +711,65 @@ impl Lab {
     }
 }
 
+#[derive(Serialize)]
+struct LinkResult {
+    gpu: String,
+    to_host_gbps: f64,
+    from_host_gbps: f64,
+}
+
+#[derive(Serialize, Clone, Debug)]
+struct ModeResult {
+    mode: String,
+    ms_per_frame: f64,
+    speedup: f64,
+    ideal_speedup: f64,
+    /// Share of the ideal extra speed actually reached: (speedup - 1) / (ideal - 1).
+    efficiency: f64,
+    exact_frames: u32,
+    verified_frames: u32,
+    note: String,
+}
+
+#[derive(Serialize)]
+struct ScalingPoint {
+    /// Display GPU speed / helper speed, as measured.
+    ratio: f64,
+    ballast_iters: u32,
+    display_ms: f64,
+    helper_ms: f64,
+    modes: Vec<ModeResult>,
+}
+
+#[derive(Serialize)]
+struct StreamResult {
+    variant: String,
+    stream_every: u32,
+    display_ms_per_frame: f64,
+    game_fps: f64,
+    frames: u32,
+    encoded: u32,
+    dropped: u32,
+    helper_ms_per_encode: Option<f64>,
+    checked: u32,
+    matches_rust_encoder: u32,
+    compressed_ratio: Option<f64>,
+}
+
+#[derive(Serialize, Default)]
+struct Report {
+    width: u32,
+    height: u32,
+    iterations: u32,
+    gpus: Vec<String>,
+    links: Vec<LinkResult>,
+    single_ms: Vec<f64>,
+    single_exact: Vec<u32>,
+    modes: Vec<ModeResult>,
+    scaling: Vec<ScalingPoint>,
+    stream: Vec<StreamResult>,
+}
+
 struct Args {
     width: u32,
     height: u32,
@@ -647,11 +778,26 @@ struct Args {
     verify_frames: u32,
     slots: usize,
     batch: usize,
+    experiment: String,
+    ratios: Vec<f64>,
+    stream_iters: u32,
     out: Option<String>,
 }
 
 fn parse_args() -> Result<Args> {
-    let mut a = Args { width: 1920, height: 1080, iters: 64, frames: 240, verify_frames: 24, slots: 4, batch: 8, out: None };
+    let mut a = Args {
+        width: 1920,
+        height: 1080,
+        iters: 1024,
+        frames: 480,
+        verify_frames: 24,
+        slots: 128,
+        batch: 16,
+        experiment: "all".into(),
+        ratios: vec![1.0, 2.0, 4.0, 8.0, 16.0, 32.0],
+        stream_iters: 4096,
+        out: None,
+    };
     let mut it = std::env::args().skip(1);
     while let Some(k) = it.next() {
         let mut v = || it.next().ok_or_else(|| anyhow!("{k} needs a value"));
@@ -663,9 +809,14 @@ fn parse_args() -> Result<Args> {
             "--verify-frames" => a.verify_frames = v()?.parse()?,
             "--slots" => a.slots = v()?.parse()?,
             "--batch" => a.batch = v()?.parse()?,
+            "--experiment" => a.experiment = v()?,
+            "--ratios" => a.ratios = v()?.split(',').map(|s| s.trim().parse()).collect::<Result<_, _>>()?,
+            "--stream-iters" => a.stream_iters = v()?.parse()?,
             "--out" => a.out = Some(v()?),
             "--help" | "-h" => {
-                println!("unison-lab [--width 1920] [--height 1080] [--iters 64] [--frames 240] [--verify-frames 24] [--slots 4] [--batch 8] [--out report.json]");
+                println!(
+                    "unison-lab [--experiment all|modes|scaling|stream] [--width 1920] [--height 1080] [--iters 1024] [--frames 480]\n           [--verify-frames 24] [--slots 128] [--batch 16] [--ratios 1,2,4,8,16,32] [--stream-iters 4096] [--out report.json]"
+                );
                 std::process::exit(0);
             }
             _ => bail!("unknown argument {k}"),
@@ -693,125 +844,378 @@ fn assign(k: u32, speeds: &[f64]) -> usize {
     best
 }
 
+/// Frames for about `budget_ms` of run time at `ms_per_frame`.
+fn frames_for(ms_per_frame: f64, budget_ms: f64, max: u32) -> u32 {
+    ((budget_ms / ms_per_frame.max(0.01)) as u32).clamp(16, max)
+}
+
+fn count_exact(hashes: &[u64], reference: &[u64]) -> u32 {
+    hashes.iter().zip(reference).filter(|(x, y)| x == y).count() as u32
+}
+
+/// Measure split-frame candidates (helper takes the top `r` rows) and keep
+/// the fastest. Candidates are near the speed-proportional split, also
+/// snapped to multiples of 8 rows (the 8 x 8 workgroup size).
+unsafe fn calibrate_split(lab: &mut Lab, speeds: &[f64], frames: u32, verbose: bool) -> Result<(u32, Vec<(u32, f64)>)> {
+    let h = lab.height;
+    let prop = h as f64 * speeds[1] / (speeds[0] + speeds[1]);
+    let snap = |x: f64| ((x / 8.0).round() as u32 * 8).max(8);
+    let mut cand: Vec<u32> = vec![
+        prop.round() as u32,
+        snap(prop * 0.6),
+        snap(prop * 0.8),
+        snap(prop),
+        snap(prop * 1.2),
+        snap(prop) + 8,
+        snap(prop).saturating_sub(8),
+        8,
+        4,
+        2,
+    ];
+    cand.retain(|&r| r >= 1 && r < h - 8);
+    cand.sort();
+    cand.dedup();
+    let mut sweep = Vec::new();
+    for &r in &cand {
+        let plan = move |_k: u32| FramePlan { renders: vec![(1, 0, r), (0, r, h)], resolve: 0 };
+        let (ms, _) = lab.run(frames, &plan, false)?;
+        if verbose {
+            println!("    helper rows {:>4}: {:>8.3} ms/frame", r, ms);
+        }
+        sweep.push((r, ms));
+    }
+    let best = sweep.iter().min_by(|x, y| x.1.total_cmp(&y.1)).map(|x| x.0).unwrap_or(8);
+    Ok((best, sweep))
+}
+
+/// Time and verify split-frame (calibrated), AFR with history on the
+/// display GPU, and AFR with history moving.
+unsafe fn measure_modes(lab: &mut Lab, a: &Args, reference: &[u64], display_ms: f64, helper_ms: f64, verbose: bool) -> Result<Vec<ModeResult>> {
+    let h = lab.height;
+    let speeds = vec![1.0 / display_ms, 1.0 / helper_ms];
+    let ideal = 1.0 + display_ms / helper_ms;
+    let pair_ms = display_ms / ideal;
+    let frames = frames_for(pair_ms, 3000.0, a.frames);
+    let (rows, _) = calibrate_split(lab, &speeds, (frames / 2).max(16), verbose)?;
+    let sp = speeds.clone();
+    let sp2 = speeds.clone();
+    let cases: Vec<(String, Box<dyn Fn(u32) -> FramePlan>, String)> = vec![
+        (
+            "split-frame".into(),
+            Box::new(move |_k| FramePlan { renders: vec![(1, 0, rows), (0, rows, h)], resolve: 0 }),
+            format!("helper renders the top {rows} rows (chosen by measurement); history never moves"),
+        ),
+        (
+            "afr, history on display GPU".into(),
+            Box::new(move |k| FramePlan { renders: vec![(assign(k, &sp), 0, h)], resolve: 0 }),
+            "whole frames shared by speed; every resolve on the display GPU".into(),
+        ),
+        (
+            "afr, history moves".into(),
+            Box::new(move |k| {
+                let g = assign(k, &sp2);
+                FramePlan { renders: vec![(g, 0, h)], resolve: g }
+            }),
+            "whole frames shared by speed; history copied between GPUs".into(),
+        ),
+    ];
+    let mut out = Vec::new();
+    for (name, plan, note) in cases {
+        let (_, hashes) = lab.run(a.verify_frames, plan.as_ref(), true)?;
+        let exact = count_exact(&hashes, reference);
+        let (ms, _) = lab.run(frames, plan.as_ref(), false)?;
+        let speedup = display_ms / ms;
+        out.push(ModeResult {
+            mode: name,
+            ms_per_frame: ms,
+            speedup,
+            ideal_speedup: ideal,
+            efficiency: (speedup - 1.0) / (ideal - 1.0),
+            exact_frames: exact,
+            verified_frames: a.verify_frames,
+            note,
+        });
+    }
+    Ok(out)
+}
+
+fn print_modes(modes: &[ModeResult]) {
+    for r in modes {
+        println!(
+            "  {:<30} {:>8.3} ms/frame  x{:.3} of ideal x{:.3}  ({:>5.1} % of the possible gain)  same as reference {}/{}",
+            r.mode,
+            r.ms_per_frame,
+            r.speedup,
+            r.ideal_speedup,
+            r.efficiency * 100.0,
+            r.exact_frames,
+            r.verified_frames
+        );
+    }
+}
+
+/// Single-GPU frame time on GPU `g` (with its current ballast) and its hashes.
+unsafe fn single(lab: &mut Lab, g: usize, frames: u32, verify_frames: u32) -> Result<(f64, Vec<u64>)> {
+    let h = lab.height;
+    let plan = move |_k: u32| FramePlan { renders: vec![(g, 0, h)], resolve: g };
+    let (_, hashes) = lab.run(verify_frames, &plan, true)?;
+    let (ms, _) = lab.run(frames, &plan, false)?;
+    Ok((ms, hashes))
+}
+
+/// Ballast that makes GPU 0 take `target_ms` per frame (two corrections).
+unsafe fn tune_ballast(lab: &mut Lab, base_ms: f64, target_ms: f64) -> Result<(u32, f64)> {
+    let h = lab.height;
+    let plan = move |_k: u32| FramePlan { renders: vec![(0, 0, h)], resolve: 0 };
+    let mut b = ((target_ms / base_ms - 1.0) * lab.iters as f64).max(0.0);
+    let mut ms = base_ms;
+    for _ in 0..3 {
+        lab.gpus[0].ballast_iters = b.round() as u32;
+        ms = lab.run(frames_for(target_ms, 1500.0, 240), &plan, false)?.0;
+        if ms <= base_ms * 1.001 || (ms / target_ms - 1.0).abs() < 0.03 {
+            break;
+        }
+        // Ballast time is proportional to its iterations.
+        let per_iter = (ms - base_ms) / b.max(1.0);
+        b = ((target_ms - base_ms) / per_iter).max(0.0);
+    }
+    Ok((lab.gpus[0].ballast_iters, ms))
+}
+
+/// Display GPU renders the game; frames are compressed for streaming either
+/// by the display GPU itself or by GPU 1 straight from system RAM.
+unsafe fn stream_test(lab: &mut Lab, frames: u32, every: u32, variant: &str, check: u32) -> Result<StreamResult> {
+    let h = lab.height;
+    let fb = lab.fb() as usize;
+    let tiles = tile_channels(lab.width, h) as usize;
+    let mut encoded = 0u32;
+    let mut dropped = 0u32;
+    let mut checked = 0u32;
+    let mut matches = 0u32;
+    let mut ratio_sum = 0.0;
+    let mut helper_ms = 0.0;
+    let mut helper_slot: Option<(usize, Instant)> = None; // slot being encoded by GPU 1
+    let mut next_slot = 0usize;
+    let raw_bytes = fb as f64;
+    // Time spent checking sizes against the Rust encoder on the CPU; taken
+    // out of the frame time, since a real stream would not do it.
+    let mut check_ms = 0.0;
+    let start = Instant::now();
+    for k in 0..frames {
+        let p = lab.push(k, 0, h);
+        let stream_frame = k % every == 0;
+        let (sizes_host, read_host) = (lab.host(H_SIZES, 0), lab.host(H_READ, 0));
+        let slot_buf = lab.host(H_STREAM + next_slot, 0);
+        // GPU 1 finished? Check its result.
+        if let Some((slot, t0)) = helper_slot {
+            if lab.gpus[1].poll()? {
+                helper_ms += t0.elapsed().as_secs_f64() * 1e3;
+                encoded += 1;
+                if checked < check {
+                    let t = Instant::now();
+                    let gpu_bytes = lab.gpu_codec_bytes(lab.hosts[H_SIZES].words(tiles));
+                    let rust_bytes = lab.rust_codec_bytes(lab.hosts[H_STREAM + slot].bytes(fb));
+                    checked += 1;
+                    matches += (gpu_bytes == rust_bytes) as u32;
+                    ratio_sum += raw_bytes / gpu_bytes as f64;
+                    check_ms += t.elapsed().as_secs_f64() * 1e3;
+                }
+                helper_slot = None;
+            }
+        }
+        let offload = variant == "helper encodes" && stream_frame;
+        // Skip the copy if GPU 1 is still reading that slot.
+        let slot_free = helper_slot.map_or(true, |(s, _)| s != next_slot);
+        let gpu = &mut lab.gpus[0];
+        gpu.begin()?;
+        gpu.dispatch(false, 0, p);
+        gpu.dispatch(true, 0, p);
+        let mut self_encoded = false;
+        match variant {
+            "display GPU encodes" if stream_frame => {
+                gpu.codec_size(0, p);
+                gpu.copy(gpu.sizes_dev, sizes_host, 0, tiles as u64 * 4);
+                if checked < check {
+                    gpu.copy(gpu.out, read_host, 0, fb as u64);
+                }
+                self_encoded = true;
+            }
+            _ if offload && slot_free => gpu.copy(gpu.out, slot_buf, 0, fb as u64),
+            _ => {}
+        }
+        gpu.submit()?;
+        gpu.wait()?;
+        if self_encoded {
+            encoded += 1;
+            if checked < check {
+                let t = Instant::now();
+                let gpu_bytes = lab.gpu_codec_bytes(lab.hosts[H_SIZES].words(tiles));
+                let rust_bytes = lab.rust_codec_bytes(lab.hosts[H_READ].bytes(fb));
+                checked += 1;
+                matches += (gpu_bytes == rust_bytes) as u32;
+                ratio_sum += raw_bytes / gpu_bytes as f64;
+                check_ms += t.elapsed().as_secs_f64() * 1e3;
+            }
+        }
+        if offload {
+            if !slot_free || helper_slot.is_some() {
+                dropped += 1;
+            } else {
+                let set = 1 + next_slot;
+                let helper = &mut lab.gpus[1];
+                helper.begin()?;
+                helper.codec_size(set, p);
+                helper.submit()?;
+                helper_slot = Some((next_slot, Instant::now()));
+                next_slot = (next_slot + 1) % STREAM_SLOTS;
+            }
+        }
+    }
+    let display_ms = (start.elapsed().as_secs_f64() * 1e3 - check_ms) / frames as f64;
+    if let Some((slot, t0)) = helper_slot {
+        lab.gpus[1].wait()?;
+        helper_ms += t0.elapsed().as_secs_f64() * 1e3;
+        encoded += 1;
+        let _ = slot;
+    }
+    let offloaded = variant == "helper encodes";
+    Ok(StreamResult {
+        variant: variant.into(),
+        stream_every: every,
+        display_ms_per_frame: display_ms,
+        game_fps: 1000.0 / display_ms,
+        frames,
+        encoded,
+        dropped,
+        helper_ms_per_encode: if offloaded && encoded > 0 { Some(helper_ms / encoded as f64) } else { None },
+        checked,
+        matches_rust_encoder: matches,
+        compressed_ratio: if checked > 0 { Some(ratio_sum / checked as f64) } else { None },
+    })
+}
+
 fn main() -> Result<()> {
     let a = parse_args()?;
     let mut lab = unsafe { Lab::new(a.width, a.height, a.iters, a.slots, a.batch)? };
-    let names: Vec<String> = lab.gpus.iter().map(|g| format!("{} ({:04x})", g.name, g.vendor)).collect();
-    println!("GPUs: {}", names.join("  |  "));
+    let mut report = Report { width: a.width, height: a.height, iterations: a.iters, ..Default::default() };
+    report.gpus = lab.gpus.iter().map(|g| format!("{} ({:04x})", g.name, g.vendor)).collect();
+    println!("GPUs: {}", report.gpus.join("  |  "));
     println!(
-        "Frame {}x{}, {} iterations per pixel, {} frames timed, {} verified, {} frames ahead, {} per submission\n",
-        a.width, a.height, a.iters, a.frames, a.verify_frames, a.slots, a.batch
+        "Frame {}x{}, {} iterations per pixel, up to {} frames ahead, {} per submission\n",
+        a.width, a.height, a.iters, a.slots, a.batch
     );
-    let h = a.height;
     let ng = lab.gpus.len();
+    let want = |e: &str| a.experiment == "all" || a.experiment == e;
 
-    let links = unsafe { lab.link_bench()? };
-    for l in &links {
+    report.links = unsafe { lab.link_bench()? };
+    for l in &report.links {
         println!("link    {:<32} GPU->RAM {:>6.1} GB/s   RAM->GPU {:>6.1} GB/s", l.gpu, l.to_host_gbps, l.from_host_gbps);
     }
 
-    // Reference and per-GPU speed.
-    let mut single_ms = Vec::new();
-    let mut single_exact = Vec::new();
     let mut reference = Vec::new();
     for g in 0..ng {
         let frames = if g == 0 { a.frames } else { (a.frames / 8).max(12) };
-        let plan = move |_k: u32| FramePlan { renders: vec![(g, 0, h)], resolve: g };
-        let (_, hashes) = unsafe { lab.run(a.verify_frames, &plan, true)? };
+        let (ms, hashes) = unsafe { single(&mut lab, g, frames, a.verify_frames)? };
         if g == 0 {
             reference = hashes.clone();
         }
-        let exact = hashes.iter().zip(&reference).filter(|(x, y)| x == y).count() as u32;
-        let (ms, _) = unsafe { lab.run(frames, &plan, false)? };
-        println!("single  {:<32} {:>8.2} ms/frame {:>8.1} fps   same as reference {}/{}", lab.gpus[g].name, ms, 1000.0 / ms, exact, a.verify_frames);
-        single_ms.push(ms);
-        single_exact.push(exact);
+        let exact = count_exact(&hashes, &reference);
+        println!("single  {:<32} {:>8.3} ms/frame {:>8.1} fps   same as reference {}/{}", lab.gpus[g].name, ms, 1000.0 / ms, exact, a.verify_frames);
+        report.single_ms.push(ms);
+        report.single_exact.push(exact);
     }
-    let speeds: Vec<f64> = single_ms.iter().map(|ms| 1.0 / ms).collect();
-    let ideal = speeds.iter().sum::<f64>() / speeds[0];
+    if ng < 2 {
+        println!("\nOnly one GPU: nothing to combine.");
+        return Ok(());
+    }
+    let (display_ms, helper_ms) = (report.single_ms[0], report.single_ms[1]);
 
-    let mut modes = Vec::new();
-    if ng >= 2 {
-        let total: f64 = speeds.iter().sum();
-        // Rows in proportion to speed: helpers take the top, the display GPU the rest.
-        let mut cuts = vec![0u32];
-        let mut acc = 0.0;
-        for s in speeds.iter().skip(1) {
-            acc += s / total;
-            cuts.push(((acc * h as f64).round() as u32).clamp(8, h - 8));
-        }
-        cuts.push(h);
-        // Calibration: the speed-proportional split ignores each GPU's fixed
-        // cost per frame, so with two GPUs try nearby splits and keep the
-        // fastest measured one.
-        let mut sweep = Vec::new();
-        if ng == 2 {
-            let proportional = cuts[1];
-            let mut candidates: Vec<u32> = [1, 2, 4, 6, 8, 12, 16, 24, 32, 48]
-                .iter()
-                .copied()
-                .chain([proportional / 2, proportional, proportional * 3 / 2])
-                .filter(|&r| r >= 1 && r < h / 2)
-                .collect();
-            candidates.sort();
-            candidates.dedup();
-            println!("calibrating split-frame: helper rows {candidates:?}");
-            for &r in &candidates {
-                let plan = move |_k: u32| FramePlan { renders: vec![(1, 0, r), (0, r, h)], resolve: 0 };
-                let (ms, _) = unsafe { lab.run((a.frames / 2).max(60), &plan, false)? };
-                println!("  helper rows {:>4}: {:>7.3} ms/frame  x{:.3}", r, ms, single_ms[0] / ms);
-                sweep.push((r, ms));
+    if want("modes") {
+        println!("\n== Modes at full speed (display GPU {:.0}x faster than the helper)", helper_ms / display_ms);
+        report.modes = unsafe { measure_modes(&mut lab, &a, &reference, display_ms, helper_ms, true)? };
+        print_modes(&report.modes);
+    }
+
+    if want("scaling") {
+        println!("\n== Scaling: the display GPU slowed by ballast to r times the helper's speed");
+        println!("   (r = 1 is two equally fast GPUs: one real iGPU and a 5080 held to iGPU speed)");
+        for &r in &a.ratios {
+            let target = helper_ms / r;
+            if target <= display_ms * 1.05 {
+                println!("  r = {r}: the display GPU is already slower than that target; skipped");
+                continue;
             }
-            let best = sweep.iter().min_by(|x, y| x.1.total_cmp(&y.1)).map(|x| x.0).unwrap_or(proportional);
-            cuts[1] = best;
-        }
-        let c2 = cuts.clone();
-        let sfr = move |_k: u32| {
-            let n = c2.len() - 1;
-            let mut renders: Vec<(usize, u32, u32)> = (1..n).map(|g| (g, c2[g - 1], c2[g])).collect();
-            renders.push((0, c2[n - 1], c2[n]));
-            FramePlan { renders, resolve: 0 }
-        };
-        let sp = speeds.clone();
-        let afr_home = move |k: u32| FramePlan { renders: vec![(assign(k, &sp), 0, h)], resolve: 0 };
-        let sp2 = speeds.clone();
-        let afr = move |k: u32| {
-            let g = assign(k, &sp2);
-            FramePlan { renders: vec![(g, 0, h)], resolve: g }
-        };
-        let cases: Vec<(&str, Box<dyn Fn(u32) -> FramePlan>, String)> = vec![
-            ("split-frame (calibrated)", Box::new(sfr), format!("helper rows end at {:?} (chosen by measurement); the display GPU resolves; history never moves", &cuts[1..cuts.len() - 1])),
-            ("afr, history stays on display GPU", Box::new(afr_home), "whole frames shared by speed; every resolve on the display GPU".into()),
-            ("afr, history moves", Box::new(afr), "whole frames shared by speed; history copied between GPUs".into()),
-        ];
-        for (name, plan, note) in cases {
-            let (_, hashes) = unsafe { lab.run(a.verify_frames, plan.as_ref(), true)? };
-            let exact = hashes.iter().zip(&reference).filter(|(x, y)| x == y).count() as u32;
-            let (ms, _) = unsafe { lab.run(a.frames, plan.as_ref(), false)? };
-            let r = ModeResult {
-                mode: name.into(),
-                frames: a.frames,
-                ms_per_frame: ms,
-                fps: 1000.0 / ms,
-                speedup_vs_display_gpu: single_ms[0] / ms,
-                ideal_speedup: ideal,
-                verified_frames: a.verify_frames,
-                exact_frames: exact,
-                note,
-            };
+            let (ballast, slowed_ms) = unsafe { tune_ballast(&mut lab, display_ms, target)? };
+            let (slowed_ms2, hashes) = unsafe { single(&mut lab, 0, frames_for(slowed_ms, 2500.0, a.frames), a.verify_frames.min(12))? };
+            let exact = count_exact(&hashes, &reference);
+            let measured_r = helper_ms / slowed_ms2;
             println!(
-                "{:<40} {:>8.2} ms/frame {:>8.1} fps  x{:.3} (ideal x{:.3})  same as reference {}/{}",
-                r.mode, r.ms_per_frame, r.fps, r.speedup_vs_display_gpu, r.ideal_speedup, r.exact_frames, r.verified_frames
+                "\n  r = {:.2} (target {r}): ballast {} iterations, display GPU {:.2} ms/frame alone (same as reference {}/{})",
+                measured_r,
+                ballast,
+                slowed_ms2,
+                exact,
+                a.verify_frames.min(12)
             );
-            modes.push(r);
+            let modes = unsafe { measure_modes(&mut lab, &Args { verify_frames: a.verify_frames.min(12), ..clone_args(&a) }, &reference, slowed_ms2, helper_ms, false)? };
+            print_modes(&modes);
+            report.scaling.push(ScalingPoint { ratio: measured_r, ballast_iters: ballast, display_ms: slowed_ms2, helper_ms, modes });
         }
+        lab.gpus[0].ballast_iters = 0;
     }
 
-    let report = Report { width: a.width, height: a.height, iterations: a.iters, slots: a.slots, batch: a.batch, gpus: names, single_ms, single_exact, links, modes };
+    if want("stream") {
+        println!("\n== Streaming: the game on the display GPU, lossless tile codec for a stream");
+        lab.iters = a.stream_iters;
+        lab.gpus[0].ballast_iters = 0;
+        let frames = 240;
+        for every in [1u32, 2] {
+            for variant in ["no stream", "display GPU encodes", "helper encodes"] {
+                if variant == "no stream" && every != 1 {
+                    continue;
+                }
+                let r = unsafe { stream_test(&mut lab, frames, every, variant, 3)? };
+                println!(
+                    "  {:<20} every {} frame(s): {:>7.3} ms/frame {:>7.1} fps   encoded {:>3}, dropped {:>3}{}{}",
+                    r.variant,
+                    every,
+                    r.display_ms_per_frame,
+                    r.game_fps,
+                    r.encoded,
+                    r.dropped,
+                    r.helper_ms_per_encode.map(|m| format!(", helper {m:.2} ms per encode")).unwrap_or_default(),
+                    if r.checked > 0 {
+                        format!(", sizes match Rust encoder {}/{}, ratio {:.2}:1", r.matches_rust_encoder, r.checked, r.compressed_ratio.unwrap_or(0.0))
+                    } else {
+                        String::new()
+                    }
+                );
+                report.stream.push(r);
+            }
+        }
+        lab.iters = a.iters;
+    }
+
     if let Some(path) = &a.out {
         std::fs::write(path, serde_json::to_string_pretty(&report)?)?;
         println!("\nreport: {path}");
     }
     unsafe { lab.destroy() };
     Ok(())
+}
+
+fn clone_args(a: &Args) -> Args {
+    Args {
+        width: a.width,
+        height: a.height,
+        iters: a.iters,
+        frames: a.frames,
+        verify_frames: a.verify_frames,
+        slots: a.slots,
+        batch: a.batch,
+        experiment: a.experiment.clone(),
+        ratios: a.ratios.clone(),
+        stream_iters: a.stream_iters,
+        out: a.out.clone(),
+    }
 }

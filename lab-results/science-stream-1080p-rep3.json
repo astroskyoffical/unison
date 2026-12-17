@@ -1,0 +1,98 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "iterations": 1024,
+  "gpus": [
+    "NVIDIA GeForce RTX 5080 (10de)",
+    "AMD Radeon(TM) Graphics (1002)"
+  ],
+  "links": [
+    {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "to_host_gbps": 48.35257082896118,
+      "from_host_gbps": 49.98282563499955
+    },
+    {
+      "gpu": "AMD Radeon(TM) Graphics",
+      "to_host_gbps": 14.884121557966138,
+      "from_host_gbps": 19.225143996198735
+    }
+  ],
+  "single_ms": [
+    1.2005062499999999,
+    110.74129500000001
+  ],
+  "single_exact": [
+    24,
+    24
+  ],
+  "modes": [],
+  "scaling": [],
+  "stream": [
+    {
+      "variant": "no stream",
+      "stream_every": 1,
+      "display_ms_per_frame": 4.642773333333333,
+      "game_fps": 215.38850342324127,
+      "frames": 240,
+      "encoded": 0,
+      "dropped": 0,
+      "helper_ms_per_encode": null,
+      "checked": 0,
+      "matches_rust_encoder": 0,
+      "compressed_ratio": null
+    },
+    {
+      "variant": "display GPU encodes",
+      "stream_every": 1,
+      "display_ms_per_frame": 5.830284583333333,
+      "game_fps": 171.51821419809195,
+      "frames": 240,
+      "encoded": 240,
+      "dropped": 0,
+      "helper_ms_per_encode": null,
+      "checked": 3,
+      "matches_rust_encoder": 3,
+      "compressed_ratio": 1.4955909158157918
+    },
+    {
+      "variant": "helper encodes",
+      "stream_every": 1,
+      "display_ms_per_frame": 4.8282300000000005,
+      "game_fps": 207.11523684662907,
+      "frames": 240,
+      "encoded": 80,
+      "dropped": 160,
+      "helper_ms_per_encode": 9.629425,
+      "checked": 3,
+      "matches_rust_encoder": 3,
+      "compressed_ratio": 1.5442342078062363
+    },
+    {
+      "variant": "display GPU encodes",
+      "stream_every": 2,
+      "display_ms_per_frame": 4.807262083333333,
+      "game_fps": 208.01861489245135,
+      "frames": 240,
+      "encoded": 120,
+      "dropped": 0,
+      "helper_ms_per_encode": null,
+      "checked": 3,
+      "matches_rust_encoder": 3,
+      "compressed_ratio": 1.5242241395334268
+    },
+    {
+      "variant": "helper encodes",
+      "stream_every": 2,
+      "display_ms_per_frame": 4.743030416666667,
+      "game_fps": 210.8356709006276,
+      "frames": 240,
+      "encoded": 60,
+      "dropped": 60,
+      "helper_ms_per_encode": 9.476671666666665,
+      "checked": 3,
+      "matches_rust_encoder": 3,
+      "compressed_ratio": 1.5585216122397698
+    }
+  ]
+}

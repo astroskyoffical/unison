@@ -1,0 +1,63 @@
+{
+  "width": 1920,
+  "height": 1080,
+  "iterations": 6144,
+  "gpus": [
+    "NVIDIA GeForce RTX 5080 (10de)",
+    "AMD Radeon(TM) Graphics (1002)"
+  ],
+  "links": [
+    {
+      "gpu": "NVIDIA GeForce RTX 5080",
+      "to_host_gbps": 48.37513122594191,
+      "from_host_gbps": 50.08090810288613
+    },
+    {
+      "gpu": "AMD Radeon(TM) Graphics",
+      "to_host_gbps": 15.130244436337103,
+      "from_host_gbps": 19.233614302774523
+    }
+  ],
+  "single_ms": [
+    7.224364791666667,
+    631.9286516666666
+  ],
+  "single_exact": [
+    24,
+    24
+  ],
+  "modes": [
+    {
+      "mode": "split-frame",
+      "ms_per_frame": 6.895747142857143,
+      "speedup": 1.047655118727768,
+      "ideal_speedup": 1.0114322475687927,
+      "efficiency": 4.1684820452852325,
+      "exact_frames": 24,
+      "verified_frames": 24,
+      "note": "helper renders the top 8 rows (chosen by measurement); history never moves"
+    },
+    {
+      "mode": "afr, history on display GPU",
+      "ms_per_frame": 6.853020238095238,
+      "speedup": 1.0541869921100135,
+      "ideal_speedup": 1.0114322475687927,
+      "efficiency": 4.739837182841555,
+      "exact_frames": 24,
+      "verified_frames": 24,
+      "note": "whole frames shared by speed; every resolve on the display GPU"
+    },
+    {
+      "mode": "afr, history moves",
+      "ms_per_frame": 6.853571904761905,
+      "speedup": 1.0541021371129313,
+      "ideal_speedup": 1.0114322475687927,
+      "efficiency": 4.732414758110844,
+      "exact_frames": 24,
+      "verified_frames": 24,
+      "note": "whole frames shared by speed; history copied between GPUs"
+    }
+  ],
+  "scaling": [],
+  "stream": []
+}

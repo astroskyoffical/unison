@@ -4648,6 +4648,7 @@ dependencies = [
  "ash",
  "serde",
  "serde_json",
+ "unison-core",
 ]
 
 [[package]]

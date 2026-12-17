@@ -1,0 +1,64 @@
+#version 450
+// GPU version of unison-core's MED tile codec (8-bit RGBA): for every 8x8
+// tile and channel, predict each value (slope on the first row and column,
+// JPEG-LS median edge detector inside), zigzag the errors and choose the
+// patched-frame-of-reference bit width with the fewest bits. Writes the bit
+// count of each tile and channel; their sum must equal the Rust encoder's
+// output exactly. One thread per tile and channel: tiles are independent.
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer Frame { uint px[]; };
+layout(std430, binding = 1) writeonly buffer Bits { uint bits[]; };
+layout(push_constant) uniform P { uint frame; uint width; uint height; uint row0; uint row1; uint iters; } p;
+
+uint X0, Y0, C;
+
+uint val(uint x, uint y) { return (px[(Y0 + y) * p.width + X0 + x] >> (8u * C)) & 255u; }
+
+uint med(uint a, uint b, uint c) {
+    uint lo = min(a, b), hi = max(a, b);
+    if (c >= hi) return lo;
+    if (c <= lo) return hi;
+    return a + b - c;
+}
+
+uint slope(uint a, uint b) { return (a * 2u - b) & 255u; }
+
+void main() {
+    uint tiles_x = (p.width + 7u) / 8u;
+    uint tiles_y = (p.height + 7u) / 8u;
+    uint id = gl_GlobalInvocationID.x;
+    if (id >= tiles_x * tiles_y * 4u) return;
+    C = id & 3u;
+    uint tile = id >> 2u;
+    X0 = (tile % tiles_x) * 8u;
+    Y0 = (tile / tiles_x) * 8u;
+    uint tw = min(8u, p.width - X0);
+    uint th = min(8u, p.height - Y0);
+
+    uint z[64];
+    uint n = 0u;
+    for (uint y = 0u; y < th; ++y) {
+        for (uint x = 0u; x < tw; ++x) {
+            if (x == 0u && y == 0u) continue;
+            uint pred;
+            if (y == 0u) pred = (x == 1u) ? val(0u, 0u) : slope(val(x - 1u, 0u), val(x - 2u, 0u));
+            else if (x == 0u) pred = (y == 1u) ? val(0u, 0u) : slope(val(0u, y - 1u), val(0u, y - 2u));
+            else pred = med(val(x - 1u, y), val(x, y - 1u), val(x - 1u, y - 1u));
+            uint d = (val(x, y) - pred) & 255u;
+            int s = d >= 128u ? int(d) - 256 : int(d);
+            z[n] = s >= 0 ? uint(s) * 2u : uint(-s) * 2u - 1u;
+            n++;
+        }
+    }
+    uint best = 0xffffffffu;
+    for (uint nb = 0u; nb <= 8u; ++nb) {
+        uint lim = (1u << nb) - 1u;
+        uint exc = 0u;
+        for (uint i = 0u; i < n; ++i) exc += z[i] > lim ? 1u : 0u;
+        if (exc > 63u) continue;
+        uint cost = n * nb + exc * (6u + 8u);
+        if (cost < best) best = cost;
+    }
+    // width (6) + first value (8) + exception count (6) + payload
+    bits[id] = 6u + 8u + 6u + best;
+}

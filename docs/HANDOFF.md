@@ -59,6 +59,45 @@
   chosen by measurement (the lab sweeps them); AFR with a 90x slower GPU
   needs ~90 frames of lookahead (latency), so it is not useful there.
 
+## Science test (2026-12-17), `unison-lab --experiment all|modes|scaling|stream`
+
+Results in `lab-results/science-*.json`. Every run of every mode was
+bit-identical to the 5080-only reference (NVIDIA + AMD).
+
+Scaling (5080 slowed by ballast to r times the iGPU's speed, 1080p):
+
+| r | split-frame | AFR, history on display GPU | AFR, history moves |
+|---|---|---|---|
+| 1 (two equal GPUs) | x2.015 (102 % of ideal) | x1.365 (37 %, batch artefact) | x1.871 (88 %) |
+| 2 | x1.503 (102 %) | x1.473 (95 %) | x1.419 (85 %) |
+| 4 | x1.250 (100 %) | x1.240 (96 %) | x1.199 (79 %) |
+| 8 | x1.117 (93 %) | x1.122 (98 %) | x1.093 (74 %) |
+| 16 | x1.058 (92 %) | x1.064 (102 %) | x1.048 (77 %) |
+| 32 | x1.022 (70 %) | x1.035 (114 %) | x1.028 (89 %) |
+| 93 (full speed) | x0.991 | x0.990 | x0.972 |
+
+- Fixed cost per frame for splitting: about 0.02-0.1 ms.
+- AFR with history on the display GPU at r = 1 is low because 16-frame
+  batches of 110 ms frames block the display GPU for 1.8 s at a time:
+  batches must be sized by time, not frame count.
+- Windows' GPU watchdog (TDR, ~2 s) reset the iGPU when one submission held
+  16 x 0.66 s of work: cap every submission well under 2 s.
+- Heavy frames (~7 ms) at full speed: single-GPU time varied 6.8-7.2 ms
+  between runs (clock / power), more than the iGPU's possible +1.1 %, so
+  no gain can be claimed there without interleaved repeated A/B runs.
+
+Streaming (game on the 5080 at ~4.6 ms/frame, lossless tile codec on GPU):
+
+- GPU port of the MED codec matches the Rust encoder byte for byte on both
+  vendors (3/3 checks every run); ratio about 1.5:1 on the synthetic frame.
+- 5080 encoding every frame: 4.62 -> 5.82 ms/frame (172 fps).
+- iGPU encoding from system RAM: 5080 at 4.82 ms/frame (207 fps, +21 % vs
+  the 5080 encoding), iGPU 9.6 ms per 1080p encode, so it streams every
+  third frame (about 100 encodes/s).
+- Unexplained: the 5080's encode cost is 1.2 ms when every frame is encoded
+  but about 0.1 ms per encode when every second frame is. Needs a GPU
+  profiler (Nsight) before trusting the 1.2 ms.
+
 ## Hardware seen by Windows today
 
 - NVIDIA GeForce RTX 5080 (10de:2c02)

@@ -1,0 +1,22 @@
+#version 450
+// Busy work with no visible result: makes one GPU behave like a slower GPU
+// for the rows it renders, without changing any output pixel.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(std430, binding = 3) buffer Scratch { uint scratch[]; };
+layout(push_constant) uniform P { uint frame; uint width; uint height; uint row0; uint row1; uint iters; } p;
+
+uint hash(uint x) {
+    x ^= x >> 16; x *= 0x7feb352du;
+    x ^= x >> 15; x *= 0x846ca68bu;
+    x ^= x >> 16; return x;
+}
+
+void main() {
+    uint x = gl_GlobalInvocationID.x;
+    uint y = gl_GlobalInvocationID.y + p.row0;
+    if (x >= p.width || y >= p.row1) return;
+    uint h = x * 7919u + y * 104729u + p.frame;
+    for (uint i = 0u; i < p.iters; ++i) { h = hash(h + i); }
+    // Practically never true, but the compiler cannot know: keeps the loop.
+    if (h == 0x9e3779b9u) scratch[0] = h;
+}

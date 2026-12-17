@@ -5,7 +5,7 @@ fn main() {
     let sdk = std::env::var("VULKAN_SDK").expect("VULKAN_SDK is not set; install the Vulkan SDK");
     let glslc = PathBuf::from(sdk).join("Bin").join("glslc.exe");
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    for name in ["render", "resolve"] {
+    for name in ["render", "resolve", "ballast", "medsize"] {
         let src = format!("shaders/{name}.comp");
         println!("cargo:rerun-if-changed={src}");
         let status = Command::new(&glslc)
