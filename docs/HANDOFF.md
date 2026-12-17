@@ -10,6 +10,55 @@
   LatencyFleX, CrossfireAPI11, gamescope-eGPU, xr_multi_gpu,
   Neural-coprocessor.
 
+## State (2026-12-17)
+
+- Core modules added: `trace` (what the runtime layer records), `classify`
+  (static / per-frame / carried-over), `codec` (tile-independent lossless
+  codecs with verified round trips: squeeze, MED + patched frame of
+  reference, XOR delta), `transport` (host staged / chunked / zero-copy /
+  peer-to-peer methods with a cost model; detects nvdriver-windows),
+  `synthetic` (typical 1440p->4K TAA trace). 25 tests pass.
+- `crates/unison-lab`: real two-GPU Vulkan proof (see Lab results).
+- Compression research: `docs/research/compression.md`.
+- Third-party clones also include `nvdriver-windows` (open Rust WDDM
+  driver that advertises GeForce P2P; unverified between two cards).
+
+### Still to build (the calibrator)
+
+1. `simulate.rs`: per-mode models (AFR, AFR with history on the display GPU,
+   split-frame, pass split, foveated flat split, VR per-eye) from a trace
+   + GPU speeds + `Link`; frame-warp plan from camera evidence.
+2. `calibrate.rs` + `profile.rs`: classify -> measure codecs on samples ->
+   plan each carried-over resource (copy / replay / broadcast / shared) ->
+   simulate -> pick the best exact mode -> write the profile TOML;
+   validation runs reclassify mismatched resources.
+3. `unison-calibrate` CLI; profile status on the Games page; P2P row on
+   Diagnostics.
+4. `layer/include/unison_link.h`: the C ABI the runtime layer implements
+   for each transport method.
+5. Feed lab measurements in: per-GPU fixed cost per submission, link GB/s,
+   8-row dispatch granularity.
+
+## Lab results (2026-12-17, 1080p, 1024 iterations, RTX 5080 + Ryzen iGPU)
+
+`target/release/unison-lab.exe --iters 1024 --frames 480 --verify-frames 24
+--slots 128 --batch 16 --out lab-results/...` (files in `lab-results/`).
+
+- Both GPUs import the same system-RAM blocks (VK_EXT_external_memory_host);
+  no CPU copies. 5080 <-> RAM 48-50 GB/s (alone in the x16 slot), iGPU <->
+  RAM 15-19 GB/s.
+- Every mode bit-identical to the 5080-only reference (24/24 frames):
+  split-frame, AFR with history on the 5080, AFR with history moving.
+- Speed: 5080 1.20 ms/frame, iGPU 110 ms/frame (92x slower), so the best
+  possible gain is +1.1 %. Measured: split-frame (calibrated) x0.995, AFR
+  history-on-5080 x0.995 to x1.004 across runs, AFR history moving x0.98.
+  Within noise of break-even; gains need a comparable second GPU (5070).
+- Lessons: fixed cost per submission (~0.4 ms on the iGPU) decides small
+  helpers; batching render tasks across frames fixes most of it; the iGPU's
+  time grows in 0.8 ms steps per 8 rows (8x8 workgroups), so splits must be
+  chosen by measurement (the lab sweeps them); AFR with a 90x slower GPU
+  needs ~90 frames of lookahead (latency), so it is not useful there.
+
 ## Hardware seen by Windows today
 
 - NVIDIA GeForce RTX 5080 (10de:2c02)

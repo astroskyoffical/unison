@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/unison-core", "crates/unison-app"]
+members = ["crates/unison-core", "crates/unison-app", "crates/unison-lab"]
 
 [workspace.package]
 version = "0.1.0"

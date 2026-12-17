@@ -1,0 +1,15 @@
+[package]
+name = "unison-lab"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "unison-lab"
+path = "src/main.rs"
+
+[dependencies]
+ash.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true

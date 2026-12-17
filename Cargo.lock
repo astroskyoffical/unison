@@ -4641,6 +4641,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "unison-lab"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "ash",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "unty"
 version = "0.0.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"

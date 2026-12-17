@@ -1,0 +1,28 @@
+#version 450
+// Heavy per-pixel work standing in for a game's rendering. Integer only, so
+// every GPU vendor produces exactly the same bits.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(std430, binding = 0) buffer Cur { uint cur[]; };
+layout(push_constant) uniform P { uint frame; uint width; uint height; uint row0; uint row1; uint iters; } p;
+
+uint hash(uint x) {
+    x ^= x >> 16; x *= 0x7feb352du;
+    x ^= x >> 15; x *= 0x846ca68bu;
+    x ^= x >> 16; return x;
+}
+
+void main() {
+    uint x = gl_GlobalInvocationID.x;
+    uint y = gl_GlobalInvocationID.y + p.row0;
+    if (x >= p.width || y >= p.row1) return;
+    // The pattern scrolls with the frame number: camera motion.
+    uint sx = x + p.frame * 3u;
+    uint sy = y + p.frame;
+    uint h = hash(sx * 1973u + sy * 9277u);
+    uint acc = 0u;
+    for (uint i = 0u; i < p.iters; ++i) { h = hash(h + i); acc += h >> 24; }
+    uint r = ((sx >> 5) & 1u) * 160u + (acc & 31u);
+    uint g = ((sy >> 5) & 1u) * 160u + ((acc >> 5) & 31u);
+    uint b = (acc >> 3) & 255u;
+    cur[y * p.width + x] = r | (g << 8) | (b << 16) | (255u << 24);
+}
