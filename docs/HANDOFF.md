@@ -328,3 +328,19 @@ games/metro-appdata-user.cfg.before-gpubound-20261217-124154.
   passes 9.6 ms, small passes 4.7 ms, shadows 4.4 ms) divided by the
   measured 49x ratio. 94 % of the 5080's time is screen-sized passes, so
   split frame suits a capable second GPU.
+
+## Metro's own multi-GPU code (investigated 2026-12-17, owner's request)
+
+- metro.exe is SteamStub-wrapped (.bind section, .text entropy 8.00 on
+  disk). tools/re/dump_module.py dumps the decrypted image of the running
+  game (games/metro-mem.bin, git-ignored; .text entropy 6.45 in memory).
+- The decrypted image contains NVAPI wrappers (found by function ID) for
+  GetCurrentSLIState, SetResourceHint, Begin/EndResourceRendering and
+  EnumPhysicalGPUs: the AFR hints an SLI-aware game gives NVIDIA's driver.
+- Nothing references them: no direct or jump calls, no RIP-relative or
+  absolute pointers to those functions. Only NvAPI_Initialize is called.
+  They are dead code linked in from nvapi.lib. No AMD AGS (CrossFire) use.
+- So Metro has no code that renders on two GPUs. Its multi-GPU support was
+  NVIDIA's driver doing alternate-frame rendering (implicit SLI) with a
+  profile, on identical bridged cards; the game at most hinted. Under DXVK
+  the real nvapi64 cannot talk to DXVK's devices anyway.
