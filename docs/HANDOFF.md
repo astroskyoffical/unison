@@ -184,3 +184,28 @@ Constraint found: only the RTX 5080 has VK_EXT_discard_rectangles (8); the
 Radeon iGPU has none, so the iGPU can be limited to one rectangle per pass.
 Multi-slice / interleave / checkerboard / hex layouts on the iGPU would need
 fragment-shader patching (and screen-space effects need neighbour pixels).
+
+### Split results, Metro 720p kitchen (2026-12-17, commit c44980a + same-day)
+
+| Config | fps |
+|---|---|
+| RTX 5080 alone | ~320 (GPU 22 %, CPU-bound) |
+| Twin on the 5080 itself (overhead only) | 18 -> 81-86 after shadowing cached memory + precise read-back |
+| iGPU twin, mirror 25 % | 17 -> 53 |
+| iGPU clipped 25/10/5 % | 55.5 / 57.3 / 57.6 |
+| Both clipped 25 % | 58.2 |
+| Auto band | 58.4 (settles at the 2 % floor) |
+
+iGPU profile, both clipped 25 %: 11.2 ms/frame = 853x480 scene passes 8.7 ms
+(mostly vertex/geometry: scissor only removes pixels), shadow 1536^2 1.85 ms,
+rest 0.5 ms. Metro renders the scene at 853x480 and upscales to 720p.
+Scene PSNR 45.8-51 dB in every mode.
+
+Conclusion: the chain works and clipping scales pixel work, but the iGPU's
+fixed cost (geometry + shadows, ~10 ms) is ~3x the 5080's whole frame at
+720p, so no band makes the pair faster. Next: (1) pass split: the 5080 renders
+geometry passes once and shares G-buffer/shadow (~10 MB/frame via system RAM),
+the iGPU does only lighting/post for its band; (2) pipelining (iGPU one frame
+behind instead of lockstep); (3) measure where the 5080 is GPU-bound.
+Mirroring CPU cost found and fixed: cached memory was copied whole per submit
+(1.23 GB/frame); now shadowed with write-watch + exact GPU-write read-back.
