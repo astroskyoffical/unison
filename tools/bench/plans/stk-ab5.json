@@ -1,0 +1,6 @@
+{ "base": { "enabled_games": ["metro.exe", "supertuxkart.exe"] },
+  "variants": [
+    { "name": "5080 alone",        "settings": { } },
+    { "name": "AFR sync sliver",   "settings": { "twin": "igpu", "shared_host": true, "split": 0.25, "split_max": 1.0, "afr": true } },
+    { "name": "AFR deferred sliver","settings": { "twin": "igpu", "shared_host": true, "split": 0.25, "split_max": 1.0, "afr": true, "afr_defer": true } }
+  ] }

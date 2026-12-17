@@ -742,7 +742,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
         // Next frame: the other GPU's; no clipping (each draws whole frames),
         // but the frame size is kept so scene passes are recognised.
         crate::afr::TWIN_FRAME.store(!presented_twin, Ordering::Relaxed);
-        set_frame(Some(Frame { width: s.extent.width, height: s.extent.height, t0: 0, t1: 0, top: false, clip_game: false, clip_twin: false }));
+        set_frame(Some(afr_frame(s.extent.width, s.extent.height, !presented_twin)));
         write_stats(tw, s, &lv);
         return Some(done);
     }
@@ -1184,6 +1184,19 @@ unsafe fn wait_game(game: &crate::gen::fns::DeviceFns, dev: vk::Device, fence: v
     }
 }
 
+
+/// AFR clip for the next frame: the GPU that does not own it keeps only a
+/// 32-row sliver of each scene pass (render area and scissors), so it does
+/// not load, clear, resolve and store full-frame attachments (measured: at
+/// 405 MHz memory the 5080's scene pass cost ~10 ms with zero draws).
+fn afr_frame(width: u32, height: u32, twin_owns_next: bool) -> Frame {
+    if twin_owns_next {
+        Frame { width, height, t0: 0, t1: height as i32, top: false, clip_game: true, clip_twin: false }
+    } else {
+        Frame { width, height, t0: height as i32, t1: height as i32, top: false, clip_game: false, clip_twin: true }
+    }
+}
+
 // ===========================================================================
 // AFR with deferred present (split lab): the second GPU's frame N is only
 // queued at its present; the game goes on to record frame N+1 for the 5080.
@@ -1249,7 +1262,7 @@ pub unsafe fn afr_present(
     // The next frame belongs to the other GPU; frame size kept so scene
     // passes are recognised, no clipping.
     crate::afr::TWIN_FRAME.store(!this_twin, Ordering::Relaxed);
-    set_frame(Some(Frame { width: s.extent.width, height: s.extent.height, t0: 0, t1: 0, top: false, clip_game: false, clip_twin: false }));
+    set_frame(Some(afr_frame(s.extent.width, s.extent.height, !this_twin)));
     s.frames += 1;
     s.stats.frames += 1;
     s.stats.late_ns += LATE_NS.swap(0, Ordering::Relaxed);

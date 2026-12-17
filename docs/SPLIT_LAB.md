@@ -112,3 +112,19 @@ thread waiting), then sort-last.
   pass overhead (attachment load/clear/resolve/store at 405 MHz memory,
   ~26 GB/s), not draws. Next: confirm by raising only the memory clock;
   under AFR shrink the non-owner's render area to a sliver.
+
+### Bandwidth and AFR sliver (same day)
+
+- 5080 alone, 3440x1400, core 180 MHz: memory 810 MHz -> 164 fps,
+  memory 405 MHz -> 104-105 fps. At 405 MHz the slowed 5080 is memory-
+  bandwidth-bound.
+- AFR with the non-owner's scene passes clipped to a 32-row sliver:
+  sync 96.4, deferred 96.4 (alone 105.0).
+- Capture under deferred AFR: each capture "frame" holds two game frames
+  (deferred presents return before the capture counts them): one 7-13 ms
+  pass (the 5080's own frame) and its skipped twin (0.02 ms). The 5080
+  needs ~9 ms per two frames: it is no longer the limit. The pair runs at
+  ~96 fps, so the iGPU delivers a frame every ~21 ms - slower than the
+  ~13 ms estimated from 2560x1440. Next: profile the iGPU under AFR
+  (profiler is tied to the band path) and time the 19 MB frame handoff.
+- 5080 unlocked afterwards (tools/gpu/unlock-5080.ps1).
