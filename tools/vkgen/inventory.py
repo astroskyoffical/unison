@@ -2,6 +2,12 @@
 import os, re, sys, glob
 import xml.etree.ElementTree as ET
 
+
+def _is_vk(e):
+    """vk.xml marks Vulkan entries api="vulkan" or a list such as "vulkan,vulkanbase"."""
+    a = e.get("api")
+    return a is None or "vulkan" in a.split(",")
+
 VKXML = os.path.join(os.environ["VULKAN_SDK"], "share", "vulkan", "registry", "vk.xml")
 ASH = glob.glob(os.path.expanduser(r"~/.cargo/registry/src/*/ash-0.38.0+1.3.281/src/vk"))[0]
 
@@ -46,7 +52,7 @@ for c in root.find("commands"):
         aliases[c.get("name")] = c.get("alias"); continue
     proto = c.find("proto")
     name = proto.find("name").text
-    params = [(p.find("type").text, p.find("name").text, "".join(p.itertext())) for p in c.findall("param") if p.get("api") in (None, "vulkan")]
+    params = [(p.find("type").text, p.find("name").text, "".join(p.itertext())) for p in c.findall("param") if _is_vk(p)]
     cmds[name] = params
 for a, b in aliases.items():
     cmds[a] = cmds.get(b, [])

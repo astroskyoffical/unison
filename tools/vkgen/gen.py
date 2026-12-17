@@ -16,6 +16,12 @@ Commands in SPECIAL are hand-written in twin.rs and skipped here.
 import glob, os, re, sys
 import xml.etree.ElementTree as ET
 
+
+def _is_vk(e):
+    """vk.xml marks Vulkan entries api="vulkan" or a list such as "vulkan,vulkanbase"."""
+    a = e.get("api")
+    return a is None or "vulkan" in a.split(",")
+
 VKXML = os.path.join(os.environ["VULKAN_SDK"], "share", "vulkan", "registry", "vk.xml")
 ASH = glob.glob(os.path.expanduser(r"~/.cargo/registry/src/*/ash-0.38.0+1.3.281/src/vk"))[0]
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "crates", "unison-layer", "src", "gen")
@@ -78,7 +84,7 @@ for t in root.iter("type"):
         n = t.get("name")
         if t.get("alias"):
             continue
-        structs[n] = [Member(m) for m in t.findall("member") if m.get("api") in (None, "vulkan")]
+        structs[n] = [Member(m) for m in t.findall("member") if _is_vk(m)]
         if cat == "union":
             unions.add(n)
         for m in structs[n]:
@@ -86,6 +92,7 @@ for t in root.iter("type"):
                 stype_of[n] = m.values
 
 memo = {}
+QF = ("queueFamilyIndex", "srcQueueFamilyIndex", "dstQueueFamilyIndex", "pQueueFamilyIndices")
 def carries(s, seen=()):
     if s in memo:
         return memo[s]
@@ -93,6 +100,8 @@ def carries(s, seen=()):
         return False
     r = False
     for m in structs[s]:
+        if m.name in QF and s not in ("VkDeviceQueueCreateInfo", "VkDeviceQueueInfo2", "VkQueueFamilyProperties"):
+            r = True
         if m.type in handles and not m.fixed:
             r = True
         elif m.type in structs and m.type not in unions and carries(m.type, seen + (s,)):
@@ -105,10 +114,10 @@ for c in root.find("commands"):
     if c.get("alias"):
         aliases[c.get("name")] = c.get("alias")
         continue
-    if c.get("api") not in (None, "vulkan"):
+    if not _is_vk(c):
         continue
     name = c.find("proto").find("name").text
-    cmds[name] = [Member(p) for p in c.findall("param") if p.get("api") in (None, "vulkan")]
+    cmds[name] = [Member(p) for p in c.findall("param") if _is_vk(p)]
 for a, b in aliases.items():
     if b in cmds:
         cmds[a] = cmds[b]
@@ -141,10 +150,38 @@ ash_structs = {}
 for m in re.finditer(r"pub (?:struct|union) (\w+)(<'a>)?\s*\{(.*?)\n\}", allsrc, re.S):
     fields = re.findall(r"pub (\w+):\s*([^,\n]+),", m.group(3))
     ash_structs[m.group(1)] = (bool(m.group(2)), fields)
-ash_stypes = set(re.findall(r"pub const (\w+): Self = Self\(\d+\);", allsrc))
+ash_stypes = set(re.findall(r"pub const (\w+): Self = Self\(-?[\d_]+\);", allsrc))
+
+# Structure types promoted to core (for example in Vulkan 1.4) keep their old
+# KHR/EXT names as aliases in vk.xml; ash 0.38 may only know an old name.
+stype_alias = {}
+for e in root.iter("enum"):
+    if e.get("alias") and (e.get("name") or "").startswith("VK_STRUCTURE_TYPE_"):
+        stype_alias.setdefault(e.get("alias"), []).append(e.get("name"))
+
+def ash_stype(st):
+    """ash 0.38's constant name for a vk.xml VK_STRUCTURE_TYPE_*, or None."""
+    for cand in [st] + stype_alias.get(st, []):
+        n = cand.replace("VK_STRUCTURE_TYPE_", "")
+        if n in ash_stypes:
+            return n
+    return None
+
+type_alias = {}
+for t in root.iter("type"):
+    if t.get("alias") and t.get("name"):
+        type_alias.setdefault(t.get("alias"), []).append(t.get("name"))
 
 def ash_name(vkname):
-    return vkname[2:] if vkname.startswith("Vk") else vkname
+    """ash's name for a vk.xml type: the type itself, or one of its aliases
+    when ash 0.38 only knows the older (for example KHR) name."""
+    base = vkname[2:] if vkname.startswith("Vk") else vkname
+    if base in ash_structs or vkname not in type_alias:
+        return base
+    for a in type_alias[vkname]:
+        if a[2:] in ash_structs:
+            return a[2:]
+    return base
 
 def ty(vkname):
     n = ash_name(vkname)
@@ -197,7 +234,14 @@ for s, fns in translatable.items():
     structs_cur = structs[s]
     fn_idx = {m.name: f for m, f in zip(structs[s], fns)}
     lines = []
+    names_here = [x.name for x in structs[s]]
+    if "sharingMode" in names_here and "pQueueFamilyIndices" in names_here:
+        sm, cnt, arr = fn_idx["sharingMode"], fn_idx.get("queueFamilyIndexCount"), fn_idx["pQueueFamilyIndices"]
+        lines.append(f"    if c.{sm} == vk::SharingMode::CONCURRENT {{ c.{sm} = vk::SharingMode::EXCLUSIVE; c.{arr} = std::ptr::null(); " + (f"c.{cnt} = 0; " if cnt else "") + "}")
     for m, f in zip(structs[s], fns):
+        if m.name in ("queueFamilyIndex", "srcQueueFamilyIndex", "dstQueueFamilyIndex") and m.ptr == 0:
+            lines.append(f"    c.{f} = map.qf(c.{f});")
+            continue
         if m.name == "pNext":
             lines.append(f"    c.{f} = crate::gen::translate::tr_chain(map, ar, c.{f} as *const std::ffi::c_void) as _;")
         elif m.type in handles and m.ptr == 0 and not m.fixed:
@@ -232,7 +276,9 @@ for s, fns in translatable.items():
     body_tr.append("}")
 
 # pNext chain: copy every element (size by sType), translate the ones that carry handles.
-chain = ["/// Copy a pNext chain; elements that carry handles are translated.",
+chain = ["/// Copy a pNext chain for the twin GPU; elements that carry handles are",
+         "/// translated. Elements ash 0.38 does not know (the loader's own link",
+         "/// structures, newer extensions) are dropped: the twin cannot use them.",
          "pub unsafe fn tr_chain(map: &Map, ar: &mut Arena, p: *const std::ffi::c_void) -> *const std::ffi::c_void {",
          "    if p.is_null() { return p; }",
          "    let base = p as *const vk::BaseInStructure<'static>;",
@@ -240,20 +286,29 @@ chain = ["/// Copy a pNext chain; elements that carry handles are translated.",
          "    let st = (*base).s_type;",
          "    let out: *mut vk::BaseOutStructure<'static> = match st {"]
 for s, st in sorted(stype_of.items()):
-    stn = st.replace("VK_STRUCTURE_TYPE_", "")
-    if stn not in ash_stypes or ash_name(s) not in ash_structs or s in unions:
+    stn = ash_stype(st)
+    if stn is None or ash_name(s) not in ash_structs or s in unions:
         continue
     T = ty(s)
     if s in translatable:
         chain.append(f"        vk::StructureType::{stn} => {{ let c: &mut {T} = ar.copy(p as *const {T}); tr_in_{s}(map, ar, c); c as *mut {T} as *mut _ }}")
     else:
         chain.append(f"        vk::StructureType::{stn} => ar.copy(p as *const {T}) as *mut {T} as *mut _,")
-chain += ["        _ => return p, // unknown to ash 0.38: pass through untouched",
+chain += ["        _ => return next,",
           "    };",
           "    (*out).p_next = next as *mut _;",
           "    out as *const std::ffi::c_void",
           "}"]
-out_tr += chain + [""] + body_tr
+sizes = ["/// Size in bytes of the struct with this sType (0 when ash 0.38 does not know it).",
+         "pub fn struct_size(st: vk::StructureType) -> usize {",
+         "    match st {"]
+for s_, st in sorted(stype_of.items()):
+    stn = ash_stype(st)
+    if stn is None or ash_name(s_) not in ash_structs or s_ in unions:
+        continue
+    sizes.append(f"        vk::StructureType::{stn} => std::mem::size_of::<{ty(s_)}>(),")
+sizes += ["        _ => 0,", "    }", "}"]
+out_tr += chain + [""] + sizes + [""] + body_tr
 
 # ---- fns.rs + hooks.rs ------------------------------------------------------------
 def level(params):
@@ -270,8 +325,13 @@ for n in dev_cmds:
 out_fns += ["}", "", "impl DeviceFns {",
             "    pub unsafe fn load(gdpa: vk::PFN_vkGetDeviceProcAddr, dev: vk::Device) -> DeviceFns {",
             "        DeviceFns {"]
+alias_of = {}
+for a_, b_ in aliases.items():
+    alias_of.setdefault(b_, []).append(a_)
 for n in dev_cmds:
-    out_fns.append(f"            {n}: gdpa(dev, c\"{n}\".as_ptr()).map(|f| std::mem::transmute(f)),")
+    tries = [n] + sorted(alias_of.get(n, []))
+    expr = f"gdpa(dev, c\"{tries[0]}\".as_ptr())" + "".join(f".or_else(|| gdpa(dev, c\"{t}\".as_ptr()))" for t in tries[1:])
+    out_fns.append(f"            {n}: {expr}.map(|f| std::mem::transmute(f)),")
 out_fns += ["        }", "    }", "}"]
 
 def classify(n):
@@ -367,10 +427,18 @@ for n in dev_cmds:
     is_destroy = cls == "destroy"
     destroy_unmap = []
     if is_destroy:
-        for (pn, pt), m in zip(params[1:], vkp[1:]):
-            if m.type in handles and m.ptr == 0:
-                destroy_unmap.append(f"map.remove({pn}.as_raw());")
-                break
+        # vkFree* with an array (vkFreeDescriptorSets): the array's handles go,
+        # never the pool/parent named before it.
+        arr = [(pn, m) for (pn, pt), m in zip(params[1:], vkp[1:]) if m.type in handles and m.ptr == 1 and m.len]
+        if arr:
+            pn, m = arr[0]
+            cnt = dict(zip([x.name for x in vkp], [q for q, _ in params]))[m.len.split(",")[0]]
+            destroy_unmap.append(f"for i in 0..({cnt}) as usize {{ map.remove((*{pn}.add(i)).as_raw()); }}")
+        else:
+            for (pn, pt), m in zip(params[1:], vkp[1:]):
+                if m.type in handles and m.ptr == 0:
+                    destroy_unmap.append(f"map.remove({pn}.as_raw());")
+                    break
     first_tw = {"VkDevice": "tw.device", "VkQueue": "tw.queue(map.get_dispatch(" + first + ".as_raw()))",
                 "VkCommandBuffer": "vk::CommandBuffer::from_raw(map.get_dispatch(" + first + ".as_raw()))"}[vkp[0].type]
     lines = [f"pub unsafe extern \"system\" fn hook_{n}({sig}){rett} {{",
@@ -385,21 +453,36 @@ for n in dev_cmds:
     else:
         lines.append("        {")
     lines.append(f"        let tw_first = {first_tw};")
+    # Handles with no twin counterpart (for example the game's memory objects,
+    # which the twin replaces by its own allocations): skip the twin call.
+    hchecks = [pn for (pn, pt), m in zip(params[1:], vkp[1:]) if m.type in handles and m.ptr == 0 and not is_destroy]
+    if hchecks:
+        cond = " && ".join(f"({h}.as_raw() == 0 || map.get({h}).as_raw() != 0)" for h in hchecks)
+        lines.append(f"        if !({cond}) {{ twin::note_skip(\"{n}\"); }} else {{")
+    else:
+        lines.append("        {")
+    lines.append("        map.clear_missing();")
     for p in pre:
         lines.append("        " + p)
     lines.append(f"        if let Some(f) = tw.fns.{n} {{")
+    # Translate every argument first, then call only if every game handle
+    # found its twin (a null in its place can crash the second GPU's driver).
+    for i, t in enumerate(targs):
+        lines.append(f"            let t{i} = {t};")
+    tn = ", ".join(f"t{i}" for i in range(len(targs)))
+    guard = "" if is_destroy else f"if map.missing() > 0 {{ twin::note_skip(\"{n}\"); }} else "
     if ret in ("vk::Result", "Result"):
-        lines.append(f"            let rb = f({', '.join(targs)});")
-        lines.append("            if rb != vk::Result::SUCCESS { twin::note_mismatch(\"" + n + "\", rb); }")
+        lines.append(f"            {guard}{{ let rb = f({tn}); if rb != vk::Result::SUCCESS {{ twin::note_mismatch(\"{n}\", rb); }} }}")
     elif ret:
-        lines.append(f"            let _ = f({', '.join(targs)});")
+        lines.append(f"            {guard}{{ let _ = f({tn}); }}")
     else:
-        lines.append(f"            f({', '.join(targs)});")
+        lines.append(f"            {guard}{{ f({tn}); }}")
     lines.append("        }")
     for p in post:
         lines.append("        " + p)
     for p in destroy_unmap:
         lines.append("        " + p)
+    lines.append("        }")
     lines.append("        }")
     lines.append("    }}")
     lines.append("    r" if ret else "    let _ = r;")
@@ -411,10 +494,9 @@ out_hk += ["/// Hook for a device-level command, if it is mirrored.",
            "pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {",
            "    unsafe {", "        let f: *const () = match name {"]
 for n in lookup:
-    out_hk.append(f"            b\"{n}\" => hook_{n} as *const (),")
-    for a, b in aliases.items():
-        if b == n and a in pfn and a not in lookup:
-            pass
+    names = [n] + sorted(a for a, b in aliases.items() if b == n and a not in lookup)
+    pat = " | ".join(f"b\"{x}\"" for x in names)
+    out_hk.append(f"            {pat} => hook_{n} as *const (),")
 out_hk += ["            _ => return None,", "        };",
            "        Some(std::mem::transmute::<*const (), unsafe extern \"system\" fn()>(f))", "    }", "}"]
 

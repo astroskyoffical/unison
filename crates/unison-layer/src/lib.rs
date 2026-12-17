@@ -105,6 +105,14 @@ struct Inst {
     enumerate_groups: Option<vk::PFN_vkEnumeratePhysicalDeviceGroups>,
     props: vk::PFN_vkGetPhysicalDeviceProperties,
     props2: Option<vk::PFN_vkGetPhysicalDeviceProperties2>,
+    mem_props: Option<vk::PFN_vkGetPhysicalDeviceMemoryProperties>,
+    enum_dev_exts: Option<vk::PFN_vkEnumerateDeviceExtensionProperties>,
+    features: Option<vk::PFN_vkGetPhysicalDeviceFeatures>,
+    features2: Option<vk::PFN_vkGetPhysicalDeviceFeatures2>,
+    format_props: Option<vk::PFN_vkGetPhysicalDeviceFormatProperties>,
+    format_props2: Option<vk::PFN_vkGetPhysicalDeviceFormatProperties2>,
+    image_format_props: Option<vk::PFN_vkGetPhysicalDeviceImageFormatProperties>,
+    image_format_props2: Option<vk::PFN_vkGetPhysicalDeviceImageFormatProperties2>,
     destroy: vk::PFN_vkDestroyInstance,
     /// The GPU shown to the game; the others are hidden.
     shown: Option<vk::PhysicalDevice>,
@@ -290,9 +298,90 @@ impl Global {
     }
 }
 
+/// When a twin GPU is running for the device that owns `h`, the hook that
+/// mirrors `name` (it runs the call on the game's GPU itself, then on the twin).
+unsafe fn tw<T, H: Handle + Copy>(h: H, name: &[u8]) -> Option<T> {
+    let ctx = twin::lookup_ctx(key(h))?;
+    ctx.twin.as_ref()?;
+    let f = twin::special_lookup(name).or_else(|| gen::hooks::lookup(name))?;
+    Some(std::mem::transmute_copy(&f))
+}
+
+/// Layer settings: `unison-settings.json` next to the DLL (environment
+/// variables override): {"enabled_games": ["metro.exe", ...], "twin": "igpu"}.
+/// With a non-empty list, games not on it get a dormant layer that passes
+/// every call straight through.
+#[derive(serde::Deserialize, Default, Clone)]
+struct Settings {
+    #[serde(default)]
+    enabled_games: Vec<String>,
+    #[serde(default)]
+    twin: Option<String>,
+    #[serde(default)]
+    validate: bool,
+}
+
+fn settings() -> &'static Settings {
+    static S: OnceLock<Settings> = OnceLock::new();
+    S.get_or_init(|| {
+        let path = std::env::var_os("UNISON_SETTINGS").map(PathBuf::from).or_else(|| dll_dir().map(|d| d.join("unison-settings.json")));
+        path.and_then(|p| std::fs::read(p).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+    })
+}
+
+fn dll_dir() -> Option<PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    extern "system" {
+        fn GetModuleHandleExW(flags: u32, addr: *const c_void, out: *mut *mut c_void) -> i32;
+        fn GetModuleFileNameW(m: *mut c_void, buf: *mut u16, n: u32) -> u32;
+    }
+    unsafe {
+        let mut m = std::ptr::null_mut();
+        // FROM_ADDRESS | UNCHANGED_REFCOUNT
+        if GetModuleHandleExW(0x4 | 0x2, dll_dir as *const c_void, &mut m) == 0 {
+            return None;
+        }
+        let mut buf = vec![0u16; 1024];
+        let n = GetModuleFileNameW(m, buf.as_mut_ptr(), buf.len() as u32) as usize;
+        PathBuf::from(std::ffi::OsString::from_wide(&buf[..n])).parent().map(|p| p.to_path_buf())
+    }
+}
+
+/// Is Unison enabled for this process?
+fn active() -> bool {
+    static A: OnceLock<bool> = OnceLock::new();
+    *A.get_or_init(|| {
+        let list = &settings().enabled_games;
+        if list.is_empty() {
+            return true;
+        }
+        let exe = std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase())).unwrap_or_default();
+        list.iter().any(|g| g.to_lowercase() == exe)
+    })
+}
+
+pub fn twin_validate() -> bool {
+    std::env::var("UNISON_TWIN_VALIDATE").map(|v| v == "1").unwrap_or(false) || settings().validate
+}
+
+fn twin_mode() -> Option<String> {
+    if !active() {
+        return None;
+    }
+    std::env::var("UNISON_TWIN").ok().or_else(|| settings().twin.clone()).filter(|v| v == "igpu" || v == "same")
+}
+
 /// Add a line to the live status log (used by the twin code).
 pub fn log_line(line: String) {
-    global().live.log(line);
+    let mut g = global();
+    // Also straight to a file: a crash before the next present would lose it.
+    if let Some(p) = g.live_path.as_ref().map(|p| p.with_file_name("layer.log")) {
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(p) {
+            let _ = writeln!(f, "{line}");
+        }
+    }
+    g.live.log(line);
 }
 
 fn identity_override() -> Option<String> {
@@ -357,6 +446,14 @@ unsafe extern "system" fn create_instance(
         enumerate_groups: load(get(c"vkEnumeratePhysicalDeviceGroups")),
         props: load(get(c"vkGetPhysicalDeviceProperties")).unwrap(),
         props2: load(get(c"vkGetPhysicalDeviceProperties2")).or_else(|| load(get(c"vkGetPhysicalDeviceProperties2KHR"))),
+        mem_props: load(get(c"vkGetPhysicalDeviceMemoryProperties")),
+        enum_dev_exts: load(get(c"vkEnumerateDeviceExtensionProperties")),
+        features: load(get(c"vkGetPhysicalDeviceFeatures")),
+        features2: load(get(c"vkGetPhysicalDeviceFeatures2")).or_else(|| load(get(c"vkGetPhysicalDeviceFeatures2KHR"))),
+        format_props: load(get(c"vkGetPhysicalDeviceFormatProperties")),
+        format_props2: load(get(c"vkGetPhysicalDeviceFormatProperties2")).or_else(|| load(get(c"vkGetPhysicalDeviceFormatProperties2KHR"))),
+        image_format_props: load(get(c"vkGetPhysicalDeviceImageFormatProperties")),
+        image_format_props2: load(get(c"vkGetPhysicalDeviceImageFormatProperties2")).or_else(|| load(get(c"vkGetPhysicalDeviceImageFormatProperties2KHR"))),
         destroy: load(get(c"vkDestroyInstance")).unwrap(),
         shown: None,
     };
@@ -501,6 +598,134 @@ unsafe extern "system" fn get_physical_device_properties2(pd: vk::PhysicalDevice
     }
 }
 
+/// The second GPU, when twin mode is on.
+unsafe fn twin_probe(pd: vk::PhysicalDevice) -> Option<&'static twin::Probe> {
+    let which = twin_mode()?;
+    let f = global().instances.get(&key(pd)).map(|i| i.props)?;
+    let mut p = vk::PhysicalDeviceProperties::default();
+    f(pd, &mut p);
+    twin::probe(&device_name(&p), &which)
+}
+
+unsafe extern "system" fn get_features(pd: vk::PhysicalDevice, out: *mut vk::PhysicalDeviceFeatures) {
+    let f = global().instances.get(&key(pd)).and_then(|i| i.features);
+    if let Some(f) = f {
+        f(pd, out);
+        if let Some(p) = twin_probe(pd) {
+            twin::and_features(p, out);
+        }
+    }
+}
+
+unsafe extern "system" fn get_features2(pd: vk::PhysicalDevice, out: *mut vk::PhysicalDeviceFeatures2) {
+    let f = global().instances.get(&key(pd)).and_then(|i| i.features2);
+    if let Some(f) = f {
+        f(pd, out);
+        if let Some(p) = twin_probe(pd) {
+            twin::and_features2(p, out);
+        }
+    }
+}
+
+unsafe extern "system" fn get_format_props(pd: vk::PhysicalDevice, fmt: vk::Format, out: *mut vk::FormatProperties) {
+    let f = global().instances.get(&key(pd)).and_then(|i| i.format_props);
+    if let Some(f) = f {
+        f(pd, fmt, out);
+        if let Some(p) = twin_probe(pd) {
+            twin::and_format(p, fmt, out);
+        }
+    }
+}
+
+unsafe extern "system" fn get_format_props2(pd: vk::PhysicalDevice, fmt: vk::Format, out: *mut vk::FormatProperties2) {
+    let f = global().instances.get(&key(pd)).and_then(|i| i.format_props2);
+    if let Some(f) = f {
+        f(pd, fmt, out);
+        if let Some(p) = twin_probe(pd) {
+            twin::and_format2(p, fmt, out);
+        }
+    }
+}
+
+unsafe extern "system" fn get_image_format_props(
+    pd: vk::PhysicalDevice,
+    format: vk::Format,
+    ty: vk::ImageType,
+    tiling: vk::ImageTiling,
+    usage: vk::ImageUsageFlags,
+    flags: vk::ImageCreateFlags,
+    out: *mut vk::ImageFormatProperties,
+) -> vk::Result {
+    let f = global().instances.get(&key(pd)).and_then(|i| i.image_format_props);
+    let Some(f) = f else { return vk::Result::ERROR_INITIALIZATION_FAILED };
+    let r = f(pd, format, ty, tiling, usage, flags, out);
+    if r == vk::Result::SUCCESS {
+        if let Some(p) = twin_probe(pd) {
+            let info = vk::PhysicalDeviceImageFormatInfo2::default().format(format).ty(ty).tiling(tiling).usage(usage).flags(flags);
+            return twin::image_format_ok(p, &info);
+        }
+    }
+    r
+}
+
+unsafe extern "system" fn get_image_format_props2(
+    pd: vk::PhysicalDevice,
+    info: *const vk::PhysicalDeviceImageFormatInfo2,
+    out: *mut vk::ImageFormatProperties2,
+) -> vk::Result {
+    let f = global().instances.get(&key(pd)).and_then(|i| i.image_format_props2);
+    let Some(f) = f else { return vk::Result::ERROR_INITIALIZATION_FAILED };
+    let r = f(pd, info, out);
+    if r == vk::Result::SUCCESS {
+        if let Some(p) = twin_probe(pd) {
+            return twin::image_format_ok(p, &*info);
+        }
+    }
+    r
+}
+
+/// In twin mode, extensions whose data cannot be mirrored to another GPU are
+/// hidden, so the game (or DXVK / VKD3D-Proton) uses mirrorable paths.
+const HIDDEN_IN_TWIN_MODE: &[&[u8]] = &[b"VK_EXT_descriptor_buffer", b"VK_EXT_descriptor_heap", b"VK_NV_device_generated_commands", b"VK_EXT_device_generated_commands"];
+
+unsafe extern "system" fn enumerate_device_extension_properties(
+    pd: vk::PhysicalDevice,
+    layer: *const c_char,
+    count: *mut u32,
+    out: *mut vk::ExtensionProperties,
+) -> vk::Result {
+    let f = global().instances.get(&key(pd)).and_then(|i| i.enum_dev_exts);
+    let Some(f) = f else { return vk::Result::ERROR_INITIALIZATION_FAILED };
+    if twin_mode().is_none() || !layer.is_null() {
+        return f(pd, layer, count, out);
+    }
+    let mut n = 0u32;
+    let r = f(pd, layer, &mut n, std::ptr::null_mut());
+    if r != vk::Result::SUCCESS {
+        return r;
+    }
+    let mut all = vec![vk::ExtensionProperties::default(); n as usize];
+    f(pd, layer, &mut n, all.as_mut_ptr());
+    all.truncate(n as usize);
+    all.retain(|e| !HIDDEN_IN_TWIN_MODE.iter().any(|h| e.extension_name_as_c_str().map(|c| c.to_bytes() == *h).unwrap_or(false)));
+    // Only what the second GPU has too.
+    if let Some(p) = twin_probe(pd) {
+        all.retain(|e| e.extension_name_as_c_str().map(|c| p.exts.iter().any(|x| x.as_bytes() == c.to_bytes())).unwrap_or(false));
+    }
+    if out.is_null() {
+        *count = all.len() as u32;
+        return vk::Result::SUCCESS;
+    }
+    let k = (*count as usize).min(all.len());
+    std::ptr::copy_nonoverlapping(all.as_ptr(), out, k);
+    *count = k as u32;
+    if k < all.len() {
+        vk::Result::INCOMPLETE
+    } else {
+        vk::Result::SUCCESS
+    }
+}
+
 // ---- Device ------------------------------------------------------------
 
 /// Turn on host query reset (core in Vulkan 1.2) so the layer can reset
@@ -614,7 +839,35 @@ unsafe extern "system" fn create_device(
             None
         }
     };
+    // Every device gets a context (the next layer's functions); with
+    // UNISON_TWIN set, also a twin on the second GPU.
+    let a_fns = gen::fns::DeviceFns::load(gdpa, dev);
+    let twin = match twin_mode() {
+        Some(which) => {
+            let mut mp = vk::PhysicalDeviceMemoryProperties::default();
+            let f = global().instances.get(&key(pd)).and_then(|i| i.mem_props);
+            if let Some(f) = f {
+                f(pd, &mut mp);
+            }
+            match twin::create(&*info, &device_name(&props), mp, &which) {
+                Ok(t) => Some(t),
+                Err(e) => {
+                    global().live.log(format!("No twin: {e}"));
+                    None
+                }
+            }
+        }
+        None => None,
+    };
+    let has_twin = twin.is_some();
+    twin::register(key(dev), twin::DeviceCtx { a: a_fns, twin });
     let mut g = global();
+    if has_twin {
+        let st = g.live.step_mut("Twin GPU");
+        st.state = StepState::Running;
+        st.progress = -1.0;
+        st.detail = "Twin device created; mirroring every call".into();
+    }
     g.devices.insert(
         key(dev),
         Dev {
@@ -664,7 +917,7 @@ macro_rules! dev_fns {
 
 unsafe extern "system" fn create_image(dev: vk::Device, info: *const vk::ImageCreateInfo, a: *const vk::AllocationCallbacks, out: *mut vk::Image) -> vk::Result {
     let f = dev_fns!(dev);
-    let r = (f.create_image)(dev, info, a, out);
+    let r = match tw::<vk::PFN_vkCreateImage, _>(dev, b"vkCreateImage") { Some(h) => h(dev, info, a, out), None => (f.create_image)(dev, info, a, out) };
     if r == vk::Result::SUCCESS {
         let i = &*info;
         let mut g = global();
@@ -680,7 +933,7 @@ unsafe extern "system" fn create_image(dev: vk::Device, info: *const vk::ImageCr
 
 unsafe extern "system" fn create_image_view(dev: vk::Device, info: *const vk::ImageViewCreateInfo, a: *const vk::AllocationCallbacks, out: *mut vk::ImageView) -> vk::Result {
     let f = dev_fns!(dev);
-    let r = (f.create_image_view)(dev, info, a, out);
+    let r = match tw::<vk::PFN_vkCreateImageView, _>(dev, b"vkCreateImageView") { Some(h) => h(dev, info, a, out), None => (f.create_image_view)(dev, info, a, out) };
     if r == vk::Result::SUCCESS {
         if let Some(d) = global().devices.get_mut(&key(dev)) {
             d.views.insert((*out).as_raw(), (*info).image.as_raw());
@@ -691,7 +944,7 @@ unsafe extern "system" fn create_image_view(dev: vk::Device, info: *const vk::Im
 
 unsafe extern "system" fn create_framebuffer(dev: vk::Device, info: *const vk::FramebufferCreateInfo, a: *const vk::AllocationCallbacks, out: *mut vk::Framebuffer) -> vk::Result {
     let f = dev_fns!(dev);
-    let r = (f.create_framebuffer)(dev, info, a, out);
+    let r = match tw::<vk::PFN_vkCreateFramebuffer, _>(dev, b"vkCreateFramebuffer") { Some(h) => h(dev, info, a, out), None => (f.create_framebuffer)(dev, info, a, out) };
     if r == vk::Result::SUCCESS {
         let i = &*info;
         let views: Vec<u64> = if i.attachment_count > 0 && !i.p_attachments.is_null() {
@@ -708,7 +961,7 @@ unsafe extern "system" fn create_framebuffer(dev: vk::Device, info: *const vk::F
 
 unsafe extern "system" fn create_render_pass(dev: vk::Device, info: *const vk::RenderPassCreateInfo, a: *const vk::AllocationCallbacks, out: *mut vk::RenderPass) -> vk::Result {
     let f = dev_fns!(dev);
-    let r = (f.create_render_pass)(dev, info, a, out);
+    let r = match tw::<vk::PFN_vkCreateRenderPass, _>(dev, b"vkCreateRenderPass") { Some(h) => h(dev, info, a, out), None => (f.create_render_pass)(dev, info, a, out) };
     if r == vk::Result::SUCCESS {
         let i = &*info;
         let loads: Vec<bool> = if i.attachment_count > 0 {
@@ -729,7 +982,7 @@ unsafe extern "system" fn create_render_pass(dev: vk::Device, info: *const vk::R
 unsafe extern "system" fn create_render_pass2(dev: vk::Device, info: *const vk::RenderPassCreateInfo2, a: *const vk::AllocationCallbacks, out: *mut vk::RenderPass) -> vk::Result {
     let f = dev_fns!(dev);
     let Some(next) = f.create_render_pass2 else { return vk::Result::ERROR_EXTENSION_NOT_PRESENT };
-    let r = next(dev, info, a, out);
+    let r = match tw::<vk::PFN_vkCreateRenderPass2, _>(dev, b"vkCreateRenderPass2") { Some(h) => h(dev, info, a, out), None => next(dev, info, a, out) };
     if r == vk::Result::SUCCESS {
         let i = &*info;
         let loads: Vec<bool> = if i.attachment_count > 0 {
@@ -756,6 +1009,9 @@ unsafe extern "system" fn create_swapchain(dev: vk::Device, info: *const vk::Swa
         if let Some(d) = g.devices.get_mut(&key(dev)) {
             d.swap_extent = ((*info).image_extent.width, (*info).image_extent.height);
         }
+        if let Some(t) = twin::lookup_ctx(key(dev)).and_then(|c| c.twin.as_ref()) {
+            twin::note_swapchain(t, (*info).image_format, (*info).image_extent, (*info).image_usage);
+        }
         g.live.log(format!("Swapchain {}x{}", (*info).image_extent.width, (*info).image_extent.height));
     }
     r
@@ -766,6 +1022,9 @@ unsafe extern "system" fn get_swapchain_images(dev: vk::Device, sc: vk::Swapchai
     let Some(next) = f.get_swapchain_images else { return vk::Result::ERROR_EXTENSION_NOT_PRESENT };
     let r = next(dev, sc, count, out);
     if (r == vk::Result::SUCCESS || r == vk::Result::INCOMPLETE) && !out.is_null() {
+        if let Some(t) = twin::lookup_ctx(key(dev)).and_then(|c| c.twin.as_ref()) {
+            twin::swapchain_images(t, std::slice::from_raw_parts(out, *count as usize));
+        }
         let mut g = global();
         if let Some(d) = g.devices.get_mut(&key(dev)) {
             let (w, h) = d.swap_extent;
@@ -781,7 +1040,7 @@ unsafe extern "system" fn get_swapchain_images(dev: vk::Device, sc: vk::Swapchai
 
 unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: *const vk::CommandBufferBeginInfo) -> vk::Result {
     let f = dev_fns!(cb);
-    let r = (f.begin_cb)(cb, info);
+    let r = match tw::<vk::PFN_vkBeginCommandBuffer, _>(cb, b"vkBeginCommandBuffer") { Some(h) => h(cb, info), None => (f.begin_cb)(cb, info) };
     if let Some(d) = global().devices.get_mut(&key(cb)) {
         d.cb_events.insert(cb.as_raw(), Vec::new());
     }
@@ -855,7 +1114,7 @@ unsafe extern "system" fn cmd_begin_render_pass(cb: vk::CommandBuffer, info: *co
         let (width, height, attachments) = pass_attachments(d, rp, fb);
         EventKind::Pass { width, height, attachments }
     });
-    (f.begin_rp)(cb, info, contents);
+    match tw::<vk::PFN_vkCmdBeginRenderPass, _>(cb, b"vkCmdBeginRenderPass") { Some(h) => h(cb, info, contents), None => (f.begin_rp)(cb, info, contents) };
 }
 
 unsafe extern "system" fn cmd_begin_render_pass2(cb: vk::CommandBuffer, info: *const vk::RenderPassBeginInfo, sub: *const vk::SubpassBeginInfo) {
@@ -865,21 +1124,31 @@ unsafe extern "system" fn cmd_begin_render_pass2(cb: vk::CommandBuffer, info: *c
         let (width, height, attachments) = pass_attachments(d, rp, fb);
         EventKind::Pass { width, height, attachments }
     });
-    if let Some(next) = f.begin_rp2 {
-        next(cb, info, sub);
+    match tw::<vk::PFN_vkCmdBeginRenderPass2, _>(cb, b"vkCmdBeginRenderPass2") {
+        Some(h) => h(cb, info, sub),
+        None => {
+            if let Some(next) = f.begin_rp2 {
+                next(cb, info, sub);
+            }
+        }
     }
 }
 
 unsafe extern "system" fn cmd_end_render_pass(cb: vk::CommandBuffer) {
     let f = dev_fns!(cb);
-    (f.end_rp)(cb);
+    match tw::<vk::PFN_vkCmdEndRenderPass, _>(cb, b"vkCmdEndRenderPass") { Some(h) => h(cb), None => (f.end_rp)(cb) };
     end_pass_event(cb);
 }
 
 unsafe extern "system" fn cmd_end_render_pass2(cb: vk::CommandBuffer, info: *const vk::SubpassEndInfo) {
     let f = dev_fns!(cb);
-    if let Some(next) = f.end_rp2 {
-        next(cb, info);
+    match tw::<vk::PFN_vkCmdEndRenderPass2, _>(cb, b"vkCmdEndRenderPass2") {
+        Some(h) => h(cb, info),
+        None => {
+            if let Some(next) = f.end_rp2 {
+                next(cb, info);
+            }
+        }
     }
     end_pass_event(cb);
 }
@@ -904,15 +1173,25 @@ unsafe extern "system" fn cmd_begin_rendering(cb: vk::CommandBuffer, info: *cons
         }
         EventKind::Pass { width: i.render_area.extent.width, height: i.render_area.extent.height, attachments: atts }
     });
-    if let Some(next) = f.begin_rendering {
-        next(cb, info);
+    match tw::<vk::PFN_vkCmdBeginRendering, _>(cb, b"vkCmdBeginRendering") {
+        Some(h) => h(cb, info),
+        None => {
+            if let Some(next) = f.begin_rendering {
+                next(cb, info);
+            }
+        }
     }
 }
 
 unsafe extern "system" fn cmd_end_rendering(cb: vk::CommandBuffer) {
     let f = dev_fns!(cb);
-    if let Some(next) = f.end_rendering {
-        next(cb);
+    match tw::<vk::PFN_vkCmdEndRendering, _>(cb, b"vkCmdEndRendering") {
+        Some(h) => h(cb),
+        None => {
+            if let Some(next) = f.end_rendering {
+                next(cb);
+            }
+        }
     }
     end_pass_event(cb);
 }
@@ -940,14 +1219,14 @@ fn bound_accesses(d: &Dev, cb: vk::CommandBuffer, bind_point: vk::PipelineBindPo
 unsafe extern "system" fn cmd_dispatch(cb: vk::CommandBuffer, x: u32, y: u32, z: u32) {
     let f = dev_fns!(cb);
     begin_pass_event(cb, |d| EventKind::Dispatch { x, y, z, accesses: bound_accesses(d, cb, vk::PipelineBindPoint::COMPUTE) });
-    (f.dispatch)(cb, x, y, z);
+    match tw::<vk::PFN_vkCmdDispatch, _>(cb, b"vkCmdDispatch") { Some(h) => h(cb, x, y, z), None => (f.dispatch)(cb, x, y, z) };
     end_pass_event(cb);
 }
 
 unsafe extern "system" fn cmd_dispatch_indirect(cb: vk::CommandBuffer, buf: vk::Buffer, off: vk::DeviceSize) {
     let f = dev_fns!(cb);
     begin_pass_event(cb, |d| EventKind::Dispatch { x: 0, y: 0, z: 0, accesses: bound_accesses(d, cb, vk::PipelineBindPoint::COMPUTE) });
-    (f.dispatch_indirect)(cb, buf, off);
+    match tw::<vk::PFN_vkCmdDispatchIndirect, _>(cb, b"vkCmdDispatchIndirect") { Some(h) => h(cb, buf, off), None => (f.dispatch_indirect)(cb, buf, off) };
     end_pass_event(cb);
 }
 
@@ -971,7 +1250,7 @@ unsafe extern "system" fn cmd_trace_rays(
 
 unsafe extern "system" fn cmd_bind_pipeline(cb: vk::CommandBuffer, bp: vk::PipelineBindPoint, p: vk::Pipeline) {
     let f = dev_fns!(cb);
-    (f.bind_pipeline)(cb, bp, p);
+    match tw::<vk::PFN_vkCmdBindPipeline, _>(cb, b"vkCmdBindPipeline") { Some(h) => h(cb, bp, p), None => (f.bind_pipeline)(cb, bp, p) };
     if let Some(d) = global().devices.get_mut(&key(cb)) {
         d.bound.entry(cb.as_raw()).or_default().pipeline.insert(bp.as_raw(), p.as_raw());
     }
@@ -988,7 +1267,7 @@ unsafe extern "system" fn cmd_bind_descriptor_sets(
     dyn_offsets: *const u32,
 ) {
     let f = dev_fns!(cb);
-    (f.bind_descriptor_sets)(cb, bp, layout, first, count, sets, dyn_count, dyn_offsets);
+    match tw::<vk::PFN_vkCmdBindDescriptorSets, _>(cb, b"vkCmdBindDescriptorSets") { Some(h) => h(cb, bp, layout, first, count, sets, dyn_count, dyn_offsets), None => (f.bind_descriptor_sets)(cb, bp, layout, first, count, sets, dyn_count, dyn_offsets) };
     if count > 0 {
         if let Some(d) = global().devices.get_mut(&key(cb)) {
             let b = d.bound.entry(cb.as_raw()).or_default();
@@ -1001,7 +1280,7 @@ unsafe extern "system" fn cmd_bind_descriptor_sets(
 
 unsafe extern "system" fn create_shader_module(dev: vk::Device, info: *const vk::ShaderModuleCreateInfo, a: *const vk::AllocationCallbacks, out: *mut vk::ShaderModule) -> vk::Result {
     let f = dev_fns!(dev);
-    let r = (f.create_shader_module)(dev, info, a, out);
+    let r = match tw::<vk::PFN_vkCreateShaderModule, _>(dev, b"vkCreateShaderModule") { Some(h) => h(dev, info, a, out), None => (f.create_shader_module)(dev, info, a, out) };
     if r == vk::Result::SUCCESS {
         let i = &*info;
         let words = std::slice::from_raw_parts(i.p_code, i.code_size / 4);
@@ -1036,7 +1315,7 @@ unsafe extern "system" fn create_compute_pipelines(
     out: *mut vk::Pipeline,
 ) -> vk::Result {
     let f = dev_fns!(dev);
-    let r = (f.create_compute_pipelines)(dev, cache, n, infos, a, out);
+    let r = match tw::<vk::PFN_vkCreateComputePipelines, _>(dev, b"vkCreateComputePipelines") { Some(h) => h(dev, cache, n, infos, a, out), None => (f.create_compute_pipelines)(dev, cache, n, infos, a, out) };
     if r == vk::Result::SUCCESS && n > 0 {
         let mut g = global();
         if let Some(d) = g.devices.get_mut(&key(dev)) {
@@ -1113,7 +1392,7 @@ unsafe extern "system" fn update_descriptor_sets(
             }
         }
     }
-    (f.update_descriptor_sets)(dev, nw, writes, nc, copies);
+    match tw::<vk::PFN_vkUpdateDescriptorSets, _>(dev, b"vkUpdateDescriptorSets") { Some(h) => h(dev, nw, writes, nc, copies), None => (f.update_descriptor_sets)(dev, nw, writes, nc, copies) };
 }
 
 // ---- Waiting on the GPU ------------------------------------------------
@@ -1148,7 +1427,7 @@ unsafe extern "system" fn acquire_next_image(dev: vk::Device, sc: vk::SwapchainK
 unsafe extern "system" fn queue_wait_idle(q: vk::Queue) -> vk::Result {
     let fns = dev_fns!(q);
     let t = Instant::now();
-    let r = (fns.queue_wait_idle)(q);
+    let r = match tw::<vk::PFN_vkQueueWaitIdle, _>(q, b"vkQueueWaitIdle") { Some(h) => h(q), None => (fns.queue_wait_idle)(q) };
     add_wait(t);
     r
 }
@@ -1156,7 +1435,7 @@ unsafe extern "system" fn queue_wait_idle(q: vk::Queue) -> vk::Result {
 unsafe extern "system" fn device_wait_idle(dev: vk::Device) -> vk::Result {
     let fns = dev_fns!(dev);
     let t = Instant::now();
-    let r = (fns.device_wait_idle)(dev);
+    let r = match tw::<vk::PFN_vkDeviceWaitIdle, _>(dev, b"vkDeviceWaitIdle") { Some(h) => h(dev), None => (fns.device_wait_idle)(dev) };
     add_wait(t);
     r
 }
@@ -1198,7 +1477,7 @@ unsafe extern "system" fn queue_submit(q: vk::Queue, n: u32, submits: *const vk:
             }
         }
     }
-    (f.queue_submit)(q, n, submits, fence)
+    match tw::<vk::PFN_vkQueueSubmit, _>(q, b"vkQueueSubmit") { Some(h) => h(q, n, submits, fence), None => (f.queue_submit)(q, n, submits, fence) }
 }
 
 unsafe extern "system" fn queue_submit2(q: vk::Queue, n: u32, submits: *const vk::SubmitInfo2, fence: vk::Fence) -> vk::Result {
@@ -1372,8 +1651,18 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
         None => vk::Result::ERROR_EXTENSION_NOT_PRESENT,
     };
     let t1 = Instant::now();
+    let twin_frame = twin::lookup_ctx(key(q)).and_then(|c| c.twin.as_ref()).map(|t| twin::after_present(t));
     {
         let mut guard = global();
+        if let Some(n) = twin_frame {
+            let tw_ref = twin::lookup_ctx(key(q)).and_then(|c| c.twin.as_ref()).unwrap();
+            let objects = tw_ref.map.lock().unwrap().len();
+            let name = twin::state(tw_ref).name.clone();
+            let st = guard.live.step_mut("Twin GPU");
+            st.state = StepState::Running;
+            st.progress = -1.0;
+            st.detail = format!("Every call mirrored on {name}: frame {n}, {objects} objects mirrored; waits for it each frame");
+        }
         let g = &mut *guard;
         g.present_thread.get_or_insert(std::thread::current().id());
         // Frame interval and how much of it the game spent blocked on the GPU.
@@ -1544,6 +1833,14 @@ unsafe extern "system" fn queue_present(q: vk::Queue, info: *const vk::PresentIn
 // ---- Proc address lookup -----------------------------------------------
 
 unsafe fn ours(name: &CStr) -> vk::PFN_vkVoidFunction {
+    if !active()
+        && !matches!(
+            name.to_bytes(),
+            b"vkGetInstanceProcAddr" | b"vkGetDeviceProcAddr" | b"vkCreateInstance" | b"vkDestroyInstance" | b"vkCreateDevice" | b"vkDestroyDevice"
+        )
+    {
+        return None;
+    }
     macro_rules! f {
         ($f:expr) => {
             Some(std::mem::transmute::<*const (), unsafe extern "system" fn()>($f as *const ()))
@@ -1559,6 +1856,13 @@ unsafe fn ours(name: &CStr) -> vk::PFN_vkVoidFunction {
         b"vkGetPhysicalDeviceProperties" => f!(get_physical_device_properties),
         b"vkGetPhysicalDeviceProperties2" | b"vkGetPhysicalDeviceProperties2KHR" => f!(get_physical_device_properties2),
         b"vkCreateDevice" => f!(create_device),
+        b"vkEnumerateDeviceExtensionProperties" => f!(enumerate_device_extension_properties),
+        b"vkGetPhysicalDeviceFeatures" => f!(get_features),
+        b"vkGetPhysicalDeviceFeatures2" | b"vkGetPhysicalDeviceFeatures2KHR" => f!(get_features2),
+        b"vkGetPhysicalDeviceFormatProperties" => f!(get_format_props),
+        b"vkGetPhysicalDeviceFormatProperties2" | b"vkGetPhysicalDeviceFormatProperties2KHR" => f!(get_format_props2),
+        b"vkGetPhysicalDeviceImageFormatProperties" => f!(get_image_format_props),
+        b"vkGetPhysicalDeviceImageFormatProperties2" | b"vkGetPhysicalDeviceImageFormatProperties2KHR" => f!(get_image_format_props2),
         b"vkDestroyDevice" => f!(destroy_device),
         b"vkCreateImage" => f!(create_image),
         b"vkCreateImageView" => f!(create_image_view),
@@ -1608,6 +1912,16 @@ fn is_device_level(name: &[u8]) -> bool {
             | b"vkGetPhysicalDeviceProperties2"
             | b"vkGetPhysicalDeviceProperties2KHR"
             | b"vkCreateDevice"
+            | b"vkEnumerateDeviceExtensionProperties"
+            | b"vkGetPhysicalDeviceFeatures"
+            | b"vkGetPhysicalDeviceFeatures2"
+            | b"vkGetPhysicalDeviceFeatures2KHR"
+            | b"vkGetPhysicalDeviceFormatProperties"
+            | b"vkGetPhysicalDeviceFormatProperties2"
+            | b"vkGetPhysicalDeviceFormatProperties2KHR"
+            | b"vkGetPhysicalDeviceImageFormatProperties"
+            | b"vkGetPhysicalDeviceImageFormatProperties2"
+            | b"vkGetPhysicalDeviceImageFormatProperties2KHR"
     )
 }
 
@@ -1637,6 +1951,11 @@ pub unsafe extern "system" fn vkGetDeviceProcAddr(dev: vk::Device, name: *const 
                 }
                 return None;
             }
+            return Some(f);
+        }
+    }
+    if twin::lookup_ctx(key(dev)).is_some_and(|c| c.twin.is_some()) {
+        if let Some(f) = twin::special_lookup(n.to_bytes()).or_else(|| gen::hooks::lookup(n.to_bytes())) {
             return Some(f);
         }
     }

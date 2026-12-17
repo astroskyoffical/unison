@@ -4,70 +4,1746 @@ use ash::vk;
 use ash::vk::Handle;
 use crate::twin::{Arena, Map};
 
-/// Copy a pNext chain; elements that carry handles are translated.
+/// Copy a pNext chain for the twin GPU; elements that carry handles are
+/// translated. Elements ash 0.38 does not know (the loader's own link
+/// structures, newer extensions) are dropped: the twin cannot use them.
 pub unsafe fn tr_chain(map: &Map, ar: &mut Arena, p: *const std::ffi::c_void) -> *const std::ffi::c_void {
     if p.is_null() { return p; }
     let base = p as *const vk::BaseInStructure<'static>;
     let next = tr_chain(map, ar, (*base).p_next as *const std::ffi::c_void);
     let st = (*base).s_type;
     let out: *mut vk::BaseOutStructure<'static> = match st {
+        vk::StructureType::ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR => { let c: &mut vk::AccelerationStructureBuildGeometryInfoKHR<'static> = ar.copy(p as *const vk::AccelerationStructureBuildGeometryInfoKHR<'static>); tr_in_VkAccelerationStructureBuildGeometryInfoKHR(map, ar, c); c as *mut vk::AccelerationStructureBuildGeometryInfoKHR<'static> as *mut _ }
+        vk::StructureType::ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR => ar.copy(p as *const vk::AccelerationStructureBuildSizesInfoKHR<'static>) as *mut vk::AccelerationStructureBuildSizesInfoKHR<'static> as *mut _,
+        vk::StructureType::ACCELERATION_STRUCTURE_CAPTURE_DESCRIPTOR_DATA_INFO_EXT => { let c: &mut vk::AccelerationStructureCaptureDescriptorDataInfoEXT<'static> = ar.copy(p as *const vk::AccelerationStructureCaptureDescriptorDataInfoEXT<'static>); tr_in_VkAccelerationStructureCaptureDescriptorDataInfoEXT(map, ar, c); c as *mut vk::AccelerationStructureCaptureDescriptorDataInfoEXT<'static> as *mut _ }
+        vk::StructureType::ACCELERATION_STRUCTURE_CREATE_INFO_KHR => { let c: &mut vk::AccelerationStructureCreateInfoKHR<'static> = ar.copy(p as *const vk::AccelerationStructureCreateInfoKHR<'static>); tr_in_VkAccelerationStructureCreateInfoKHR(map, ar, c); c as *mut vk::AccelerationStructureCreateInfoKHR<'static> as *mut _ }
+        vk::StructureType::ACCELERATION_STRUCTURE_CREATE_INFO_NV => { let c: &mut vk::AccelerationStructureCreateInfoNV<'static> = ar.copy(p as *const vk::AccelerationStructureCreateInfoNV<'static>); tr_in_VkAccelerationStructureCreateInfoNV(map, ar, c); c as *mut vk::AccelerationStructureCreateInfoNV<'static> as *mut _ }
+        vk::StructureType::ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR => { let c: &mut vk::AccelerationStructureDeviceAddressInfoKHR<'static> = ar.copy(p as *const vk::AccelerationStructureDeviceAddressInfoKHR<'static>); tr_in_VkAccelerationStructureDeviceAddressInfoKHR(map, ar, c); c as *mut vk::AccelerationStructureDeviceAddressInfoKHR<'static> as *mut _ }
+        vk::StructureType::ACCELERATION_STRUCTURE_GEOMETRY_AABBS_DATA_KHR => ar.copy(p as *const vk::AccelerationStructureGeometryAabbsDataKHR<'static>) as *mut vk::AccelerationStructureGeometryAabbsDataKHR<'static> as *mut _,
+        vk::StructureType::ACCELERATION_STRUCTURE_GEOMETRY_INSTANCES_DATA_KHR => ar.copy(p as *const vk::AccelerationStructureGeometryInstancesDataKHR<'static>) as *mut vk::AccelerationStructureGeometryInstancesDataKHR<'static> as *mut _,
+        vk::StructureType::ACCELERATION_STRUCTURE_GEOMETRY_KHR => ar.copy(p as *const vk::AccelerationStructureGeometryKHR<'static>) as *mut vk::AccelerationStructureGeometryKHR<'static> as *mut _,
+        vk::StructureType::ACCELERATION_STRUCTURE_GEOMETRY_MOTION_TRIANGLES_DATA_NV => ar.copy(p as *const vk::AccelerationStructureGeometryMotionTrianglesDataNV<'static>) as *mut vk::AccelerationStructureGeometryMotionTrianglesDataNV<'static> as *mut _,
+        vk::StructureType::ACCELERATION_STRUCTURE_GEOMETRY_TRIANGLES_DATA_KHR => ar.copy(p as *const vk::AccelerationStructureGeometryTrianglesDataKHR<'static>) as *mut vk::AccelerationStructureGeometryTrianglesDataKHR<'static> as *mut _,
+        vk::StructureType::ACCELERATION_STRUCTURE_INFO_NV => { let c: &mut vk::AccelerationStructureInfoNV<'static> = ar.copy(p as *const vk::AccelerationStructureInfoNV<'static>); tr_in_VkAccelerationStructureInfoNV(map, ar, c); c as *mut vk::AccelerationStructureInfoNV<'static> as *mut _ }
+        vk::StructureType::ACCELERATION_STRUCTURE_MEMORY_REQUIREMENTS_INFO_NV => { let c: &mut vk::AccelerationStructureMemoryRequirementsInfoNV<'static> = ar.copy(p as *const vk::AccelerationStructureMemoryRequirementsInfoNV<'static>); tr_in_VkAccelerationStructureMemoryRequirementsInfoNV(map, ar, c); c as *mut vk::AccelerationStructureMemoryRequirementsInfoNV<'static> as *mut _ }
+        vk::StructureType::ACCELERATION_STRUCTURE_MOTION_INFO_NV => ar.copy(p as *const vk::AccelerationStructureMotionInfoNV<'static>) as *mut vk::AccelerationStructureMotionInfoNV<'static> as *mut _,
+        vk::StructureType::ACCELERATION_STRUCTURE_TRIANGLES_DISPLACEMENT_MICROMAP_NV => { let c: &mut vk::AccelerationStructureTrianglesDisplacementMicromapNV<'static> = ar.copy(p as *const vk::AccelerationStructureTrianglesDisplacementMicromapNV<'static>); tr_in_VkAccelerationStructureTrianglesDisplacementMicromapNV(map, ar, c); c as *mut vk::AccelerationStructureTrianglesDisplacementMicromapNV<'static> as *mut _ }
+        vk::StructureType::ACCELERATION_STRUCTURE_TRIANGLES_OPACITY_MICROMAP_EXT => { let c: &mut vk::AccelerationStructureTrianglesOpacityMicromapEXT<'static> = ar.copy(p as *const vk::AccelerationStructureTrianglesOpacityMicromapEXT<'static>); tr_in_VkAccelerationStructureTrianglesOpacityMicromapEXT(map, ar, c); c as *mut vk::AccelerationStructureTrianglesOpacityMicromapEXT<'static> as *mut _ }
+        vk::StructureType::ACCELERATION_STRUCTURE_VERSION_INFO_KHR => ar.copy(p as *const vk::AccelerationStructureVersionInfoKHR<'static>) as *mut vk::AccelerationStructureVersionInfoKHR<'static> as *mut _,
+        vk::StructureType::ACQUIRE_NEXT_IMAGE_INFO_KHR => { let c: &mut vk::AcquireNextImageInfoKHR<'static> = ar.copy(p as *const vk::AcquireNextImageInfoKHR<'static>); tr_in_VkAcquireNextImageInfoKHR(map, ar, c); c as *mut vk::AcquireNextImageInfoKHR<'static> as *mut _ }
+        vk::StructureType::ACQUIRE_PROFILING_LOCK_INFO_KHR => ar.copy(p as *const vk::AcquireProfilingLockInfoKHR<'static>) as *mut vk::AcquireProfilingLockInfoKHR<'static> as *mut _,
+        vk::StructureType::AMIGO_PROFILING_SUBMIT_INFO_SEC => ar.copy(p as *const vk::AmigoProfilingSubmitInfoSEC<'static>) as *mut vk::AmigoProfilingSubmitInfoSEC<'static> as *mut _,
+        vk::StructureType::ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_2_ANDROID => ar.copy(p as *const vk::AndroidHardwareBufferFormatProperties2ANDROID<'static>) as *mut vk::AndroidHardwareBufferFormatProperties2ANDROID<'static> as *mut _,
+        vk::StructureType::ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID => ar.copy(p as *const vk::AndroidHardwareBufferFormatPropertiesANDROID<'static>) as *mut vk::AndroidHardwareBufferFormatPropertiesANDROID<'static> as *mut _,
+        vk::StructureType::ANDROID_HARDWARE_BUFFER_FORMAT_RESOLVE_PROPERTIES_ANDROID => ar.copy(p as *const vk::AndroidHardwareBufferFormatResolvePropertiesANDROID<'static>) as *mut vk::AndroidHardwareBufferFormatResolvePropertiesANDROID<'static> as *mut _,
+        vk::StructureType::ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID => ar.copy(p as *const vk::AndroidHardwareBufferPropertiesANDROID<'static>) as *mut vk::AndroidHardwareBufferPropertiesANDROID<'static> as *mut _,
+        vk::StructureType::ANDROID_HARDWARE_BUFFER_USAGE_ANDROID => ar.copy(p as *const vk::AndroidHardwareBufferUsageANDROID<'static>) as *mut vk::AndroidHardwareBufferUsageANDROID<'static> as *mut _,
+        vk::StructureType::ANDROID_SURFACE_CREATE_INFO_KHR => ar.copy(p as *const vk::AndroidSurfaceCreateInfoKHR<'static>) as *mut vk::AndroidSurfaceCreateInfoKHR<'static> as *mut _,
         vk::StructureType::APPLICATION_INFO => ar.copy(p as *const vk::ApplicationInfo<'static>) as *mut vk::ApplicationInfo<'static> as *mut _,
+        vk::StructureType::ATTACHMENT_DESCRIPTION_2 => ar.copy(p as *const vk::AttachmentDescription2<'static>) as *mut vk::AttachmentDescription2<'static> as *mut _,
+        vk::StructureType::ATTACHMENT_DESCRIPTION_STENCIL_LAYOUT => ar.copy(p as *const vk::AttachmentDescriptionStencilLayout<'static>) as *mut vk::AttachmentDescriptionStencilLayout<'static> as *mut _,
+        vk::StructureType::ATTACHMENT_REFERENCE_2 => ar.copy(p as *const vk::AttachmentReference2<'static>) as *mut vk::AttachmentReference2<'static> as *mut _,
+        vk::StructureType::ATTACHMENT_REFERENCE_STENCIL_LAYOUT => ar.copy(p as *const vk::AttachmentReferenceStencilLayout<'static>) as *mut vk::AttachmentReferenceStencilLayout<'static> as *mut _,
+        vk::StructureType::ATTACHMENT_SAMPLE_COUNT_INFO_AMD => ar.copy(p as *const vk::AttachmentSampleCountInfoAMD<'static>) as *mut vk::AttachmentSampleCountInfoAMD<'static> as *mut _,
+        vk::StructureType::BIND_ACCELERATION_STRUCTURE_MEMORY_INFO_NV => { let c: &mut vk::BindAccelerationStructureMemoryInfoNV<'static> = ar.copy(p as *const vk::BindAccelerationStructureMemoryInfoNV<'static>); tr_in_VkBindAccelerationStructureMemoryInfoNV(map, ar, c); c as *mut vk::BindAccelerationStructureMemoryInfoNV<'static> as *mut _ }
+        vk::StructureType::BIND_BUFFER_MEMORY_DEVICE_GROUP_INFO => ar.copy(p as *const vk::BindBufferMemoryDeviceGroupInfo<'static>) as *mut vk::BindBufferMemoryDeviceGroupInfo<'static> as *mut _,
+        vk::StructureType::BIND_BUFFER_MEMORY_INFO => { let c: &mut vk::BindBufferMemoryInfo<'static> = ar.copy(p as *const vk::BindBufferMemoryInfo<'static>); tr_in_VkBindBufferMemoryInfo(map, ar, c); c as *mut vk::BindBufferMemoryInfo<'static> as *mut _ }
+        vk::StructureType::BIND_DESCRIPTOR_BUFFER_EMBEDDED_SAMPLERS_INFO_EXT => { let c: &mut vk::BindDescriptorBufferEmbeddedSamplersInfoEXT<'static> = ar.copy(p as *const vk::BindDescriptorBufferEmbeddedSamplersInfoEXT<'static>); tr_in_VkBindDescriptorBufferEmbeddedSamplersInfoEXT(map, ar, c); c as *mut vk::BindDescriptorBufferEmbeddedSamplersInfoEXT<'static> as *mut _ }
+        vk::StructureType::BIND_DESCRIPTOR_SETS_INFO_KHR => { let c: &mut vk::BindDescriptorSetsInfoKHR<'static> = ar.copy(p as *const vk::BindDescriptorSetsInfoKHR<'static>); tr_in_VkBindDescriptorSetsInfo(map, ar, c); c as *mut vk::BindDescriptorSetsInfoKHR<'static> as *mut _ }
+        vk::StructureType::BIND_IMAGE_MEMORY_DEVICE_GROUP_INFO => ar.copy(p as *const vk::BindImageMemoryDeviceGroupInfo<'static>) as *mut vk::BindImageMemoryDeviceGroupInfo<'static> as *mut _,
+        vk::StructureType::BIND_IMAGE_MEMORY_INFO => { let c: &mut vk::BindImageMemoryInfo<'static> = ar.copy(p as *const vk::BindImageMemoryInfo<'static>); tr_in_VkBindImageMemoryInfo(map, ar, c); c as *mut vk::BindImageMemoryInfo<'static> as *mut _ }
+        vk::StructureType::BIND_IMAGE_MEMORY_SWAPCHAIN_INFO_KHR => { let c: &mut vk::BindImageMemorySwapchainInfoKHR<'static> = ar.copy(p as *const vk::BindImageMemorySwapchainInfoKHR<'static>); tr_in_VkBindImageMemorySwapchainInfoKHR(map, ar, c); c as *mut vk::BindImageMemorySwapchainInfoKHR<'static> as *mut _ }
+        vk::StructureType::BIND_IMAGE_PLANE_MEMORY_INFO => ar.copy(p as *const vk::BindImagePlaneMemoryInfo<'static>) as *mut vk::BindImagePlaneMemoryInfo<'static> as *mut _,
+        vk::StructureType::BIND_MEMORY_STATUS_KHR => ar.copy(p as *const vk::BindMemoryStatusKHR<'static>) as *mut vk::BindMemoryStatusKHR<'static> as *mut _,
         vk::StructureType::BIND_SPARSE_INFO => { let c: &mut vk::BindSparseInfo<'static> = ar.copy(p as *const vk::BindSparseInfo<'static>); tr_in_VkBindSparseInfo(map, ar, c); c as *mut vk::BindSparseInfo<'static> as *mut _ }
-        vk::StructureType::BUFFER_CREATE_INFO => ar.copy(p as *const vk::BufferCreateInfo<'static>) as *mut vk::BufferCreateInfo<'static> as *mut _,
+        vk::StructureType::BIND_VIDEO_SESSION_MEMORY_INFO_KHR => { let c: &mut vk::BindVideoSessionMemoryInfoKHR<'static> = ar.copy(p as *const vk::BindVideoSessionMemoryInfoKHR<'static>); tr_in_VkBindVideoSessionMemoryInfoKHR(map, ar, c); c as *mut vk::BindVideoSessionMemoryInfoKHR<'static> as *mut _ }
+        vk::StructureType::BLIT_IMAGE_CUBIC_WEIGHTS_INFO_QCOM => ar.copy(p as *const vk::BlitImageCubicWeightsInfoQCOM<'static>) as *mut vk::BlitImageCubicWeightsInfoQCOM<'static> as *mut _,
+        vk::StructureType::BLIT_IMAGE_INFO_2 => { let c: &mut vk::BlitImageInfo2<'static> = ar.copy(p as *const vk::BlitImageInfo2<'static>); tr_in_VkBlitImageInfo2(map, ar, c); c as *mut vk::BlitImageInfo2<'static> as *mut _ }
+        vk::StructureType::BUFFER_CAPTURE_DESCRIPTOR_DATA_INFO_EXT => { let c: &mut vk::BufferCaptureDescriptorDataInfoEXT<'static> = ar.copy(p as *const vk::BufferCaptureDescriptorDataInfoEXT<'static>); tr_in_VkBufferCaptureDescriptorDataInfoEXT(map, ar, c); c as *mut vk::BufferCaptureDescriptorDataInfoEXT<'static> as *mut _ }
+        vk::StructureType::BUFFER_COLLECTION_BUFFER_CREATE_INFO_FUCHSIA => { let c: &mut vk::BufferCollectionBufferCreateInfoFUCHSIA<'static> = ar.copy(p as *const vk::BufferCollectionBufferCreateInfoFUCHSIA<'static>); tr_in_VkBufferCollectionBufferCreateInfoFUCHSIA(map, ar, c); c as *mut vk::BufferCollectionBufferCreateInfoFUCHSIA<'static> as *mut _ }
+        vk::StructureType::BUFFER_COLLECTION_CONSTRAINTS_INFO_FUCHSIA => ar.copy(p as *const vk::BufferCollectionConstraintsInfoFUCHSIA<'static>) as *mut vk::BufferCollectionConstraintsInfoFUCHSIA<'static> as *mut _,
+        vk::StructureType::BUFFER_COLLECTION_CREATE_INFO_FUCHSIA => ar.copy(p as *const vk::BufferCollectionCreateInfoFUCHSIA<'static>) as *mut vk::BufferCollectionCreateInfoFUCHSIA<'static> as *mut _,
+        vk::StructureType::BUFFER_COLLECTION_IMAGE_CREATE_INFO_FUCHSIA => { let c: &mut vk::BufferCollectionImageCreateInfoFUCHSIA<'static> = ar.copy(p as *const vk::BufferCollectionImageCreateInfoFUCHSIA<'static>); tr_in_VkBufferCollectionImageCreateInfoFUCHSIA(map, ar, c); c as *mut vk::BufferCollectionImageCreateInfoFUCHSIA<'static> as *mut _ }
+        vk::StructureType::BUFFER_COLLECTION_PROPERTIES_FUCHSIA => ar.copy(p as *const vk::BufferCollectionPropertiesFUCHSIA<'static>) as *mut vk::BufferCollectionPropertiesFUCHSIA<'static> as *mut _,
+        vk::StructureType::BUFFER_CONSTRAINTS_INFO_FUCHSIA => { let c: &mut vk::BufferConstraintsInfoFUCHSIA<'static> = ar.copy(p as *const vk::BufferConstraintsInfoFUCHSIA<'static>); tr_in_VkBufferConstraintsInfoFUCHSIA(map, ar, c); c as *mut vk::BufferConstraintsInfoFUCHSIA<'static> as *mut _ }
+        vk::StructureType::BUFFER_COPY_2 => ar.copy(p as *const vk::BufferCopy2<'static>) as *mut vk::BufferCopy2<'static> as *mut _,
+        vk::StructureType::BUFFER_CREATE_INFO => { let c: &mut vk::BufferCreateInfo<'static> = ar.copy(p as *const vk::BufferCreateInfo<'static>); tr_in_VkBufferCreateInfo(map, ar, c); c as *mut vk::BufferCreateInfo<'static> as *mut _ }
+        vk::StructureType::BUFFER_DEVICE_ADDRESS_CREATE_INFO_EXT => ar.copy(p as *const vk::BufferDeviceAddressCreateInfoEXT<'static>) as *mut vk::BufferDeviceAddressCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::BUFFER_DEVICE_ADDRESS_INFO => { let c: &mut vk::BufferDeviceAddressInfo<'static> = ar.copy(p as *const vk::BufferDeviceAddressInfo<'static>); tr_in_VkBufferDeviceAddressInfo(map, ar, c); c as *mut vk::BufferDeviceAddressInfo<'static> as *mut _ }
+        vk::StructureType::BUFFER_IMAGE_COPY_2 => ar.copy(p as *const vk::BufferImageCopy2<'static>) as *mut vk::BufferImageCopy2<'static> as *mut _,
         vk::StructureType::BUFFER_MEMORY_BARRIER => { let c: &mut vk::BufferMemoryBarrier<'static> = ar.copy(p as *const vk::BufferMemoryBarrier<'static>); tr_in_VkBufferMemoryBarrier(map, ar, c); c as *mut vk::BufferMemoryBarrier<'static> as *mut _ }
+        vk::StructureType::BUFFER_MEMORY_BARRIER_2 => { let c: &mut vk::BufferMemoryBarrier2<'static> = ar.copy(p as *const vk::BufferMemoryBarrier2<'static>); tr_in_VkBufferMemoryBarrier2(map, ar, c); c as *mut vk::BufferMemoryBarrier2<'static> as *mut _ }
+        vk::StructureType::BUFFER_MEMORY_REQUIREMENTS_INFO_2 => { let c: &mut vk::BufferMemoryRequirementsInfo2<'static> = ar.copy(p as *const vk::BufferMemoryRequirementsInfo2<'static>); tr_in_VkBufferMemoryRequirementsInfo2(map, ar, c); c as *mut vk::BufferMemoryRequirementsInfo2<'static> as *mut _ }
+        vk::StructureType::BUFFER_OPAQUE_CAPTURE_ADDRESS_CREATE_INFO => ar.copy(p as *const vk::BufferOpaqueCaptureAddressCreateInfo<'static>) as *mut vk::BufferOpaqueCaptureAddressCreateInfo<'static> as *mut _,
+        vk::StructureType::BUFFER_USAGE_FLAGS_2_CREATE_INFO_KHR => ar.copy(p as *const vk::BufferUsageFlags2CreateInfoKHR<'static>) as *mut vk::BufferUsageFlags2CreateInfoKHR<'static> as *mut _,
         vk::StructureType::BUFFER_VIEW_CREATE_INFO => { let c: &mut vk::BufferViewCreateInfo<'static> = ar.copy(p as *const vk::BufferViewCreateInfo<'static>); tr_in_VkBufferViewCreateInfo(map, ar, c); c as *mut vk::BufferViewCreateInfo<'static> as *mut _ }
+        vk::StructureType::CALIBRATED_TIMESTAMP_INFO_KHR => ar.copy(p as *const vk::CalibratedTimestampInfoKHR<'static>) as *mut vk::CalibratedTimestampInfoKHR<'static> as *mut _,
+        vk::StructureType::CHECKPOINT_DATA_2_NV => ar.copy(p as *const vk::CheckpointData2NV<'static>) as *mut vk::CheckpointData2NV<'static> as *mut _,
+        vk::StructureType::CHECKPOINT_DATA_NV => ar.copy(p as *const vk::CheckpointDataNV<'static>) as *mut vk::CheckpointDataNV<'static> as *mut _,
         vk::StructureType::COMMAND_BUFFER_ALLOCATE_INFO => { let c: &mut vk::CommandBufferAllocateInfo<'static> = ar.copy(p as *const vk::CommandBufferAllocateInfo<'static>); tr_in_VkCommandBufferAllocateInfo(map, ar, c); c as *mut vk::CommandBufferAllocateInfo<'static> as *mut _ }
         vk::StructureType::COMMAND_BUFFER_BEGIN_INFO => { let c: &mut vk::CommandBufferBeginInfo<'static> = ar.copy(p as *const vk::CommandBufferBeginInfo<'static>); tr_in_VkCommandBufferBeginInfo(map, ar, c); c as *mut vk::CommandBufferBeginInfo<'static> as *mut _ }
+        vk::StructureType::COMMAND_BUFFER_INHERITANCE_CONDITIONAL_RENDERING_INFO_EXT => ar.copy(p as *const vk::CommandBufferInheritanceConditionalRenderingInfoEXT<'static>) as *mut vk::CommandBufferInheritanceConditionalRenderingInfoEXT<'static> as *mut _,
         vk::StructureType::COMMAND_BUFFER_INHERITANCE_INFO => { let c: &mut vk::CommandBufferInheritanceInfo<'static> = ar.copy(p as *const vk::CommandBufferInheritanceInfo<'static>); tr_in_VkCommandBufferInheritanceInfo(map, ar, c); c as *mut vk::CommandBufferInheritanceInfo<'static> as *mut _ }
-        vk::StructureType::COMMAND_POOL_CREATE_INFO => ar.copy(p as *const vk::CommandPoolCreateInfo<'static>) as *mut vk::CommandPoolCreateInfo<'static> as *mut _,
+        vk::StructureType::COMMAND_BUFFER_INHERITANCE_RENDERING_INFO => ar.copy(p as *const vk::CommandBufferInheritanceRenderingInfo<'static>) as *mut vk::CommandBufferInheritanceRenderingInfo<'static> as *mut _,
+        vk::StructureType::COMMAND_BUFFER_INHERITANCE_VIEWPORT_SCISSOR_INFO_NV => ar.copy(p as *const vk::CommandBufferInheritanceViewportScissorInfoNV<'static>) as *mut vk::CommandBufferInheritanceViewportScissorInfoNV<'static> as *mut _,
+        vk::StructureType::COMMAND_BUFFER_SUBMIT_INFO => ar.copy(p as *const vk::CommandBufferSubmitInfo<'static>) as *mut vk::CommandBufferSubmitInfo<'static> as *mut _,
+        vk::StructureType::COMMAND_POOL_CREATE_INFO => { let c: &mut vk::CommandPoolCreateInfo<'static> = ar.copy(p as *const vk::CommandPoolCreateInfo<'static>); tr_in_VkCommandPoolCreateInfo(map, ar, c); c as *mut vk::CommandPoolCreateInfo<'static> as *mut _ }
         vk::StructureType::COMPUTE_PIPELINE_CREATE_INFO => { let c: &mut vk::ComputePipelineCreateInfo<'static> = ar.copy(p as *const vk::ComputePipelineCreateInfo<'static>); tr_in_VkComputePipelineCreateInfo(map, ar, c); c as *mut vk::ComputePipelineCreateInfo<'static> as *mut _ }
+        vk::StructureType::COMPUTE_PIPELINE_INDIRECT_BUFFER_INFO_NV => ar.copy(p as *const vk::ComputePipelineIndirectBufferInfoNV<'static>) as *mut vk::ComputePipelineIndirectBufferInfoNV<'static> as *mut _,
+        vk::StructureType::CONDITIONAL_RENDERING_BEGIN_INFO_EXT => { let c: &mut vk::ConditionalRenderingBeginInfoEXT<'static> = ar.copy(p as *const vk::ConditionalRenderingBeginInfoEXT<'static>); tr_in_VkConditionalRenderingBeginInfoEXT(map, ar, c); c as *mut vk::ConditionalRenderingBeginInfoEXT<'static> as *mut _ }
+        vk::StructureType::COOPERATIVE_MATRIX_PROPERTIES_KHR => ar.copy(p as *const vk::CooperativeMatrixPropertiesKHR<'static>) as *mut vk::CooperativeMatrixPropertiesKHR<'static> as *mut _,
+        vk::StructureType::COOPERATIVE_MATRIX_PROPERTIES_NV => ar.copy(p as *const vk::CooperativeMatrixPropertiesNV<'static>) as *mut vk::CooperativeMatrixPropertiesNV<'static> as *mut _,
+        vk::StructureType::COPY_ACCELERATION_STRUCTURE_INFO_KHR => { let c: &mut vk::CopyAccelerationStructureInfoKHR<'static> = ar.copy(p as *const vk::CopyAccelerationStructureInfoKHR<'static>); tr_in_VkCopyAccelerationStructureInfoKHR(map, ar, c); c as *mut vk::CopyAccelerationStructureInfoKHR<'static> as *mut _ }
+        vk::StructureType::COPY_ACCELERATION_STRUCTURE_TO_MEMORY_INFO_KHR => { let c: &mut vk::CopyAccelerationStructureToMemoryInfoKHR<'static> = ar.copy(p as *const vk::CopyAccelerationStructureToMemoryInfoKHR<'static>); tr_in_VkCopyAccelerationStructureToMemoryInfoKHR(map, ar, c); c as *mut vk::CopyAccelerationStructureToMemoryInfoKHR<'static> as *mut _ }
+        vk::StructureType::COPY_BUFFER_INFO_2 => { let c: &mut vk::CopyBufferInfo2<'static> = ar.copy(p as *const vk::CopyBufferInfo2<'static>); tr_in_VkCopyBufferInfo2(map, ar, c); c as *mut vk::CopyBufferInfo2<'static> as *mut _ }
+        vk::StructureType::COPY_BUFFER_TO_IMAGE_INFO_2 => { let c: &mut vk::CopyBufferToImageInfo2<'static> = ar.copy(p as *const vk::CopyBufferToImageInfo2<'static>); tr_in_VkCopyBufferToImageInfo2(map, ar, c); c as *mut vk::CopyBufferToImageInfo2<'static> as *mut _ }
+        vk::StructureType::COPY_COMMAND_TRANSFORM_INFO_QCOM => ar.copy(p as *const vk::CopyCommandTransformInfoQCOM<'static>) as *mut vk::CopyCommandTransformInfoQCOM<'static> as *mut _,
         vk::StructureType::COPY_DESCRIPTOR_SET => { let c: &mut vk::CopyDescriptorSet<'static> = ar.copy(p as *const vk::CopyDescriptorSet<'static>); tr_in_VkCopyDescriptorSet(map, ar, c); c as *mut vk::CopyDescriptorSet<'static> as *mut _ }
+        vk::StructureType::COPY_IMAGE_INFO_2 => { let c: &mut vk::CopyImageInfo2<'static> = ar.copy(p as *const vk::CopyImageInfo2<'static>); tr_in_VkCopyImageInfo2(map, ar, c); c as *mut vk::CopyImageInfo2<'static> as *mut _ }
+        vk::StructureType::COPY_IMAGE_TO_BUFFER_INFO_2 => { let c: &mut vk::CopyImageToBufferInfo2<'static> = ar.copy(p as *const vk::CopyImageToBufferInfo2<'static>); tr_in_VkCopyImageToBufferInfo2(map, ar, c); c as *mut vk::CopyImageToBufferInfo2<'static> as *mut _ }
+        vk::StructureType::COPY_IMAGE_TO_IMAGE_INFO_EXT => { let c: &mut vk::CopyImageToImageInfoEXT<'static> = ar.copy(p as *const vk::CopyImageToImageInfoEXT<'static>); tr_in_VkCopyImageToImageInfo(map, ar, c); c as *mut vk::CopyImageToImageInfoEXT<'static> as *mut _ }
+        vk::StructureType::COPY_IMAGE_TO_MEMORY_INFO_EXT => { let c: &mut vk::CopyImageToMemoryInfoEXT<'static> = ar.copy(p as *const vk::CopyImageToMemoryInfoEXT<'static>); tr_in_VkCopyImageToMemoryInfo(map, ar, c); c as *mut vk::CopyImageToMemoryInfoEXT<'static> as *mut _ }
+        vk::StructureType::COPY_MEMORY_TO_ACCELERATION_STRUCTURE_INFO_KHR => { let c: &mut vk::CopyMemoryToAccelerationStructureInfoKHR<'static> = ar.copy(p as *const vk::CopyMemoryToAccelerationStructureInfoKHR<'static>); tr_in_VkCopyMemoryToAccelerationStructureInfoKHR(map, ar, c); c as *mut vk::CopyMemoryToAccelerationStructureInfoKHR<'static> as *mut _ }
+        vk::StructureType::COPY_MEMORY_TO_IMAGE_INFO_EXT => { let c: &mut vk::CopyMemoryToImageInfoEXT<'static> = ar.copy(p as *const vk::CopyMemoryToImageInfoEXT<'static>); tr_in_VkCopyMemoryToImageInfo(map, ar, c); c as *mut vk::CopyMemoryToImageInfoEXT<'static> as *mut _ }
+        vk::StructureType::COPY_MEMORY_TO_MICROMAP_INFO_EXT => { let c: &mut vk::CopyMemoryToMicromapInfoEXT<'static> = ar.copy(p as *const vk::CopyMemoryToMicromapInfoEXT<'static>); tr_in_VkCopyMemoryToMicromapInfoEXT(map, ar, c); c as *mut vk::CopyMemoryToMicromapInfoEXT<'static> as *mut _ }
+        vk::StructureType::COPY_MICROMAP_INFO_EXT => { let c: &mut vk::CopyMicromapInfoEXT<'static> = ar.copy(p as *const vk::CopyMicromapInfoEXT<'static>); tr_in_VkCopyMicromapInfoEXT(map, ar, c); c as *mut vk::CopyMicromapInfoEXT<'static> as *mut _ }
+        vk::StructureType::COPY_MICROMAP_TO_MEMORY_INFO_EXT => { let c: &mut vk::CopyMicromapToMemoryInfoEXT<'static> = ar.copy(p as *const vk::CopyMicromapToMemoryInfoEXT<'static>); tr_in_VkCopyMicromapToMemoryInfoEXT(map, ar, c); c as *mut vk::CopyMicromapToMemoryInfoEXT<'static> as *mut _ }
+        vk::StructureType::CU_FUNCTION_CREATE_INFO_NVX => { let c: &mut vk::CuFunctionCreateInfoNVX<'static> = ar.copy(p as *const vk::CuFunctionCreateInfoNVX<'static>); tr_in_VkCuFunctionCreateInfoNVX(map, ar, c); c as *mut vk::CuFunctionCreateInfoNVX<'static> as *mut _ }
+        vk::StructureType::CU_LAUNCH_INFO_NVX => { let c: &mut vk::CuLaunchInfoNVX<'static> = ar.copy(p as *const vk::CuLaunchInfoNVX<'static>); tr_in_VkCuLaunchInfoNVX(map, ar, c); c as *mut vk::CuLaunchInfoNVX<'static> as *mut _ }
+        vk::StructureType::CU_MODULE_CREATE_INFO_NVX => ar.copy(p as *const vk::CuModuleCreateInfoNVX<'static>) as *mut vk::CuModuleCreateInfoNVX<'static> as *mut _,
+        vk::StructureType::CUDA_FUNCTION_CREATE_INFO_NV => { let c: &mut vk::CudaFunctionCreateInfoNV<'static> = ar.copy(p as *const vk::CudaFunctionCreateInfoNV<'static>); tr_in_VkCudaFunctionCreateInfoNV(map, ar, c); c as *mut vk::CudaFunctionCreateInfoNV<'static> as *mut _ }
+        vk::StructureType::CUDA_LAUNCH_INFO_NV => { let c: &mut vk::CudaLaunchInfoNV<'static> = ar.copy(p as *const vk::CudaLaunchInfoNV<'static>); tr_in_VkCudaLaunchInfoNV(map, ar, c); c as *mut vk::CudaLaunchInfoNV<'static> as *mut _ }
+        vk::StructureType::CUDA_MODULE_CREATE_INFO_NV => ar.copy(p as *const vk::CudaModuleCreateInfoNV<'static>) as *mut vk::CudaModuleCreateInfoNV<'static> as *mut _,
+        vk::StructureType::D3D12_FENCE_SUBMIT_INFO_KHR => ar.copy(p as *const vk::D3D12FenceSubmitInfoKHR<'static>) as *mut vk::D3D12FenceSubmitInfoKHR<'static> as *mut _,
+        vk::StructureType::DEBUG_MARKER_MARKER_INFO_EXT => ar.copy(p as *const vk::DebugMarkerMarkerInfoEXT<'static>) as *mut vk::DebugMarkerMarkerInfoEXT<'static> as *mut _,
+        vk::StructureType::DEBUG_MARKER_OBJECT_NAME_INFO_EXT => ar.copy(p as *const vk::DebugMarkerObjectNameInfoEXT<'static>) as *mut vk::DebugMarkerObjectNameInfoEXT<'static> as *mut _,
+        vk::StructureType::DEBUG_MARKER_OBJECT_TAG_INFO_EXT => ar.copy(p as *const vk::DebugMarkerObjectTagInfoEXT<'static>) as *mut vk::DebugMarkerObjectTagInfoEXT<'static> as *mut _,
+        vk::StructureType::DEBUG_REPORT_CALLBACK_CREATE_INFO_EXT => ar.copy(p as *const vk::DebugReportCallbackCreateInfoEXT<'static>) as *mut vk::DebugReportCallbackCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::DEBUG_UTILS_LABEL_EXT => ar.copy(p as *const vk::DebugUtilsLabelEXT<'static>) as *mut vk::DebugUtilsLabelEXT<'static> as *mut _,
+        vk::StructureType::DEBUG_UTILS_MESSENGER_CALLBACK_DATA_EXT => ar.copy(p as *const vk::DebugUtilsMessengerCallbackDataEXT<'static>) as *mut vk::DebugUtilsMessengerCallbackDataEXT<'static> as *mut _,
+        vk::StructureType::DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT => ar.copy(p as *const vk::DebugUtilsMessengerCreateInfoEXT<'static>) as *mut vk::DebugUtilsMessengerCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::DEBUG_UTILS_OBJECT_NAME_INFO_EXT => ar.copy(p as *const vk::DebugUtilsObjectNameInfoEXT<'static>) as *mut vk::DebugUtilsObjectNameInfoEXT<'static> as *mut _,
+        vk::StructureType::DEBUG_UTILS_OBJECT_TAG_INFO_EXT => ar.copy(p as *const vk::DebugUtilsObjectTagInfoEXT<'static>) as *mut vk::DebugUtilsObjectTagInfoEXT<'static> as *mut _,
+        vk::StructureType::DEDICATED_ALLOCATION_BUFFER_CREATE_INFO_NV => ar.copy(p as *const vk::DedicatedAllocationBufferCreateInfoNV<'static>) as *mut vk::DedicatedAllocationBufferCreateInfoNV<'static> as *mut _,
+        vk::StructureType::DEDICATED_ALLOCATION_IMAGE_CREATE_INFO_NV => ar.copy(p as *const vk::DedicatedAllocationImageCreateInfoNV<'static>) as *mut vk::DedicatedAllocationImageCreateInfoNV<'static> as *mut _,
+        vk::StructureType::DEDICATED_ALLOCATION_MEMORY_ALLOCATE_INFO_NV => { let c: &mut vk::DedicatedAllocationMemoryAllocateInfoNV<'static> = ar.copy(p as *const vk::DedicatedAllocationMemoryAllocateInfoNV<'static>); tr_in_VkDedicatedAllocationMemoryAllocateInfoNV(map, ar, c); c as *mut vk::DedicatedAllocationMemoryAllocateInfoNV<'static> as *mut _ }
+        vk::StructureType::DEPENDENCY_INFO => { let c: &mut vk::DependencyInfo<'static> = ar.copy(p as *const vk::DependencyInfo<'static>); tr_in_VkDependencyInfo(map, ar, c); c as *mut vk::DependencyInfo<'static> as *mut _ }
+        vk::StructureType::DEPTH_BIAS_INFO_EXT => ar.copy(p as *const vk::DepthBiasInfoEXT<'static>) as *mut vk::DepthBiasInfoEXT<'static> as *mut _,
+        vk::StructureType::DEPTH_BIAS_REPRESENTATION_INFO_EXT => ar.copy(p as *const vk::DepthBiasRepresentationInfoEXT<'static>) as *mut vk::DepthBiasRepresentationInfoEXT<'static> as *mut _,
+        vk::StructureType::DESCRIPTOR_ADDRESS_INFO_EXT => ar.copy(p as *const vk::DescriptorAddressInfoEXT<'static>) as *mut vk::DescriptorAddressInfoEXT<'static> as *mut _,
+        vk::StructureType::DESCRIPTOR_BUFFER_BINDING_INFO_EXT => ar.copy(p as *const vk::DescriptorBufferBindingInfoEXT<'static>) as *mut vk::DescriptorBufferBindingInfoEXT<'static> as *mut _,
+        vk::StructureType::DESCRIPTOR_GET_INFO_EXT => ar.copy(p as *const vk::DescriptorGetInfoEXT<'static>) as *mut vk::DescriptorGetInfoEXT<'static> as *mut _,
         vk::StructureType::DESCRIPTOR_POOL_CREATE_INFO => ar.copy(p as *const vk::DescriptorPoolCreateInfo<'static>) as *mut vk::DescriptorPoolCreateInfo<'static> as *mut _,
+        vk::StructureType::DESCRIPTOR_POOL_INLINE_UNIFORM_BLOCK_CREATE_INFO => ar.copy(p as *const vk::DescriptorPoolInlineUniformBlockCreateInfo<'static>) as *mut vk::DescriptorPoolInlineUniformBlockCreateInfo<'static> as *mut _,
         vk::StructureType::DESCRIPTOR_SET_ALLOCATE_INFO => { let c: &mut vk::DescriptorSetAllocateInfo<'static> = ar.copy(p as *const vk::DescriptorSetAllocateInfo<'static>); tr_in_VkDescriptorSetAllocateInfo(map, ar, c); c as *mut vk::DescriptorSetAllocateInfo<'static> as *mut _ }
+        vk::StructureType::DESCRIPTOR_SET_BINDING_REFERENCE_VALVE => { let c: &mut vk::DescriptorSetBindingReferenceVALVE<'static> = ar.copy(p as *const vk::DescriptorSetBindingReferenceVALVE<'static>); tr_in_VkDescriptorSetBindingReferenceVALVE(map, ar, c); c as *mut vk::DescriptorSetBindingReferenceVALVE<'static> as *mut _ }
+        vk::StructureType::DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO => ar.copy(p as *const vk::DescriptorSetLayoutBindingFlagsCreateInfo<'static>) as *mut vk::DescriptorSetLayoutBindingFlagsCreateInfo<'static> as *mut _,
         vk::StructureType::DESCRIPTOR_SET_LAYOUT_CREATE_INFO => { let c: &mut vk::DescriptorSetLayoutCreateInfo<'static> = ar.copy(p as *const vk::DescriptorSetLayoutCreateInfo<'static>); tr_in_VkDescriptorSetLayoutCreateInfo(map, ar, c); c as *mut vk::DescriptorSetLayoutCreateInfo<'static> as *mut _ }
+        vk::StructureType::DESCRIPTOR_SET_LAYOUT_HOST_MAPPING_INFO_VALVE => ar.copy(p as *const vk::DescriptorSetLayoutHostMappingInfoVALVE<'static>) as *mut vk::DescriptorSetLayoutHostMappingInfoVALVE<'static> as *mut _,
+        vk::StructureType::DESCRIPTOR_SET_LAYOUT_SUPPORT => ar.copy(p as *const vk::DescriptorSetLayoutSupport<'static>) as *mut vk::DescriptorSetLayoutSupport<'static> as *mut _,
+        vk::StructureType::DESCRIPTOR_SET_VARIABLE_DESCRIPTOR_COUNT_ALLOCATE_INFO => ar.copy(p as *const vk::DescriptorSetVariableDescriptorCountAllocateInfo<'static>) as *mut vk::DescriptorSetVariableDescriptorCountAllocateInfo<'static> as *mut _,
+        vk::StructureType::DESCRIPTOR_SET_VARIABLE_DESCRIPTOR_COUNT_LAYOUT_SUPPORT => ar.copy(p as *const vk::DescriptorSetVariableDescriptorCountLayoutSupport<'static>) as *mut vk::DescriptorSetVariableDescriptorCountLayoutSupport<'static> as *mut _,
+        vk::StructureType::DESCRIPTOR_UPDATE_TEMPLATE_CREATE_INFO => { let c: &mut vk::DescriptorUpdateTemplateCreateInfo<'static> = ar.copy(p as *const vk::DescriptorUpdateTemplateCreateInfo<'static>); tr_in_VkDescriptorUpdateTemplateCreateInfo(map, ar, c); c as *mut vk::DescriptorUpdateTemplateCreateInfo<'static> as *mut _ }
+        vk::StructureType::DEVICE_ADDRESS_BINDING_CALLBACK_DATA_EXT => ar.copy(p as *const vk::DeviceAddressBindingCallbackDataEXT<'static>) as *mut vk::DeviceAddressBindingCallbackDataEXT<'static> as *mut _,
+        vk::StructureType::DEVICE_BUFFER_MEMORY_REQUIREMENTS => { let c: &mut vk::DeviceBufferMemoryRequirements<'static> = ar.copy(p as *const vk::DeviceBufferMemoryRequirements<'static>); tr_in_VkDeviceBufferMemoryRequirements(map, ar, c); c as *mut vk::DeviceBufferMemoryRequirements<'static> as *mut _ }
         vk::StructureType::DEVICE_CREATE_INFO => ar.copy(p as *const vk::DeviceCreateInfo<'static>) as *mut vk::DeviceCreateInfo<'static> as *mut _,
+        vk::StructureType::DEVICE_DEVICE_MEMORY_REPORT_CREATE_INFO_EXT => ar.copy(p as *const vk::DeviceDeviceMemoryReportCreateInfoEXT<'static>) as *mut vk::DeviceDeviceMemoryReportCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::DEVICE_DIAGNOSTICS_CONFIG_CREATE_INFO_NV => ar.copy(p as *const vk::DeviceDiagnosticsConfigCreateInfoNV<'static>) as *mut vk::DeviceDiagnosticsConfigCreateInfoNV<'static> as *mut _,
+        vk::StructureType::DEVICE_EVENT_INFO_EXT => ar.copy(p as *const vk::DeviceEventInfoEXT<'static>) as *mut vk::DeviceEventInfoEXT<'static> as *mut _,
+        vk::StructureType::DEVICE_FAULT_COUNTS_EXT => ar.copy(p as *const vk::DeviceFaultCountsEXT<'static>) as *mut vk::DeviceFaultCountsEXT<'static> as *mut _,
+        vk::StructureType::DEVICE_FAULT_INFO_EXT => ar.copy(p as *const vk::DeviceFaultInfoEXT<'static>) as *mut vk::DeviceFaultInfoEXT<'static> as *mut _,
+        vk::StructureType::DEVICE_GROUP_BIND_SPARSE_INFO => ar.copy(p as *const vk::DeviceGroupBindSparseInfo<'static>) as *mut vk::DeviceGroupBindSparseInfo<'static> as *mut _,
+        vk::StructureType::DEVICE_GROUP_COMMAND_BUFFER_BEGIN_INFO => ar.copy(p as *const vk::DeviceGroupCommandBufferBeginInfo<'static>) as *mut vk::DeviceGroupCommandBufferBeginInfo<'static> as *mut _,
+        vk::StructureType::DEVICE_GROUP_DEVICE_CREATE_INFO => ar.copy(p as *const vk::DeviceGroupDeviceCreateInfo<'static>) as *mut vk::DeviceGroupDeviceCreateInfo<'static> as *mut _,
+        vk::StructureType::DEVICE_GROUP_PRESENT_CAPABILITIES_KHR => ar.copy(p as *const vk::DeviceGroupPresentCapabilitiesKHR<'static>) as *mut vk::DeviceGroupPresentCapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::DEVICE_GROUP_PRESENT_INFO_KHR => ar.copy(p as *const vk::DeviceGroupPresentInfoKHR<'static>) as *mut vk::DeviceGroupPresentInfoKHR<'static> as *mut _,
+        vk::StructureType::DEVICE_GROUP_RENDER_PASS_BEGIN_INFO => ar.copy(p as *const vk::DeviceGroupRenderPassBeginInfo<'static>) as *mut vk::DeviceGroupRenderPassBeginInfo<'static> as *mut _,
+        vk::StructureType::DEVICE_GROUP_SUBMIT_INFO => ar.copy(p as *const vk::DeviceGroupSubmitInfo<'static>) as *mut vk::DeviceGroupSubmitInfo<'static> as *mut _,
+        vk::StructureType::DEVICE_GROUP_SWAPCHAIN_CREATE_INFO_KHR => ar.copy(p as *const vk::DeviceGroupSwapchainCreateInfoKHR<'static>) as *mut vk::DeviceGroupSwapchainCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::DEVICE_IMAGE_MEMORY_REQUIREMENTS => { let c: &mut vk::DeviceImageMemoryRequirements<'static> = ar.copy(p as *const vk::DeviceImageMemoryRequirements<'static>); tr_in_VkDeviceImageMemoryRequirements(map, ar, c); c as *mut vk::DeviceImageMemoryRequirements<'static> as *mut _ }
+        vk::StructureType::DEVICE_IMAGE_SUBRESOURCE_INFO_KHR => { let c: &mut vk::DeviceImageSubresourceInfoKHR<'static> = ar.copy(p as *const vk::DeviceImageSubresourceInfoKHR<'static>); tr_in_VkDeviceImageSubresourceInfo(map, ar, c); c as *mut vk::DeviceImageSubresourceInfoKHR<'static> as *mut _ }
+        vk::StructureType::DEVICE_MEMORY_OPAQUE_CAPTURE_ADDRESS_INFO => { let c: &mut vk::DeviceMemoryOpaqueCaptureAddressInfo<'static> = ar.copy(p as *const vk::DeviceMemoryOpaqueCaptureAddressInfo<'static>); tr_in_VkDeviceMemoryOpaqueCaptureAddressInfo(map, ar, c); c as *mut vk::DeviceMemoryOpaqueCaptureAddressInfo<'static> as *mut _ }
+        vk::StructureType::DEVICE_MEMORY_OVERALLOCATION_CREATE_INFO_AMD => ar.copy(p as *const vk::DeviceMemoryOverallocationCreateInfoAMD<'static>) as *mut vk::DeviceMemoryOverallocationCreateInfoAMD<'static> as *mut _,
+        vk::StructureType::DEVICE_MEMORY_REPORT_CALLBACK_DATA_EXT => ar.copy(p as *const vk::DeviceMemoryReportCallbackDataEXT<'static>) as *mut vk::DeviceMemoryReportCallbackDataEXT<'static> as *mut _,
+        vk::StructureType::DEVICE_PRIVATE_DATA_CREATE_INFO => ar.copy(p as *const vk::DevicePrivateDataCreateInfo<'static>) as *mut vk::DevicePrivateDataCreateInfo<'static> as *mut _,
         vk::StructureType::DEVICE_QUEUE_CREATE_INFO => ar.copy(p as *const vk::DeviceQueueCreateInfo<'static>) as *mut vk::DeviceQueueCreateInfo<'static> as *mut _,
+        vk::StructureType::DEVICE_QUEUE_GLOBAL_PRIORITY_CREATE_INFO_KHR => ar.copy(p as *const vk::DeviceQueueGlobalPriorityCreateInfoKHR<'static>) as *mut vk::DeviceQueueGlobalPriorityCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::DEVICE_QUEUE_INFO_2 => ar.copy(p as *const vk::DeviceQueueInfo2<'static>) as *mut vk::DeviceQueueInfo2<'static> as *mut _,
+        vk::StructureType::DEVICE_QUEUE_SHADER_CORE_CONTROL_CREATE_INFO_ARM => ar.copy(p as *const vk::DeviceQueueShaderCoreControlCreateInfoARM<'static>) as *mut vk::DeviceQueueShaderCoreControlCreateInfoARM<'static> as *mut _,
+        vk::StructureType::DIRECT_DRIVER_LOADING_INFO_LUNARG => ar.copy(p as *const vk::DirectDriverLoadingInfoLUNARG<'static>) as *mut vk::DirectDriverLoadingInfoLUNARG<'static> as *mut _,
+        vk::StructureType::DIRECT_DRIVER_LOADING_LIST_LUNARG => ar.copy(p as *const vk::DirectDriverLoadingListLUNARG<'static>) as *mut vk::DirectDriverLoadingListLUNARG<'static> as *mut _,
+        vk::StructureType::DIRECTFB_SURFACE_CREATE_INFO_EXT => ar.copy(p as *const vk::DirectFBSurfaceCreateInfoEXT<'static>) as *mut vk::DirectFBSurfaceCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::DISPLAY_EVENT_INFO_EXT => ar.copy(p as *const vk::DisplayEventInfoEXT<'static>) as *mut vk::DisplayEventInfoEXT<'static> as *mut _,
+        vk::StructureType::DISPLAY_MODE_CREATE_INFO_KHR => ar.copy(p as *const vk::DisplayModeCreateInfoKHR<'static>) as *mut vk::DisplayModeCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::DISPLAY_MODE_PROPERTIES_2_KHR => { let c: &mut vk::DisplayModeProperties2KHR<'static> = ar.copy(p as *const vk::DisplayModeProperties2KHR<'static>); tr_in_VkDisplayModeProperties2KHR(map, ar, c); c as *mut vk::DisplayModeProperties2KHR<'static> as *mut _ }
+        vk::StructureType::DISPLAY_NATIVE_HDR_SURFACE_CAPABILITIES_AMD => ar.copy(p as *const vk::DisplayNativeHdrSurfaceCapabilitiesAMD<'static>) as *mut vk::DisplayNativeHdrSurfaceCapabilitiesAMD<'static> as *mut _,
+        vk::StructureType::DISPLAY_PLANE_CAPABILITIES_2_KHR => ar.copy(p as *const vk::DisplayPlaneCapabilities2KHR<'static>) as *mut vk::DisplayPlaneCapabilities2KHR<'static> as *mut _,
+        vk::StructureType::DISPLAY_PLANE_INFO_2_KHR => { let c: &mut vk::DisplayPlaneInfo2KHR<'static> = ar.copy(p as *const vk::DisplayPlaneInfo2KHR<'static>); tr_in_VkDisplayPlaneInfo2KHR(map, ar, c); c as *mut vk::DisplayPlaneInfo2KHR<'static> as *mut _ }
+        vk::StructureType::DISPLAY_PLANE_PROPERTIES_2_KHR => { let c: &mut vk::DisplayPlaneProperties2KHR<'static> = ar.copy(p as *const vk::DisplayPlaneProperties2KHR<'static>); tr_in_VkDisplayPlaneProperties2KHR(map, ar, c); c as *mut vk::DisplayPlaneProperties2KHR<'static> as *mut _ }
+        vk::StructureType::DISPLAY_POWER_INFO_EXT => ar.copy(p as *const vk::DisplayPowerInfoEXT<'static>) as *mut vk::DisplayPowerInfoEXT<'static> as *mut _,
+        vk::StructureType::DISPLAY_PRESENT_INFO_KHR => ar.copy(p as *const vk::DisplayPresentInfoKHR<'static>) as *mut vk::DisplayPresentInfoKHR<'static> as *mut _,
+        vk::StructureType::DISPLAY_PROPERTIES_2_KHR => { let c: &mut vk::DisplayProperties2KHR<'static> = ar.copy(p as *const vk::DisplayProperties2KHR<'static>); tr_in_VkDisplayProperties2KHR(map, ar, c); c as *mut vk::DisplayProperties2KHR<'static> as *mut _ }
+        vk::StructureType::DISPLAY_SURFACE_CREATE_INFO_KHR => { let c: &mut vk::DisplaySurfaceCreateInfoKHR<'static> = ar.copy(p as *const vk::DisplaySurfaceCreateInfoKHR<'static>); tr_in_VkDisplaySurfaceCreateInfoKHR(map, ar, c); c as *mut vk::DisplaySurfaceCreateInfoKHR<'static> as *mut _ }
+        vk::StructureType::DRM_FORMAT_MODIFIER_PROPERTIES_LIST_2_EXT => ar.copy(p as *const vk::DrmFormatModifierPropertiesList2EXT<'static>) as *mut vk::DrmFormatModifierPropertiesList2EXT<'static> as *mut _,
+        vk::StructureType::DRM_FORMAT_MODIFIER_PROPERTIES_LIST_EXT => ar.copy(p as *const vk::DrmFormatModifierPropertiesListEXT<'static>) as *mut vk::DrmFormatModifierPropertiesListEXT<'static> as *mut _,
         vk::StructureType::EVENT_CREATE_INFO => ar.copy(p as *const vk::EventCreateInfo<'static>) as *mut vk::EventCreateInfo<'static> as *mut _,
+        vk::StructureType::EXECUTION_GRAPH_PIPELINE_CREATE_INFO_AMDX => { let c: &mut vk::ExecutionGraphPipelineCreateInfoAMDX<'static> = ar.copy(p as *const vk::ExecutionGraphPipelineCreateInfoAMDX<'static>); tr_in_VkExecutionGraphPipelineCreateInfoAMDX(map, ar, c); c as *mut vk::ExecutionGraphPipelineCreateInfoAMDX<'static> as *mut _ }
+        vk::StructureType::EXECUTION_GRAPH_PIPELINE_SCRATCH_SIZE_AMDX => ar.copy(p as *const vk::ExecutionGraphPipelineScratchSizeAMDX<'static>) as *mut vk::ExecutionGraphPipelineScratchSizeAMDX<'static> as *mut _,
+        vk::StructureType::EXPORT_FENCE_CREATE_INFO => ar.copy(p as *const vk::ExportFenceCreateInfo<'static>) as *mut vk::ExportFenceCreateInfo<'static> as *mut _,
+        vk::StructureType::EXPORT_FENCE_WIN32_HANDLE_INFO_KHR => ar.copy(p as *const vk::ExportFenceWin32HandleInfoKHR<'static>) as *mut vk::ExportFenceWin32HandleInfoKHR<'static> as *mut _,
+        vk::StructureType::EXPORT_MEMORY_ALLOCATE_INFO => ar.copy(p as *const vk::ExportMemoryAllocateInfo<'static>) as *mut vk::ExportMemoryAllocateInfo<'static> as *mut _,
+        vk::StructureType::EXPORT_MEMORY_ALLOCATE_INFO_NV => ar.copy(p as *const vk::ExportMemoryAllocateInfoNV<'static>) as *mut vk::ExportMemoryAllocateInfoNV<'static> as *mut _,
+        vk::StructureType::EXPORT_MEMORY_WIN32_HANDLE_INFO_KHR => ar.copy(p as *const vk::ExportMemoryWin32HandleInfoKHR<'static>) as *mut vk::ExportMemoryWin32HandleInfoKHR<'static> as *mut _,
+        vk::StructureType::EXPORT_MEMORY_WIN32_HANDLE_INFO_NV => ar.copy(p as *const vk::ExportMemoryWin32HandleInfoNV<'static>) as *mut vk::ExportMemoryWin32HandleInfoNV<'static> as *mut _,
+        vk::StructureType::EXPORT_METAL_BUFFER_INFO_EXT => { let c: &mut vk::ExportMetalBufferInfoEXT<'static> = ar.copy(p as *const vk::ExportMetalBufferInfoEXT<'static>); tr_in_VkExportMetalBufferInfoEXT(map, ar, c); c as *mut vk::ExportMetalBufferInfoEXT<'static> as *mut _ }
+        vk::StructureType::EXPORT_METAL_COMMAND_QUEUE_INFO_EXT => ar.copy(p as *const vk::ExportMetalCommandQueueInfoEXT<'static>) as *mut vk::ExportMetalCommandQueueInfoEXT<'static> as *mut _,
+        vk::StructureType::EXPORT_METAL_DEVICE_INFO_EXT => ar.copy(p as *const vk::ExportMetalDeviceInfoEXT<'static>) as *mut vk::ExportMetalDeviceInfoEXT<'static> as *mut _,
+        vk::StructureType::EXPORT_METAL_IO_SURFACE_INFO_EXT => { let c: &mut vk::ExportMetalIOSurfaceInfoEXT<'static> = ar.copy(p as *const vk::ExportMetalIOSurfaceInfoEXT<'static>); tr_in_VkExportMetalIOSurfaceInfoEXT(map, ar, c); c as *mut vk::ExportMetalIOSurfaceInfoEXT<'static> as *mut _ }
+        vk::StructureType::EXPORT_METAL_OBJECT_CREATE_INFO_EXT => ar.copy(p as *const vk::ExportMetalObjectCreateInfoEXT<'static>) as *mut vk::ExportMetalObjectCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::EXPORT_METAL_OBJECTS_INFO_EXT => ar.copy(p as *const vk::ExportMetalObjectsInfoEXT<'static>) as *mut vk::ExportMetalObjectsInfoEXT<'static> as *mut _,
+        vk::StructureType::EXPORT_METAL_SHARED_EVENT_INFO_EXT => { let c: &mut vk::ExportMetalSharedEventInfoEXT<'static> = ar.copy(p as *const vk::ExportMetalSharedEventInfoEXT<'static>); tr_in_VkExportMetalSharedEventInfoEXT(map, ar, c); c as *mut vk::ExportMetalSharedEventInfoEXT<'static> as *mut _ }
+        vk::StructureType::EXPORT_METAL_TEXTURE_INFO_EXT => { let c: &mut vk::ExportMetalTextureInfoEXT<'static> = ar.copy(p as *const vk::ExportMetalTextureInfoEXT<'static>); tr_in_VkExportMetalTextureInfoEXT(map, ar, c); c as *mut vk::ExportMetalTextureInfoEXT<'static> as *mut _ }
+        vk::StructureType::EXPORT_SEMAPHORE_CREATE_INFO => ar.copy(p as *const vk::ExportSemaphoreCreateInfo<'static>) as *mut vk::ExportSemaphoreCreateInfo<'static> as *mut _,
+        vk::StructureType::EXPORT_SEMAPHORE_WIN32_HANDLE_INFO_KHR => ar.copy(p as *const vk::ExportSemaphoreWin32HandleInfoKHR<'static>) as *mut vk::ExportSemaphoreWin32HandleInfoKHR<'static> as *mut _,
+        vk::StructureType::EXTERNAL_BUFFER_PROPERTIES => ar.copy(p as *const vk::ExternalBufferProperties<'static>) as *mut vk::ExternalBufferProperties<'static> as *mut _,
+        vk::StructureType::EXTERNAL_FENCE_PROPERTIES => ar.copy(p as *const vk::ExternalFenceProperties<'static>) as *mut vk::ExternalFenceProperties<'static> as *mut _,
+        vk::StructureType::EXTERNAL_FORMAT_ANDROID => ar.copy(p as *const vk::ExternalFormatANDROID<'static>) as *mut vk::ExternalFormatANDROID<'static> as *mut _,
+        vk::StructureType::EXTERNAL_FORMAT_QNX => ar.copy(p as *const vk::ExternalFormatQNX<'static>) as *mut vk::ExternalFormatQNX<'static> as *mut _,
+        vk::StructureType::EXTERNAL_IMAGE_FORMAT_PROPERTIES => ar.copy(p as *const vk::ExternalImageFormatProperties<'static>) as *mut vk::ExternalImageFormatProperties<'static> as *mut _,
+        vk::StructureType::EXTERNAL_MEMORY_ACQUIRE_UNMODIFIED_EXT => ar.copy(p as *const vk::ExternalMemoryAcquireUnmodifiedEXT<'static>) as *mut vk::ExternalMemoryAcquireUnmodifiedEXT<'static> as *mut _,
+        vk::StructureType::EXTERNAL_MEMORY_BUFFER_CREATE_INFO => ar.copy(p as *const vk::ExternalMemoryBufferCreateInfo<'static>) as *mut vk::ExternalMemoryBufferCreateInfo<'static> as *mut _,
+        vk::StructureType::EXTERNAL_MEMORY_IMAGE_CREATE_INFO => ar.copy(p as *const vk::ExternalMemoryImageCreateInfo<'static>) as *mut vk::ExternalMemoryImageCreateInfo<'static> as *mut _,
+        vk::StructureType::EXTERNAL_MEMORY_IMAGE_CREATE_INFO_NV => ar.copy(p as *const vk::ExternalMemoryImageCreateInfoNV<'static>) as *mut vk::ExternalMemoryImageCreateInfoNV<'static> as *mut _,
+        vk::StructureType::EXTERNAL_SEMAPHORE_PROPERTIES => ar.copy(p as *const vk::ExternalSemaphoreProperties<'static>) as *mut vk::ExternalSemaphoreProperties<'static> as *mut _,
         vk::StructureType::FENCE_CREATE_INFO => ar.copy(p as *const vk::FenceCreateInfo<'static>) as *mut vk::FenceCreateInfo<'static> as *mut _,
+        vk::StructureType::FENCE_GET_FD_INFO_KHR => { let c: &mut vk::FenceGetFdInfoKHR<'static> = ar.copy(p as *const vk::FenceGetFdInfoKHR<'static>); tr_in_VkFenceGetFdInfoKHR(map, ar, c); c as *mut vk::FenceGetFdInfoKHR<'static> as *mut _ }
+        vk::StructureType::FENCE_GET_WIN32_HANDLE_INFO_KHR => { let c: &mut vk::FenceGetWin32HandleInfoKHR<'static> = ar.copy(p as *const vk::FenceGetWin32HandleInfoKHR<'static>); tr_in_VkFenceGetWin32HandleInfoKHR(map, ar, c); c as *mut vk::FenceGetWin32HandleInfoKHR<'static> as *mut _ }
+        vk::StructureType::FILTER_CUBIC_IMAGE_VIEW_IMAGE_FORMAT_PROPERTIES_EXT => ar.copy(p as *const vk::FilterCubicImageViewImageFormatPropertiesEXT<'static>) as *mut vk::FilterCubicImageViewImageFormatPropertiesEXT<'static> as *mut _,
+        vk::StructureType::FORMAT_PROPERTIES_2 => ar.copy(p as *const vk::FormatProperties2<'static>) as *mut vk::FormatProperties2<'static> as *mut _,
+        vk::StructureType::FORMAT_PROPERTIES_3 => ar.copy(p as *const vk::FormatProperties3<'static>) as *mut vk::FormatProperties3<'static> as *mut _,
+        vk::StructureType::FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR => ar.copy(p as *const vk::FragmentShadingRateAttachmentInfoKHR<'static>) as *mut vk::FragmentShadingRateAttachmentInfoKHR<'static> as *mut _,
+        vk::StructureType::FRAME_BOUNDARY_EXT => { let c: &mut vk::FrameBoundaryEXT<'static> = ar.copy(p as *const vk::FrameBoundaryEXT<'static>); tr_in_VkFrameBoundaryEXT(map, ar, c); c as *mut vk::FrameBoundaryEXT<'static> as *mut _ }
+        vk::StructureType::FRAMEBUFFER_ATTACHMENT_IMAGE_INFO => ar.copy(p as *const vk::FramebufferAttachmentImageInfo<'static>) as *mut vk::FramebufferAttachmentImageInfo<'static> as *mut _,
+        vk::StructureType::FRAMEBUFFER_ATTACHMENTS_CREATE_INFO => ar.copy(p as *const vk::FramebufferAttachmentsCreateInfo<'static>) as *mut vk::FramebufferAttachmentsCreateInfo<'static> as *mut _,
         vk::StructureType::FRAMEBUFFER_CREATE_INFO => { let c: &mut vk::FramebufferCreateInfo<'static> = ar.copy(p as *const vk::FramebufferCreateInfo<'static>); tr_in_VkFramebufferCreateInfo(map, ar, c); c as *mut vk::FramebufferCreateInfo<'static> as *mut _ }
-        vk::StructureType::GRAPHICS_PIPELINE_CREATE_INFO => ar.copy(p as *const vk::GraphicsPipelineCreateInfo<'static>) as *mut vk::GraphicsPipelineCreateInfo<'static> as *mut _,
-        vk::StructureType::IMAGE_CREATE_INFO => ar.copy(p as *const vk::ImageCreateInfo<'static>) as *mut vk::ImageCreateInfo<'static> as *mut _,
+        vk::StructureType::FRAMEBUFFER_MIXED_SAMPLES_COMBINATION_NV => ar.copy(p as *const vk::FramebufferMixedSamplesCombinationNV<'static>) as *mut vk::FramebufferMixedSamplesCombinationNV<'static> as *mut _,
+        vk::StructureType::GENERATED_COMMANDS_INFO_NV => { let c: &mut vk::GeneratedCommandsInfoNV<'static> = ar.copy(p as *const vk::GeneratedCommandsInfoNV<'static>); tr_in_VkGeneratedCommandsInfoNV(map, ar, c); c as *mut vk::GeneratedCommandsInfoNV<'static> as *mut _ }
+        vk::StructureType::GENERATED_COMMANDS_MEMORY_REQUIREMENTS_INFO_NV => { let c: &mut vk::GeneratedCommandsMemoryRequirementsInfoNV<'static> = ar.copy(p as *const vk::GeneratedCommandsMemoryRequirementsInfoNV<'static>); tr_in_VkGeneratedCommandsMemoryRequirementsInfoNV(map, ar, c); c as *mut vk::GeneratedCommandsMemoryRequirementsInfoNV<'static> as *mut _ }
+        vk::StructureType::GEOMETRY_AABB_NV => { let c: &mut vk::GeometryAABBNV<'static> = ar.copy(p as *const vk::GeometryAABBNV<'static>); tr_in_VkGeometryAABBNV(map, ar, c); c as *mut vk::GeometryAABBNV<'static> as *mut _ }
+        vk::StructureType::GEOMETRY_NV => { let c: &mut vk::GeometryNV<'static> = ar.copy(p as *const vk::GeometryNV<'static>); tr_in_VkGeometryNV(map, ar, c); c as *mut vk::GeometryNV<'static> as *mut _ }
+        vk::StructureType::GEOMETRY_TRIANGLES_NV => { let c: &mut vk::GeometryTrianglesNV<'static> = ar.copy(p as *const vk::GeometryTrianglesNV<'static>); tr_in_VkGeometryTrianglesNV(map, ar, c); c as *mut vk::GeometryTrianglesNV<'static> as *mut _ }
+        vk::StructureType::GET_LATENCY_MARKER_INFO_NV => ar.copy(p as *const vk::GetLatencyMarkerInfoNV<'static>) as *mut vk::GetLatencyMarkerInfoNV<'static> as *mut _,
+        vk::StructureType::GRAPHICS_PIPELINE_CREATE_INFO => { let c: &mut vk::GraphicsPipelineCreateInfo<'static> = ar.copy(p as *const vk::GraphicsPipelineCreateInfo<'static>); tr_in_VkGraphicsPipelineCreateInfo(map, ar, c); c as *mut vk::GraphicsPipelineCreateInfo<'static> as *mut _ }
+        vk::StructureType::GRAPHICS_PIPELINE_LIBRARY_CREATE_INFO_EXT => ar.copy(p as *const vk::GraphicsPipelineLibraryCreateInfoEXT<'static>) as *mut vk::GraphicsPipelineLibraryCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::GRAPHICS_PIPELINE_SHADER_GROUPS_CREATE_INFO_NV => { let c: &mut vk::GraphicsPipelineShaderGroupsCreateInfoNV<'static> = ar.copy(p as *const vk::GraphicsPipelineShaderGroupsCreateInfoNV<'static>); tr_in_VkGraphicsPipelineShaderGroupsCreateInfoNV(map, ar, c); c as *mut vk::GraphicsPipelineShaderGroupsCreateInfoNV<'static> as *mut _ }
+        vk::StructureType::GRAPHICS_SHADER_GROUP_CREATE_INFO_NV => { let c: &mut vk::GraphicsShaderGroupCreateInfoNV<'static> = ar.copy(p as *const vk::GraphicsShaderGroupCreateInfoNV<'static>); tr_in_VkGraphicsShaderGroupCreateInfoNV(map, ar, c); c as *mut vk::GraphicsShaderGroupCreateInfoNV<'static> as *mut _ }
+        vk::StructureType::HDR_METADATA_EXT => ar.copy(p as *const vk::HdrMetadataEXT<'static>) as *mut vk::HdrMetadataEXT<'static> as *mut _,
+        vk::StructureType::HEADLESS_SURFACE_CREATE_INFO_EXT => ar.copy(p as *const vk::HeadlessSurfaceCreateInfoEXT<'static>) as *mut vk::HeadlessSurfaceCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::HOST_IMAGE_COPY_DEVICE_PERFORMANCE_QUERY_EXT => ar.copy(p as *const vk::HostImageCopyDevicePerformanceQueryEXT<'static>) as *mut vk::HostImageCopyDevicePerformanceQueryEXT<'static> as *mut _,
+        vk::StructureType::HOST_IMAGE_LAYOUT_TRANSITION_INFO_EXT => { let c: &mut vk::HostImageLayoutTransitionInfoEXT<'static> = ar.copy(p as *const vk::HostImageLayoutTransitionInfoEXT<'static>); tr_in_VkHostImageLayoutTransitionInfo(map, ar, c); c as *mut vk::HostImageLayoutTransitionInfoEXT<'static> as *mut _ }
+        vk::StructureType::IOS_SURFACE_CREATE_INFO_MVK => ar.copy(p as *const vk::IOSSurfaceCreateInfoMVK<'static>) as *mut vk::IOSSurfaceCreateInfoMVK<'static> as *mut _,
+        vk::StructureType::IMAGE_BLIT_2 => ar.copy(p as *const vk::ImageBlit2<'static>) as *mut vk::ImageBlit2<'static> as *mut _,
+        vk::StructureType::IMAGE_CAPTURE_DESCRIPTOR_DATA_INFO_EXT => { let c: &mut vk::ImageCaptureDescriptorDataInfoEXT<'static> = ar.copy(p as *const vk::ImageCaptureDescriptorDataInfoEXT<'static>); tr_in_VkImageCaptureDescriptorDataInfoEXT(map, ar, c); c as *mut vk::ImageCaptureDescriptorDataInfoEXT<'static> as *mut _ }
+        vk::StructureType::IMAGE_COMPRESSION_CONTROL_EXT => ar.copy(p as *const vk::ImageCompressionControlEXT<'static>) as *mut vk::ImageCompressionControlEXT<'static> as *mut _,
+        vk::StructureType::IMAGE_COMPRESSION_PROPERTIES_EXT => ar.copy(p as *const vk::ImageCompressionPropertiesEXT<'static>) as *mut vk::ImageCompressionPropertiesEXT<'static> as *mut _,
+        vk::StructureType::IMAGE_CONSTRAINTS_INFO_FUCHSIA => { let c: &mut vk::ImageConstraintsInfoFUCHSIA<'static> = ar.copy(p as *const vk::ImageConstraintsInfoFUCHSIA<'static>); tr_in_VkImageConstraintsInfoFUCHSIA(map, ar, c); c as *mut vk::ImageConstraintsInfoFUCHSIA<'static> as *mut _ }
+        vk::StructureType::IMAGE_COPY_2 => ar.copy(p as *const vk::ImageCopy2<'static>) as *mut vk::ImageCopy2<'static> as *mut _,
+        vk::StructureType::IMAGE_CREATE_INFO => { let c: &mut vk::ImageCreateInfo<'static> = ar.copy(p as *const vk::ImageCreateInfo<'static>); tr_in_VkImageCreateInfo(map, ar, c); c as *mut vk::ImageCreateInfo<'static> as *mut _ }
+        vk::StructureType::IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT => ar.copy(p as *const vk::ImageDrmFormatModifierExplicitCreateInfoEXT<'static>) as *mut vk::ImageDrmFormatModifierExplicitCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::IMAGE_DRM_FORMAT_MODIFIER_LIST_CREATE_INFO_EXT => ar.copy(p as *const vk::ImageDrmFormatModifierListCreateInfoEXT<'static>) as *mut vk::ImageDrmFormatModifierListCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::IMAGE_DRM_FORMAT_MODIFIER_PROPERTIES_EXT => ar.copy(p as *const vk::ImageDrmFormatModifierPropertiesEXT<'static>) as *mut vk::ImageDrmFormatModifierPropertiesEXT<'static> as *mut _,
+        vk::StructureType::IMAGE_FORMAT_CONSTRAINTS_INFO_FUCHSIA => { let c: &mut vk::ImageFormatConstraintsInfoFUCHSIA<'static> = ar.copy(p as *const vk::ImageFormatConstraintsInfoFUCHSIA<'static>); tr_in_VkImageFormatConstraintsInfoFUCHSIA(map, ar, c); c as *mut vk::ImageFormatConstraintsInfoFUCHSIA<'static> as *mut _ }
+        vk::StructureType::IMAGE_FORMAT_LIST_CREATE_INFO => ar.copy(p as *const vk::ImageFormatListCreateInfo<'static>) as *mut vk::ImageFormatListCreateInfo<'static> as *mut _,
+        vk::StructureType::IMAGE_FORMAT_PROPERTIES_2 => ar.copy(p as *const vk::ImageFormatProperties2<'static>) as *mut vk::ImageFormatProperties2<'static> as *mut _,
         vk::StructureType::IMAGE_MEMORY_BARRIER => { let c: &mut vk::ImageMemoryBarrier<'static> = ar.copy(p as *const vk::ImageMemoryBarrier<'static>); tr_in_VkImageMemoryBarrier(map, ar, c); c as *mut vk::ImageMemoryBarrier<'static> as *mut _ }
+        vk::StructureType::IMAGE_MEMORY_BARRIER_2 => { let c: &mut vk::ImageMemoryBarrier2<'static> = ar.copy(p as *const vk::ImageMemoryBarrier2<'static>); tr_in_VkImageMemoryBarrier2(map, ar, c); c as *mut vk::ImageMemoryBarrier2<'static> as *mut _ }
+        vk::StructureType::IMAGE_MEMORY_REQUIREMENTS_INFO_2 => { let c: &mut vk::ImageMemoryRequirementsInfo2<'static> = ar.copy(p as *const vk::ImageMemoryRequirementsInfo2<'static>); tr_in_VkImageMemoryRequirementsInfo2(map, ar, c); c as *mut vk::ImageMemoryRequirementsInfo2<'static> as *mut _ }
+        vk::StructureType::IMAGEPIPE_SURFACE_CREATE_INFO_FUCHSIA => ar.copy(p as *const vk::ImagePipeSurfaceCreateInfoFUCHSIA<'static>) as *mut vk::ImagePipeSurfaceCreateInfoFUCHSIA<'static> as *mut _,
+        vk::StructureType::IMAGE_PLANE_MEMORY_REQUIREMENTS_INFO => ar.copy(p as *const vk::ImagePlaneMemoryRequirementsInfo<'static>) as *mut vk::ImagePlaneMemoryRequirementsInfo<'static> as *mut _,
+        vk::StructureType::IMAGE_RESOLVE_2 => ar.copy(p as *const vk::ImageResolve2<'static>) as *mut vk::ImageResolve2<'static> as *mut _,
+        vk::StructureType::IMAGE_SPARSE_MEMORY_REQUIREMENTS_INFO_2 => { let c: &mut vk::ImageSparseMemoryRequirementsInfo2<'static> = ar.copy(p as *const vk::ImageSparseMemoryRequirementsInfo2<'static>); tr_in_VkImageSparseMemoryRequirementsInfo2(map, ar, c); c as *mut vk::ImageSparseMemoryRequirementsInfo2<'static> as *mut _ }
+        vk::StructureType::IMAGE_STENCIL_USAGE_CREATE_INFO => ar.copy(p as *const vk::ImageStencilUsageCreateInfo<'static>) as *mut vk::ImageStencilUsageCreateInfo<'static> as *mut _,
+        vk::StructureType::IMAGE_SUBRESOURCE_2_KHR => ar.copy(p as *const vk::ImageSubresource2KHR<'static>) as *mut vk::ImageSubresource2KHR<'static> as *mut _,
+        vk::StructureType::IMAGE_SWAPCHAIN_CREATE_INFO_KHR => { let c: &mut vk::ImageSwapchainCreateInfoKHR<'static> = ar.copy(p as *const vk::ImageSwapchainCreateInfoKHR<'static>); tr_in_VkImageSwapchainCreateInfoKHR(map, ar, c); c as *mut vk::ImageSwapchainCreateInfoKHR<'static> as *mut _ }
+        vk::StructureType::IMAGE_TO_MEMORY_COPY_EXT => ar.copy(p as *const vk::ImageToMemoryCopyEXT<'static>) as *mut vk::ImageToMemoryCopyEXT<'static> as *mut _,
+        vk::StructureType::IMAGE_VIEW_ASTC_DECODE_MODE_EXT => ar.copy(p as *const vk::ImageViewASTCDecodeModeEXT<'static>) as *mut vk::ImageViewASTCDecodeModeEXT<'static> as *mut _,
+        vk::StructureType::IMAGE_VIEW_ADDRESS_PROPERTIES_NVX => ar.copy(p as *const vk::ImageViewAddressPropertiesNVX<'static>) as *mut vk::ImageViewAddressPropertiesNVX<'static> as *mut _,
+        vk::StructureType::IMAGE_VIEW_CAPTURE_DESCRIPTOR_DATA_INFO_EXT => { let c: &mut vk::ImageViewCaptureDescriptorDataInfoEXT<'static> = ar.copy(p as *const vk::ImageViewCaptureDescriptorDataInfoEXT<'static>); tr_in_VkImageViewCaptureDescriptorDataInfoEXT(map, ar, c); c as *mut vk::ImageViewCaptureDescriptorDataInfoEXT<'static> as *mut _ }
         vk::StructureType::IMAGE_VIEW_CREATE_INFO => { let c: &mut vk::ImageViewCreateInfo<'static> = ar.copy(p as *const vk::ImageViewCreateInfo<'static>); tr_in_VkImageViewCreateInfo(map, ar, c); c as *mut vk::ImageViewCreateInfo<'static> as *mut _ }
+        vk::StructureType::IMAGE_VIEW_HANDLE_INFO_NVX => { let c: &mut vk::ImageViewHandleInfoNVX<'static> = ar.copy(p as *const vk::ImageViewHandleInfoNVX<'static>); tr_in_VkImageViewHandleInfoNVX(map, ar, c); c as *mut vk::ImageViewHandleInfoNVX<'static> as *mut _ }
+        vk::StructureType::IMAGE_VIEW_MIN_LOD_CREATE_INFO_EXT => ar.copy(p as *const vk::ImageViewMinLodCreateInfoEXT<'static>) as *mut vk::ImageViewMinLodCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::IMAGE_VIEW_SAMPLE_WEIGHT_CREATE_INFO_QCOM => ar.copy(p as *const vk::ImageViewSampleWeightCreateInfoQCOM<'static>) as *mut vk::ImageViewSampleWeightCreateInfoQCOM<'static> as *mut _,
+        vk::StructureType::IMAGE_VIEW_SLICED_CREATE_INFO_EXT => ar.copy(p as *const vk::ImageViewSlicedCreateInfoEXT<'static>) as *mut vk::ImageViewSlicedCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::IMAGE_VIEW_USAGE_CREATE_INFO => ar.copy(p as *const vk::ImageViewUsageCreateInfo<'static>) as *mut vk::ImageViewUsageCreateInfo<'static> as *mut _,
+        vk::StructureType::IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID => ar.copy(p as *const vk::ImportAndroidHardwareBufferInfoANDROID<'static>) as *mut vk::ImportAndroidHardwareBufferInfoANDROID<'static> as *mut _,
+        vk::StructureType::IMPORT_FENCE_FD_INFO_KHR => { let c: &mut vk::ImportFenceFdInfoKHR<'static> = ar.copy(p as *const vk::ImportFenceFdInfoKHR<'static>); tr_in_VkImportFenceFdInfoKHR(map, ar, c); c as *mut vk::ImportFenceFdInfoKHR<'static> as *mut _ }
+        vk::StructureType::IMPORT_FENCE_WIN32_HANDLE_INFO_KHR => { let c: &mut vk::ImportFenceWin32HandleInfoKHR<'static> = ar.copy(p as *const vk::ImportFenceWin32HandleInfoKHR<'static>); tr_in_VkImportFenceWin32HandleInfoKHR(map, ar, c); c as *mut vk::ImportFenceWin32HandleInfoKHR<'static> as *mut _ }
+        vk::StructureType::IMPORT_MEMORY_BUFFER_COLLECTION_FUCHSIA => { let c: &mut vk::ImportMemoryBufferCollectionFUCHSIA<'static> = ar.copy(p as *const vk::ImportMemoryBufferCollectionFUCHSIA<'static>); tr_in_VkImportMemoryBufferCollectionFUCHSIA(map, ar, c); c as *mut vk::ImportMemoryBufferCollectionFUCHSIA<'static> as *mut _ }
+        vk::StructureType::IMPORT_MEMORY_FD_INFO_KHR => ar.copy(p as *const vk::ImportMemoryFdInfoKHR<'static>) as *mut vk::ImportMemoryFdInfoKHR<'static> as *mut _,
+        vk::StructureType::IMPORT_MEMORY_HOST_POINTER_INFO_EXT => ar.copy(p as *const vk::ImportMemoryHostPointerInfoEXT<'static>) as *mut vk::ImportMemoryHostPointerInfoEXT<'static> as *mut _,
+        vk::StructureType::IMPORT_MEMORY_WIN32_HANDLE_INFO_KHR => ar.copy(p as *const vk::ImportMemoryWin32HandleInfoKHR<'static>) as *mut vk::ImportMemoryWin32HandleInfoKHR<'static> as *mut _,
+        vk::StructureType::IMPORT_MEMORY_WIN32_HANDLE_INFO_NV => ar.copy(p as *const vk::ImportMemoryWin32HandleInfoNV<'static>) as *mut vk::ImportMemoryWin32HandleInfoNV<'static> as *mut _,
+        vk::StructureType::IMPORT_MEMORY_ZIRCON_HANDLE_INFO_FUCHSIA => ar.copy(p as *const vk::ImportMemoryZirconHandleInfoFUCHSIA<'static>) as *mut vk::ImportMemoryZirconHandleInfoFUCHSIA<'static> as *mut _,
+        vk::StructureType::IMPORT_METAL_BUFFER_INFO_EXT => ar.copy(p as *const vk::ImportMetalBufferInfoEXT<'static>) as *mut vk::ImportMetalBufferInfoEXT<'static> as *mut _,
+        vk::StructureType::IMPORT_METAL_IO_SURFACE_INFO_EXT => ar.copy(p as *const vk::ImportMetalIOSurfaceInfoEXT<'static>) as *mut vk::ImportMetalIOSurfaceInfoEXT<'static> as *mut _,
+        vk::StructureType::IMPORT_METAL_SHARED_EVENT_INFO_EXT => ar.copy(p as *const vk::ImportMetalSharedEventInfoEXT<'static>) as *mut vk::ImportMetalSharedEventInfoEXT<'static> as *mut _,
+        vk::StructureType::IMPORT_METAL_TEXTURE_INFO_EXT => ar.copy(p as *const vk::ImportMetalTextureInfoEXT<'static>) as *mut vk::ImportMetalTextureInfoEXT<'static> as *mut _,
+        vk::StructureType::IMPORT_SCREEN_BUFFER_INFO_QNX => ar.copy(p as *const vk::ImportScreenBufferInfoQNX<'static>) as *mut vk::ImportScreenBufferInfoQNX<'static> as *mut _,
+        vk::StructureType::IMPORT_SEMAPHORE_FD_INFO_KHR => { let c: &mut vk::ImportSemaphoreFdInfoKHR<'static> = ar.copy(p as *const vk::ImportSemaphoreFdInfoKHR<'static>); tr_in_VkImportSemaphoreFdInfoKHR(map, ar, c); c as *mut vk::ImportSemaphoreFdInfoKHR<'static> as *mut _ }
+        vk::StructureType::IMPORT_SEMAPHORE_WIN32_HANDLE_INFO_KHR => { let c: &mut vk::ImportSemaphoreWin32HandleInfoKHR<'static> = ar.copy(p as *const vk::ImportSemaphoreWin32HandleInfoKHR<'static>); tr_in_VkImportSemaphoreWin32HandleInfoKHR(map, ar, c); c as *mut vk::ImportSemaphoreWin32HandleInfoKHR<'static> as *mut _ }
+        vk::StructureType::IMPORT_SEMAPHORE_ZIRCON_HANDLE_INFO_FUCHSIA => { let c: &mut vk::ImportSemaphoreZirconHandleInfoFUCHSIA<'static> = ar.copy(p as *const vk::ImportSemaphoreZirconHandleInfoFUCHSIA<'static>); tr_in_VkImportSemaphoreZirconHandleInfoFUCHSIA(map, ar, c); c as *mut vk::ImportSemaphoreZirconHandleInfoFUCHSIA<'static> as *mut _ }
+        vk::StructureType::INDIRECT_COMMANDS_LAYOUT_CREATE_INFO_NV => { let c: &mut vk::IndirectCommandsLayoutCreateInfoNV<'static> = ar.copy(p as *const vk::IndirectCommandsLayoutCreateInfoNV<'static>); tr_in_VkIndirectCommandsLayoutCreateInfoNV(map, ar, c); c as *mut vk::IndirectCommandsLayoutCreateInfoNV<'static> as *mut _ }
+        vk::StructureType::INDIRECT_COMMANDS_LAYOUT_TOKEN_NV => { let c: &mut vk::IndirectCommandsLayoutTokenNV<'static> = ar.copy(p as *const vk::IndirectCommandsLayoutTokenNV<'static>); tr_in_VkIndirectCommandsLayoutTokenNV(map, ar, c); c as *mut vk::IndirectCommandsLayoutTokenNV<'static> as *mut _ }
+        vk::StructureType::INITIALIZE_PERFORMANCE_API_INFO_INTEL => ar.copy(p as *const vk::InitializePerformanceApiInfoINTEL<'static>) as *mut vk::InitializePerformanceApiInfoINTEL<'static> as *mut _,
         vk::StructureType::INSTANCE_CREATE_INFO => ar.copy(p as *const vk::InstanceCreateInfo<'static>) as *mut vk::InstanceCreateInfo<'static> as *mut _,
+        vk::StructureType::LATENCY_SLEEP_INFO_NV => { let c: &mut vk::LatencySleepInfoNV<'static> = ar.copy(p as *const vk::LatencySleepInfoNV<'static>); tr_in_VkLatencySleepInfoNV(map, ar, c); c as *mut vk::LatencySleepInfoNV<'static> as *mut _ }
+        vk::StructureType::LATENCY_SLEEP_MODE_INFO_NV => ar.copy(p as *const vk::LatencySleepModeInfoNV<'static>) as *mut vk::LatencySleepModeInfoNV<'static> as *mut _,
+        vk::StructureType::LATENCY_SUBMISSION_PRESENT_ID_NV => ar.copy(p as *const vk::LatencySubmissionPresentIdNV<'static>) as *mut vk::LatencySubmissionPresentIdNV<'static> as *mut _,
+        vk::StructureType::LATENCY_SURFACE_CAPABILITIES_NV => ar.copy(p as *const vk::LatencySurfaceCapabilitiesNV<'static>) as *mut vk::LatencySurfaceCapabilitiesNV<'static> as *mut _,
+        vk::StructureType::LATENCY_TIMINGS_FRAME_REPORT_NV => ar.copy(p as *const vk::LatencyTimingsFrameReportNV<'static>) as *mut vk::LatencyTimingsFrameReportNV<'static> as *mut _,
+        vk::StructureType::LAYER_SETTINGS_CREATE_INFO_EXT => ar.copy(p as *const vk::LayerSettingsCreateInfoEXT<'static>) as *mut vk::LayerSettingsCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::MACOS_SURFACE_CREATE_INFO_MVK => ar.copy(p as *const vk::MacOSSurfaceCreateInfoMVK<'static>) as *mut vk::MacOSSurfaceCreateInfoMVK<'static> as *mut _,
         vk::StructureType::MAPPED_MEMORY_RANGE => { let c: &mut vk::MappedMemoryRange<'static> = ar.copy(p as *const vk::MappedMemoryRange<'static>); tr_in_VkMappedMemoryRange(map, ar, c); c as *mut vk::MappedMemoryRange<'static> as *mut _ }
+        vk::StructureType::MEMORY_ALLOCATE_FLAGS_INFO => ar.copy(p as *const vk::MemoryAllocateFlagsInfo<'static>) as *mut vk::MemoryAllocateFlagsInfo<'static> as *mut _,
         vk::StructureType::MEMORY_ALLOCATE_INFO => ar.copy(p as *const vk::MemoryAllocateInfo<'static>) as *mut vk::MemoryAllocateInfo<'static> as *mut _,
         vk::StructureType::MEMORY_BARRIER => ar.copy(p as *const vk::MemoryBarrier<'static>) as *mut vk::MemoryBarrier<'static> as *mut _,
+        vk::StructureType::MEMORY_BARRIER_2 => ar.copy(p as *const vk::MemoryBarrier2<'static>) as *mut vk::MemoryBarrier2<'static> as *mut _,
+        vk::StructureType::MEMORY_DEDICATED_ALLOCATE_INFO => { let c: &mut vk::MemoryDedicatedAllocateInfo<'static> = ar.copy(p as *const vk::MemoryDedicatedAllocateInfo<'static>); tr_in_VkMemoryDedicatedAllocateInfo(map, ar, c); c as *mut vk::MemoryDedicatedAllocateInfo<'static> as *mut _ }
+        vk::StructureType::MEMORY_DEDICATED_REQUIREMENTS => ar.copy(p as *const vk::MemoryDedicatedRequirements<'static>) as *mut vk::MemoryDedicatedRequirements<'static> as *mut _,
+        vk::StructureType::MEMORY_FD_PROPERTIES_KHR => ar.copy(p as *const vk::MemoryFdPropertiesKHR<'static>) as *mut vk::MemoryFdPropertiesKHR<'static> as *mut _,
+        vk::StructureType::MEMORY_GET_ANDROID_HARDWARE_BUFFER_INFO_ANDROID => { let c: &mut vk::MemoryGetAndroidHardwareBufferInfoANDROID<'static> = ar.copy(p as *const vk::MemoryGetAndroidHardwareBufferInfoANDROID<'static>); tr_in_VkMemoryGetAndroidHardwareBufferInfoANDROID(map, ar, c); c as *mut vk::MemoryGetAndroidHardwareBufferInfoANDROID<'static> as *mut _ }
+        vk::StructureType::MEMORY_GET_FD_INFO_KHR => { let c: &mut vk::MemoryGetFdInfoKHR<'static> = ar.copy(p as *const vk::MemoryGetFdInfoKHR<'static>); tr_in_VkMemoryGetFdInfoKHR(map, ar, c); c as *mut vk::MemoryGetFdInfoKHR<'static> as *mut _ }
+        vk::StructureType::MEMORY_GET_REMOTE_ADDRESS_INFO_NV => { let c: &mut vk::MemoryGetRemoteAddressInfoNV<'static> = ar.copy(p as *const vk::MemoryGetRemoteAddressInfoNV<'static>); tr_in_VkMemoryGetRemoteAddressInfoNV(map, ar, c); c as *mut vk::MemoryGetRemoteAddressInfoNV<'static> as *mut _ }
+        vk::StructureType::MEMORY_GET_WIN32_HANDLE_INFO_KHR => { let c: &mut vk::MemoryGetWin32HandleInfoKHR<'static> = ar.copy(p as *const vk::MemoryGetWin32HandleInfoKHR<'static>); tr_in_VkMemoryGetWin32HandleInfoKHR(map, ar, c); c as *mut vk::MemoryGetWin32HandleInfoKHR<'static> as *mut _ }
+        vk::StructureType::MEMORY_GET_ZIRCON_HANDLE_INFO_FUCHSIA => { let c: &mut vk::MemoryGetZirconHandleInfoFUCHSIA<'static> = ar.copy(p as *const vk::MemoryGetZirconHandleInfoFUCHSIA<'static>); tr_in_VkMemoryGetZirconHandleInfoFUCHSIA(map, ar, c); c as *mut vk::MemoryGetZirconHandleInfoFUCHSIA<'static> as *mut _ }
+        vk::StructureType::MEMORY_HOST_POINTER_PROPERTIES_EXT => ar.copy(p as *const vk::MemoryHostPointerPropertiesEXT<'static>) as *mut vk::MemoryHostPointerPropertiesEXT<'static> as *mut _,
+        vk::StructureType::MEMORY_MAP_INFO_KHR => { let c: &mut vk::MemoryMapInfoKHR<'static> = ar.copy(p as *const vk::MemoryMapInfoKHR<'static>); tr_in_VkMemoryMapInfo(map, ar, c); c as *mut vk::MemoryMapInfoKHR<'static> as *mut _ }
+        vk::StructureType::MEMORY_MAP_PLACED_INFO_EXT => ar.copy(p as *const vk::MemoryMapPlacedInfoEXT<'static>) as *mut vk::MemoryMapPlacedInfoEXT<'static> as *mut _,
+        vk::StructureType::MEMORY_OPAQUE_CAPTURE_ADDRESS_ALLOCATE_INFO => ar.copy(p as *const vk::MemoryOpaqueCaptureAddressAllocateInfo<'static>) as *mut vk::MemoryOpaqueCaptureAddressAllocateInfo<'static> as *mut _,
+        vk::StructureType::MEMORY_PRIORITY_ALLOCATE_INFO_EXT => ar.copy(p as *const vk::MemoryPriorityAllocateInfoEXT<'static>) as *mut vk::MemoryPriorityAllocateInfoEXT<'static> as *mut _,
+        vk::StructureType::MEMORY_REQUIREMENTS_2 => ar.copy(p as *const vk::MemoryRequirements2<'static>) as *mut vk::MemoryRequirements2<'static> as *mut _,
+        vk::StructureType::MEMORY_TO_IMAGE_COPY_EXT => ar.copy(p as *const vk::MemoryToImageCopyEXT<'static>) as *mut vk::MemoryToImageCopyEXT<'static> as *mut _,
+        vk::StructureType::MEMORY_UNMAP_INFO_KHR => { let c: &mut vk::MemoryUnmapInfoKHR<'static> = ar.copy(p as *const vk::MemoryUnmapInfoKHR<'static>); tr_in_VkMemoryUnmapInfo(map, ar, c); c as *mut vk::MemoryUnmapInfoKHR<'static> as *mut _ }
+        vk::StructureType::MEMORY_WIN32_HANDLE_PROPERTIES_KHR => ar.copy(p as *const vk::MemoryWin32HandlePropertiesKHR<'static>) as *mut vk::MemoryWin32HandlePropertiesKHR<'static> as *mut _,
+        vk::StructureType::MEMORY_ZIRCON_HANDLE_PROPERTIES_FUCHSIA => ar.copy(p as *const vk::MemoryZirconHandlePropertiesFUCHSIA<'static>) as *mut vk::MemoryZirconHandlePropertiesFUCHSIA<'static> as *mut _,
+        vk::StructureType::METAL_SURFACE_CREATE_INFO_EXT => ar.copy(p as *const vk::MetalSurfaceCreateInfoEXT<'static>) as *mut vk::MetalSurfaceCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::MICROMAP_BUILD_INFO_EXT => { let c: &mut vk::MicromapBuildInfoEXT<'static> = ar.copy(p as *const vk::MicromapBuildInfoEXT<'static>); tr_in_VkMicromapBuildInfoEXT(map, ar, c); c as *mut vk::MicromapBuildInfoEXT<'static> as *mut _ }
+        vk::StructureType::MICROMAP_BUILD_SIZES_INFO_EXT => ar.copy(p as *const vk::MicromapBuildSizesInfoEXT<'static>) as *mut vk::MicromapBuildSizesInfoEXT<'static> as *mut _,
+        vk::StructureType::MICROMAP_CREATE_INFO_EXT => { let c: &mut vk::MicromapCreateInfoEXT<'static> = ar.copy(p as *const vk::MicromapCreateInfoEXT<'static>); tr_in_VkMicromapCreateInfoEXT(map, ar, c); c as *mut vk::MicromapCreateInfoEXT<'static> as *mut _ }
+        vk::StructureType::MICROMAP_VERSION_INFO_EXT => ar.copy(p as *const vk::MicromapVersionInfoEXT<'static>) as *mut vk::MicromapVersionInfoEXT<'static> as *mut _,
+        vk::StructureType::MULTISAMPLE_PROPERTIES_EXT => ar.copy(p as *const vk::MultisamplePropertiesEXT<'static>) as *mut vk::MultisamplePropertiesEXT<'static> as *mut _,
+        vk::StructureType::MULTISAMPLED_RENDER_TO_SINGLE_SAMPLED_INFO_EXT => ar.copy(p as *const vk::MultisampledRenderToSingleSampledInfoEXT<'static>) as *mut vk::MultisampledRenderToSingleSampledInfoEXT<'static> as *mut _,
+        vk::StructureType::MULTIVIEW_PER_VIEW_ATTRIBUTES_INFO_NVX => ar.copy(p as *const vk::MultiviewPerViewAttributesInfoNVX<'static>) as *mut vk::MultiviewPerViewAttributesInfoNVX<'static> as *mut _,
+        vk::StructureType::MUTABLE_DESCRIPTOR_TYPE_CREATE_INFO_EXT => ar.copy(p as *const vk::MutableDescriptorTypeCreateInfoEXT<'static>) as *mut vk::MutableDescriptorTypeCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::NATIVE_BUFFER_ANDROID => ar.copy(p as *const vk::NativeBufferANDROID<'static>) as *mut vk::NativeBufferANDROID<'static> as *mut _,
+        vk::StructureType::OPAQUE_CAPTURE_DESCRIPTOR_DATA_CREATE_INFO_EXT => ar.copy(p as *const vk::OpaqueCaptureDescriptorDataCreateInfoEXT<'static>) as *mut vk::OpaqueCaptureDescriptorDataCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::OPTICAL_FLOW_EXECUTE_INFO_NV => ar.copy(p as *const vk::OpticalFlowExecuteInfoNV<'static>) as *mut vk::OpticalFlowExecuteInfoNV<'static> as *mut _,
+        vk::StructureType::OPTICAL_FLOW_IMAGE_FORMAT_INFO_NV => ar.copy(p as *const vk::OpticalFlowImageFormatInfoNV<'static>) as *mut vk::OpticalFlowImageFormatInfoNV<'static> as *mut _,
+        vk::StructureType::OPTICAL_FLOW_IMAGE_FORMAT_PROPERTIES_NV => ar.copy(p as *const vk::OpticalFlowImageFormatPropertiesNV<'static>) as *mut vk::OpticalFlowImageFormatPropertiesNV<'static> as *mut _,
+        vk::StructureType::OPTICAL_FLOW_SESSION_CREATE_INFO_NV => ar.copy(p as *const vk::OpticalFlowSessionCreateInfoNV<'static>) as *mut vk::OpticalFlowSessionCreateInfoNV<'static> as *mut _,
+        vk::StructureType::OPTICAL_FLOW_SESSION_CREATE_PRIVATE_DATA_INFO_NV => ar.copy(p as *const vk::OpticalFlowSessionCreatePrivateDataInfoNV<'static>) as *mut vk::OpticalFlowSessionCreatePrivateDataInfoNV<'static> as *mut _,
+        vk::StructureType::OUT_OF_BAND_QUEUE_TYPE_INFO_NV => ar.copy(p as *const vk::OutOfBandQueueTypeInfoNV<'static>) as *mut vk::OutOfBandQueueTypeInfoNV<'static> as *mut _,
+        vk::StructureType::PERFORMANCE_CONFIGURATION_ACQUIRE_INFO_INTEL => ar.copy(p as *const vk::PerformanceConfigurationAcquireInfoINTEL<'static>) as *mut vk::PerformanceConfigurationAcquireInfoINTEL<'static> as *mut _,
+        vk::StructureType::PERFORMANCE_COUNTER_DESCRIPTION_KHR => ar.copy(p as *const vk::PerformanceCounterDescriptionKHR<'static>) as *mut vk::PerformanceCounterDescriptionKHR<'static> as *mut _,
+        vk::StructureType::PERFORMANCE_COUNTER_KHR => ar.copy(p as *const vk::PerformanceCounterKHR<'static>) as *mut vk::PerformanceCounterKHR<'static> as *mut _,
+        vk::StructureType::PERFORMANCE_MARKER_INFO_INTEL => ar.copy(p as *const vk::PerformanceMarkerInfoINTEL<'static>) as *mut vk::PerformanceMarkerInfoINTEL<'static> as *mut _,
+        vk::StructureType::PERFORMANCE_OVERRIDE_INFO_INTEL => ar.copy(p as *const vk::PerformanceOverrideInfoINTEL<'static>) as *mut vk::PerformanceOverrideInfoINTEL<'static> as *mut _,
+        vk::StructureType::PERFORMANCE_QUERY_SUBMIT_INFO_KHR => ar.copy(p as *const vk::PerformanceQuerySubmitInfoKHR<'static>) as *mut vk::PerformanceQuerySubmitInfoKHR<'static> as *mut _,
+        vk::StructureType::PERFORMANCE_STREAM_MARKER_INFO_INTEL => ar.copy(p as *const vk::PerformanceStreamMarkerInfoINTEL<'static>) as *mut vk::PerformanceStreamMarkerInfoINTEL<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_16BIT_STORAGE_FEATURES => ar.copy(p as *const vk::PhysicalDevice16BitStorageFeatures<'static>) as *mut vk::PhysicalDevice16BitStorageFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_4444_FORMATS_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDevice4444FormatsFeaturesEXT<'static>) as *mut vk::PhysicalDevice4444FormatsFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_8BIT_STORAGE_FEATURES => ar.copy(p as *const vk::PhysicalDevice8BitStorageFeatures<'static>) as *mut vk::PhysicalDevice8BitStorageFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_ASTC_DECODE_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceASTCDecodeFeaturesEXT<'static>) as *mut vk::PhysicalDeviceASTCDecodeFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceAccelerationStructureFeaturesKHR<'static>) as *mut vk::PhysicalDeviceAccelerationStructureFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDeviceAccelerationStructurePropertiesKHR<'static>) as *mut vk::PhysicalDeviceAccelerationStructurePropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_ADDRESS_BINDING_REPORT_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceAddressBindingReportFeaturesEXT<'static>) as *mut vk::PhysicalDeviceAddressBindingReportFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_AMIGO_PROFILING_FEATURES_SEC => ar.copy(p as *const vk::PhysicalDeviceAmigoProfilingFeaturesSEC<'static>) as *mut vk::PhysicalDeviceAmigoProfilingFeaturesSEC<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_BLEND_OPERATION_ADVANCED_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceBlendOperationAdvancedFeaturesEXT<'static>) as *mut vk::PhysicalDeviceBlendOperationAdvancedFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_BLEND_OPERATION_ADVANCED_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceBlendOperationAdvancedPropertiesEXT<'static>) as *mut vk::PhysicalDeviceBlendOperationAdvancedPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_BORDER_COLOR_SWIZZLE_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceBorderColorSwizzleFeaturesEXT<'static>) as *mut vk::PhysicalDeviceBorderColorSwizzleFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES => ar.copy(p as *const vk::PhysicalDeviceBufferDeviceAddressFeatures<'static>) as *mut vk::PhysicalDeviceBufferDeviceAddressFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceBufferDeviceAddressFeaturesEXT<'static>) as *mut vk::PhysicalDeviceBufferDeviceAddressFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CLUSTER_CULLING_SHADER_FEATURES_HUAWEI => ar.copy(p as *const vk::PhysicalDeviceClusterCullingShaderFeaturesHUAWEI<'static>) as *mut vk::PhysicalDeviceClusterCullingShaderFeaturesHUAWEI<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CLUSTER_CULLING_SHADER_PROPERTIES_HUAWEI => ar.copy(p as *const vk::PhysicalDeviceClusterCullingShaderPropertiesHUAWEI<'static>) as *mut vk::PhysicalDeviceClusterCullingShaderPropertiesHUAWEI<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_COHERENT_MEMORY_FEATURES_AMD => ar.copy(p as *const vk::PhysicalDeviceCoherentMemoryFeaturesAMD<'static>) as *mut vk::PhysicalDeviceCoherentMemoryFeaturesAMD<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_COLOR_WRITE_ENABLE_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceColorWriteEnableFeaturesEXT<'static>) as *mut vk::PhysicalDeviceColorWriteEnableFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_COMPUTE_SHADER_DERIVATIVES_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceComputeShaderDerivativesFeaturesNV<'static>) as *mut vk::PhysicalDeviceComputeShaderDerivativesFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CONDITIONAL_RENDERING_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceConditionalRenderingFeaturesEXT<'static>) as *mut vk::PhysicalDeviceConditionalRenderingFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CONSERVATIVE_RASTERIZATION_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceConservativeRasterizationPropertiesEXT<'static>) as *mut vk::PhysicalDeviceConservativeRasterizationPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceCooperativeMatrixFeaturesKHR<'static>) as *mut vk::PhysicalDeviceCooperativeMatrixFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceCooperativeMatrixFeaturesNV<'static>) as *mut vk::PhysicalDeviceCooperativeMatrixFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_COOPERATIVE_MATRIX_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDeviceCooperativeMatrixPropertiesKHR<'static>) as *mut vk::PhysicalDeviceCooperativeMatrixPropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_COOPERATIVE_MATRIX_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceCooperativeMatrixPropertiesNV<'static>) as *mut vk::PhysicalDeviceCooperativeMatrixPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_COPY_MEMORY_INDIRECT_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceCopyMemoryIndirectFeaturesNV<'static>) as *mut vk::PhysicalDeviceCopyMemoryIndirectFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_COPY_MEMORY_INDIRECT_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceCopyMemoryIndirectPropertiesNV<'static>) as *mut vk::PhysicalDeviceCopyMemoryIndirectPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CORNER_SAMPLED_IMAGE_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceCornerSampledImageFeaturesNV<'static>) as *mut vk::PhysicalDeviceCornerSampledImageFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_COVERAGE_REDUCTION_MODE_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceCoverageReductionModeFeaturesNV<'static>) as *mut vk::PhysicalDeviceCoverageReductionModeFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CUBIC_CLAMP_FEATURES_QCOM => ar.copy(p as *const vk::PhysicalDeviceCubicClampFeaturesQCOM<'static>) as *mut vk::PhysicalDeviceCubicClampFeaturesQCOM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CUBIC_WEIGHTS_FEATURES_QCOM => ar.copy(p as *const vk::PhysicalDeviceCubicWeightsFeaturesQCOM<'static>) as *mut vk::PhysicalDeviceCubicWeightsFeaturesQCOM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CUDA_KERNEL_LAUNCH_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceCudaKernelLaunchFeaturesNV<'static>) as *mut vk::PhysicalDeviceCudaKernelLaunchFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CUDA_KERNEL_LAUNCH_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceCudaKernelLaunchPropertiesNV<'static>) as *mut vk::PhysicalDeviceCudaKernelLaunchPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CUSTOM_BORDER_COLOR_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceCustomBorderColorFeaturesEXT<'static>) as *mut vk::PhysicalDeviceCustomBorderColorFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_CUSTOM_BORDER_COLOR_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceCustomBorderColorPropertiesEXT<'static>) as *mut vk::PhysicalDeviceCustomBorderColorPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DEPTH_BIAS_CONTROL_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceDepthBiasControlFeaturesEXT<'static>) as *mut vk::PhysicalDeviceDepthBiasControlFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DEPTH_CLAMP_ZERO_ONE_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceDepthClampZeroOneFeaturesEXT<'static>) as *mut vk::PhysicalDeviceDepthClampZeroOneFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DEPTH_CLIP_CONTROL_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceDepthClipControlFeaturesEXT<'static>) as *mut vk::PhysicalDeviceDepthClipControlFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DEPTH_CLIP_ENABLE_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceDepthClipEnableFeaturesEXT<'static>) as *mut vk::PhysicalDeviceDepthClipEnableFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DEPTH_STENCIL_RESOLVE_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceDepthStencilResolveProperties<'static>) as *mut vk::PhysicalDeviceDepthStencilResolveProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceDescriptorBufferFeaturesEXT<'static>) as *mut vk::PhysicalDeviceDescriptorBufferFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceDescriptorBufferPropertiesEXT<'static>) as *mut vk::PhysicalDeviceDescriptorBufferPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES => ar.copy(p as *const vk::PhysicalDeviceDescriptorIndexingFeatures<'static>) as *mut vk::PhysicalDeviceDescriptorIndexingFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceDescriptorIndexingProperties<'static>) as *mut vk::PhysicalDeviceDescriptorIndexingProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DEVICE_GENERATED_COMMANDS_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceDeviceGeneratedCommandsFeaturesNV<'static>) as *mut vk::PhysicalDeviceDeviceGeneratedCommandsFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DEVICE_GENERATED_COMMANDS_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceDeviceGeneratedCommandsPropertiesNV<'static>) as *mut vk::PhysicalDeviceDeviceGeneratedCommandsPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DEVICE_MEMORY_REPORT_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceDeviceMemoryReportFeaturesEXT<'static>) as *mut vk::PhysicalDeviceDeviceMemoryReportFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DIAGNOSTICS_CONFIG_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceDiagnosticsConfigFeaturesNV<'static>) as *mut vk::PhysicalDeviceDiagnosticsConfigFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DISCARD_RECTANGLE_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceDiscardRectanglePropertiesEXT<'static>) as *mut vk::PhysicalDeviceDiscardRectanglePropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DISPLACEMENT_MICROMAP_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceDisplacementMicromapFeaturesNV<'static>) as *mut vk::PhysicalDeviceDisplacementMicromapFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DISPLACEMENT_MICROMAP_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceDisplacementMicromapPropertiesNV<'static>) as *mut vk::PhysicalDeviceDisplacementMicromapPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DRIVER_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceDriverProperties<'static>) as *mut vk::PhysicalDeviceDriverProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DRM_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceDrmPropertiesEXT<'static>) as *mut vk::PhysicalDeviceDrmPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES => ar.copy(p as *const vk::PhysicalDeviceDynamicRenderingFeatures<'static>) as *mut vk::PhysicalDeviceDynamicRenderingFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_DYNAMIC_RENDERING_LOCAL_READ_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceDynamicRenderingLocalReadFeaturesKHR<'static>) as *mut vk::PhysicalDeviceDynamicRenderingLocalReadFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXCLUSIVE_SCISSOR_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceExclusiveScissorFeaturesNV<'static>) as *mut vk::PhysicalDeviceExclusiveScissorFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_2_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceExtendedDynamicState2FeaturesEXT<'static>) as *mut vk::PhysicalDeviceExtendedDynamicState2FeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT<'static>) as *mut vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceExtendedDynamicState3PropertiesEXT<'static>) as *mut vk::PhysicalDeviceExtendedDynamicState3PropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT<'static>) as *mut vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTENDED_SPARSE_ADDRESS_SPACE_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceExtendedSparseAddressSpaceFeaturesNV<'static>) as *mut vk::PhysicalDeviceExtendedSparseAddressSpaceFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_BUFFER_INFO => ar.copy(p as *const vk::PhysicalDeviceExternalBufferInfo<'static>) as *mut vk::PhysicalDeviceExternalBufferInfo<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_FENCE_INFO => ar.copy(p as *const vk::PhysicalDeviceExternalFenceInfo<'static>) as *mut vk::PhysicalDeviceExternalFenceInfo<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_FORMAT_RESOLVE_FEATURES_ANDROID => ar.copy(p as *const vk::PhysicalDeviceExternalFormatResolveFeaturesANDROID<'static>) as *mut vk::PhysicalDeviceExternalFormatResolveFeaturesANDROID<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_IMAGE_FORMAT_INFO => ar.copy(p as *const vk::PhysicalDeviceExternalImageFormatInfo<'static>) as *mut vk::PhysicalDeviceExternalImageFormatInfo<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_MEMORY_HOST_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceExternalMemoryHostPropertiesEXT<'static>) as *mut vk::PhysicalDeviceExternalMemoryHostPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_MEMORY_RDMA_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceExternalMemoryRDMAFeaturesNV<'static>) as *mut vk::PhysicalDeviceExternalMemoryRDMAFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_SEMAPHORE_INFO => ar.copy(p as *const vk::PhysicalDeviceExternalSemaphoreInfo<'static>) as *mut vk::PhysicalDeviceExternalSemaphoreInfo<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FAULT_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceFaultFeaturesEXT<'static>) as *mut vk::PhysicalDeviceFaultFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FEATURES_2 => ar.copy(p as *const vk::PhysicalDeviceFeatures2<'static>) as *mut vk::PhysicalDeviceFeatures2<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FLOAT_CONTROLS_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceFloatControlsProperties<'static>) as *mut vk::PhysicalDeviceFloatControlsProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_2_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceFragmentDensityMap2FeaturesEXT<'static>) as *mut vk::PhysicalDeviceFragmentDensityMap2FeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_2_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceFragmentDensityMap2PropertiesEXT<'static>) as *mut vk::PhysicalDeviceFragmentDensityMap2PropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceFragmentDensityMapFeaturesEXT<'static>) as *mut vk::PhysicalDeviceFragmentDensityMapFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_OFFSET_FEATURES_QCOM => ar.copy(p as *const vk::PhysicalDeviceFragmentDensityMapOffsetFeaturesQCOM<'static>) as *mut vk::PhysicalDeviceFragmentDensityMapOffsetFeaturesQCOM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceFragmentDensityMapPropertiesEXT<'static>) as *mut vk::PhysicalDeviceFragmentDensityMapPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADER_BARYCENTRIC_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR<'static>) as *mut vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADER_INTERLOCK_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceFragmentShaderInterlockFeaturesEXT<'static>) as *mut vk::PhysicalDeviceFragmentShaderInterlockFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_ENUMS_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceFragmentShadingRateEnumsFeaturesNV<'static>) as *mut vk::PhysicalDeviceFragmentShadingRateEnumsFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_ENUMS_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceFragmentShadingRateEnumsPropertiesNV<'static>) as *mut vk::PhysicalDeviceFragmentShadingRateEnumsPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceFragmentShadingRateFeaturesKHR<'static>) as *mut vk::PhysicalDeviceFragmentShadingRateFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_KHR => ar.copy(p as *const vk::PhysicalDeviceFragmentShadingRateKHR<'static>) as *mut vk::PhysicalDeviceFragmentShadingRateKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDeviceFragmentShadingRatePropertiesKHR<'static>) as *mut vk::PhysicalDeviceFragmentShadingRatePropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_FRAME_BOUNDARY_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceFrameBoundaryFeaturesEXT<'static>) as *mut vk::PhysicalDeviceFrameBoundaryFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_GLOBAL_PRIORITY_QUERY_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceGlobalPriorityQueryFeaturesKHR<'static>) as *mut vk::PhysicalDeviceGlobalPriorityQueryFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceGraphicsPipelineLibraryFeaturesEXT<'static>) as *mut vk::PhysicalDeviceGraphicsPipelineLibraryFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceGraphicsPipelineLibraryPropertiesEXT<'static>) as *mut vk::PhysicalDeviceGraphicsPipelineLibraryPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_GROUP_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceGroupProperties<'static>) as *mut vk::PhysicalDeviceGroupProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_HOST_IMAGE_COPY_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceHostImageCopyFeaturesEXT<'static>) as *mut vk::PhysicalDeviceHostImageCopyFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_HOST_IMAGE_COPY_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceHostImageCopyPropertiesEXT<'static>) as *mut vk::PhysicalDeviceHostImageCopyPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_HOST_QUERY_RESET_FEATURES => ar.copy(p as *const vk::PhysicalDeviceHostQueryResetFeatures<'static>) as *mut vk::PhysicalDeviceHostQueryResetFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_ID_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceIDProperties<'static>) as *mut vk::PhysicalDeviceIDProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_2D_VIEW_OF_3D_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceImage2DViewOf3DFeaturesEXT<'static>) as *mut vk::PhysicalDeviceImage2DViewOf3DFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_COMPRESSION_CONTROL_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceImageCompressionControlFeaturesEXT<'static>) as *mut vk::PhysicalDeviceImageCompressionControlFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_DRM_FORMAT_MODIFIER_INFO_EXT => { let c: &mut vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'static> = ar.copy(p as *const vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'static>); tr_in_VkPhysicalDeviceImageDrmFormatModifierInfoEXT(map, ar, c); c as *mut vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'static> as *mut _ }
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2 => ar.copy(p as *const vk::PhysicalDeviceImageFormatInfo2<'static>) as *mut vk::PhysicalDeviceImageFormatInfo2<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_PROCESSING_2_FEATURES_QCOM => ar.copy(p as *const vk::PhysicalDeviceImageProcessing2FeaturesQCOM<'static>) as *mut vk::PhysicalDeviceImageProcessing2FeaturesQCOM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_PROCESSING_2_PROPERTIES_QCOM => ar.copy(p as *const vk::PhysicalDeviceImageProcessing2PropertiesQCOM<'static>) as *mut vk::PhysicalDeviceImageProcessing2PropertiesQCOM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_PROCESSING_FEATURES_QCOM => ar.copy(p as *const vk::PhysicalDeviceImageProcessingFeaturesQCOM<'static>) as *mut vk::PhysicalDeviceImageProcessingFeaturesQCOM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_PROCESSING_PROPERTIES_QCOM => ar.copy(p as *const vk::PhysicalDeviceImageProcessingPropertiesQCOM<'static>) as *mut vk::PhysicalDeviceImageProcessingPropertiesQCOM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_ROBUSTNESS_FEATURES => ar.copy(p as *const vk::PhysicalDeviceImageRobustnessFeatures<'static>) as *mut vk::PhysicalDeviceImageRobustnessFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_SLICED_VIEW_OF_3D_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceImageSlicedViewOf3DFeaturesEXT<'static>) as *mut vk::PhysicalDeviceImageSlicedViewOf3DFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_VIEW_IMAGE_FORMAT_INFO_EXT => ar.copy(p as *const vk::PhysicalDeviceImageViewImageFormatInfoEXT<'static>) as *mut vk::PhysicalDeviceImageViewImageFormatInfoEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_VIEW_MIN_LOD_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceImageViewMinLodFeaturesEXT<'static>) as *mut vk::PhysicalDeviceImageViewMinLodFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_IMAGELESS_FRAMEBUFFER_FEATURES => ar.copy(p as *const vk::PhysicalDeviceImagelessFramebufferFeatures<'static>) as *mut vk::PhysicalDeviceImagelessFramebufferFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_INDEX_TYPE_UINT8_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceIndexTypeUint8FeaturesKHR<'static>) as *mut vk::PhysicalDeviceIndexTypeUint8FeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_INHERITED_VIEWPORT_SCISSOR_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceInheritedViewportScissorFeaturesNV<'static>) as *mut vk::PhysicalDeviceInheritedViewportScissorFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_INLINE_UNIFORM_BLOCK_FEATURES => ar.copy(p as *const vk::PhysicalDeviceInlineUniformBlockFeatures<'static>) as *mut vk::PhysicalDeviceInlineUniformBlockFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_INLINE_UNIFORM_BLOCK_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceInlineUniformBlockProperties<'static>) as *mut vk::PhysicalDeviceInlineUniformBlockProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_INVOCATION_MASK_FEATURES_HUAWEI => ar.copy(p as *const vk::PhysicalDeviceInvocationMaskFeaturesHUAWEI<'static>) as *mut vk::PhysicalDeviceInvocationMaskFeaturesHUAWEI<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_LAYERED_DRIVER_PROPERTIES_MSFT => ar.copy(p as *const vk::PhysicalDeviceLayeredDriverPropertiesMSFT<'static>) as *mut vk::PhysicalDeviceLayeredDriverPropertiesMSFT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_LEGACY_DITHERING_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceLegacyDitheringFeaturesEXT<'static>) as *mut vk::PhysicalDeviceLegacyDitheringFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_LINE_RASTERIZATION_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceLineRasterizationFeaturesKHR<'static>) as *mut vk::PhysicalDeviceLineRasterizationFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_LINE_RASTERIZATION_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDeviceLineRasterizationPropertiesKHR<'static>) as *mut vk::PhysicalDeviceLineRasterizationPropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_LINEAR_COLOR_ATTACHMENT_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceLinearColorAttachmentFeaturesNV<'static>) as *mut vk::PhysicalDeviceLinearColorAttachmentFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_3_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceMaintenance3Properties<'static>) as *mut vk::PhysicalDeviceMaintenance3Properties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_4_FEATURES => ar.copy(p as *const vk::PhysicalDeviceMaintenance4Features<'static>) as *mut vk::PhysicalDeviceMaintenance4Features<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_4_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceMaintenance4Properties<'static>) as *mut vk::PhysicalDeviceMaintenance4Properties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_5_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceMaintenance5FeaturesKHR<'static>) as *mut vk::PhysicalDeviceMaintenance5FeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_5_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDeviceMaintenance5PropertiesKHR<'static>) as *mut vk::PhysicalDeviceMaintenance5PropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_6_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceMaintenance6FeaturesKHR<'static>) as *mut vk::PhysicalDeviceMaintenance6FeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_6_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDeviceMaintenance6PropertiesKHR<'static>) as *mut vk::PhysicalDeviceMaintenance6PropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MAP_MEMORY_PLACED_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceMapMemoryPlacedFeaturesEXT<'static>) as *mut vk::PhysicalDeviceMapMemoryPlacedFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MAP_MEMORY_PLACED_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceMapMemoryPlacedPropertiesEXT<'static>) as *mut vk::PhysicalDeviceMapMemoryPlacedPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceMemoryBudgetPropertiesEXT<'static>) as *mut vk::PhysicalDeviceMemoryBudgetPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MEMORY_DECOMPRESSION_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceMemoryDecompressionFeaturesNV<'static>) as *mut vk::PhysicalDeviceMemoryDecompressionFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MEMORY_DECOMPRESSION_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceMemoryDecompressionPropertiesNV<'static>) as *mut vk::PhysicalDeviceMemoryDecompressionPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MEMORY_PRIORITY_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceMemoryPriorityFeaturesEXT<'static>) as *mut vk::PhysicalDeviceMemoryPriorityFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MEMORY_PROPERTIES_2 => ar.copy(p as *const vk::PhysicalDeviceMemoryProperties2<'static>) as *mut vk::PhysicalDeviceMemoryProperties2<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MESH_SHADER_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceMeshShaderFeaturesEXT<'static>) as *mut vk::PhysicalDeviceMeshShaderFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MESH_SHADER_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceMeshShaderFeaturesNV<'static>) as *mut vk::PhysicalDeviceMeshShaderFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MESH_SHADER_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceMeshShaderPropertiesEXT<'static>) as *mut vk::PhysicalDeviceMeshShaderPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MESH_SHADER_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceMeshShaderPropertiesNV<'static>) as *mut vk::PhysicalDeviceMeshShaderPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MULTI_DRAW_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceMultiDrawFeaturesEXT<'static>) as *mut vk::PhysicalDeviceMultiDrawFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MULTI_DRAW_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceMultiDrawPropertiesEXT<'static>) as *mut vk::PhysicalDeviceMultiDrawPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MULTIVIEW_FEATURES => ar.copy(p as *const vk::PhysicalDeviceMultiviewFeatures<'static>) as *mut vk::PhysicalDeviceMultiviewFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MULTIVIEW_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceMultiviewProperties<'static>) as *mut vk::PhysicalDeviceMultiviewProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_MUTABLE_DESCRIPTOR_TYPE_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceMutableDescriptorTypeFeaturesEXT<'static>) as *mut vk::PhysicalDeviceMutableDescriptorTypeFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_NESTED_COMMAND_BUFFER_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceNestedCommandBufferFeaturesEXT<'static>) as *mut vk::PhysicalDeviceNestedCommandBufferFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_NESTED_COMMAND_BUFFER_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceNestedCommandBufferPropertiesEXT<'static>) as *mut vk::PhysicalDeviceNestedCommandBufferPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_NON_SEAMLESS_CUBE_MAP_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceNonSeamlessCubeMapFeaturesEXT<'static>) as *mut vk::PhysicalDeviceNonSeamlessCubeMapFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_OPACITY_MICROMAP_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceOpacityMicromapFeaturesEXT<'static>) as *mut vk::PhysicalDeviceOpacityMicromapFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_OPACITY_MICROMAP_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceOpacityMicromapPropertiesEXT<'static>) as *mut vk::PhysicalDeviceOpacityMicromapPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_OPTICAL_FLOW_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceOpticalFlowFeaturesNV<'static>) as *mut vk::PhysicalDeviceOpticalFlowFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_OPTICAL_FLOW_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceOpticalFlowPropertiesNV<'static>) as *mut vk::PhysicalDeviceOpticalFlowPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PCI_BUS_INFO_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDevicePCIBusInfoPropertiesEXT<'static>) as *mut vk::PhysicalDevicePCIBusInfoPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PAGEABLE_DEVICE_LOCAL_MEMORY_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDevicePageableDeviceLocalMemoryFeaturesEXT<'static>) as *mut vk::PhysicalDevicePageableDeviceLocalMemoryFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PER_STAGE_DESCRIPTOR_SET_FEATURES_NV => ar.copy(p as *const vk::PhysicalDevicePerStageDescriptorSetFeaturesNV<'static>) as *mut vk::PhysicalDevicePerStageDescriptorSetFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PERFORMANCE_QUERY_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDevicePerformanceQueryFeaturesKHR<'static>) as *mut vk::PhysicalDevicePerformanceQueryFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PERFORMANCE_QUERY_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDevicePerformanceQueryPropertiesKHR<'static>) as *mut vk::PhysicalDevicePerformanceQueryPropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PIPELINE_CREATION_CACHE_CONTROL_FEATURES => ar.copy(p as *const vk::PhysicalDevicePipelineCreationCacheControlFeatures<'static>) as *mut vk::PhysicalDevicePipelineCreationCacheControlFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PIPELINE_PROPERTIES_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDevicePipelinePropertiesFeaturesEXT<'static>) as *mut vk::PhysicalDevicePipelinePropertiesFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PIPELINE_PROTECTED_ACCESS_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDevicePipelineProtectedAccessFeaturesEXT<'static>) as *mut vk::PhysicalDevicePipelineProtectedAccessFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PIPELINE_ROBUSTNESS_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDevicePipelineRobustnessFeaturesEXT<'static>) as *mut vk::PhysicalDevicePipelineRobustnessFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PIPELINE_ROBUSTNESS_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDevicePipelineRobustnessPropertiesEXT<'static>) as *mut vk::PhysicalDevicePipelineRobustnessPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_POINT_CLIPPING_PROPERTIES => ar.copy(p as *const vk::PhysicalDevicePointClippingProperties<'static>) as *mut vk::PhysicalDevicePointClippingProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDevicePortabilitySubsetFeaturesKHR<'static>) as *mut vk::PhysicalDevicePortabilitySubsetFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PORTABILITY_SUBSET_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDevicePortabilitySubsetPropertiesKHR<'static>) as *mut vk::PhysicalDevicePortabilitySubsetPropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PRESENT_BARRIER_FEATURES_NV => ar.copy(p as *const vk::PhysicalDevicePresentBarrierFeaturesNV<'static>) as *mut vk::PhysicalDevicePresentBarrierFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDevicePresentIdFeaturesKHR<'static>) as *mut vk::PhysicalDevicePresentIdFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDevicePresentWaitFeaturesKHR<'static>) as *mut vk::PhysicalDevicePresentWaitFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PRESENTATION_PROPERTIES_ANDROID => ar.copy(p as *const vk::PhysicalDevicePresentationPropertiesANDROID<'static>) as *mut vk::PhysicalDevicePresentationPropertiesANDROID<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PRIMITIVES_GENERATED_QUERY_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDevicePrimitivesGeneratedQueryFeaturesEXT<'static>) as *mut vk::PhysicalDevicePrimitivesGeneratedQueryFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PRIVATE_DATA_FEATURES => ar.copy(p as *const vk::PhysicalDevicePrivateDataFeatures<'static>) as *mut vk::PhysicalDevicePrivateDataFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PROPERTIES_2 => ar.copy(p as *const vk::PhysicalDeviceProperties2<'static>) as *mut vk::PhysicalDeviceProperties2<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PROTECTED_MEMORY_FEATURES => ar.copy(p as *const vk::PhysicalDeviceProtectedMemoryFeatures<'static>) as *mut vk::PhysicalDeviceProtectedMemoryFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PROTECTED_MEMORY_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceProtectedMemoryProperties<'static>) as *mut vk::PhysicalDeviceProtectedMemoryProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PROVOKING_VERTEX_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceProvokingVertexFeaturesEXT<'static>) as *mut vk::PhysicalDeviceProvokingVertexFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PROVOKING_VERTEX_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceProvokingVertexPropertiesEXT<'static>) as *mut vk::PhysicalDeviceProvokingVertexPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_PUSH_DESCRIPTOR_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDevicePushDescriptorPropertiesKHR<'static>) as *mut vk::PhysicalDevicePushDescriptorPropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RGBA10X6_FORMATS_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceRGBA10X6FormatsFeaturesEXT<'static>) as *mut vk::PhysicalDeviceRGBA10X6FormatsFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RAW_ACCESS_CHAINS_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceRawAccessChainsFeaturesNV<'static>) as *mut vk::PhysicalDeviceRawAccessChainsFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceRayQueryFeaturesKHR<'static>) as *mut vk::PhysicalDeviceRayQueryFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_MAINTENANCE_1_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceRayTracingMaintenance1FeaturesKHR<'static>) as *mut vk::PhysicalDeviceRayTracingMaintenance1FeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_MOTION_BLUR_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceRayTracingMotionBlurFeaturesNV<'static>) as *mut vk::PhysicalDeviceRayTracingMotionBlurFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceRayTracingPipelineFeaturesKHR<'static>) as *mut vk::PhysicalDeviceRayTracingPipelineFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDeviceRayTracingPipelinePropertiesKHR<'static>) as *mut vk::PhysicalDeviceRayTracingPipelinePropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_POSITION_FETCH_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceRayTracingPositionFetchFeaturesKHR<'static>) as *mut vk::PhysicalDeviceRayTracingPositionFetchFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceRayTracingPropertiesNV<'static>) as *mut vk::PhysicalDeviceRayTracingPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_VALIDATION_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceRayTracingValidationFeaturesNV<'static>) as *mut vk::PhysicalDeviceRayTracingValidationFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RELAXED_LINE_RASTERIZATION_FEATURES_IMG => ar.copy(p as *const vk::PhysicalDeviceRelaxedLineRasterizationFeaturesIMG<'static>) as *mut vk::PhysicalDeviceRelaxedLineRasterizationFeaturesIMG<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RENDER_PASS_STRIPED_FEATURES_ARM => ar.copy(p as *const vk::PhysicalDeviceRenderPassStripedFeaturesARM<'static>) as *mut vk::PhysicalDeviceRenderPassStripedFeaturesARM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_RENDER_PASS_STRIPED_PROPERTIES_ARM => ar.copy(p as *const vk::PhysicalDeviceRenderPassStripedPropertiesARM<'static>) as *mut vk::PhysicalDeviceRenderPassStripedPropertiesARM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_REPRESENTATIVE_FRAGMENT_TEST_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceRepresentativeFragmentTestFeaturesNV<'static>) as *mut vk::PhysicalDeviceRepresentativeFragmentTestFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceRobustness2FeaturesEXT<'static>) as *mut vk::PhysicalDeviceRobustness2FeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_ROBUSTNESS_2_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceRobustness2PropertiesEXT<'static>) as *mut vk::PhysicalDeviceRobustness2PropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SAMPLE_LOCATIONS_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceSampleLocationsPropertiesEXT<'static>) as *mut vk::PhysicalDeviceSampleLocationsPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SAMPLER_FILTER_MINMAX_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceSamplerFilterMinmaxProperties<'static>) as *mut vk::PhysicalDeviceSamplerFilterMinmaxProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SAMPLER_YCBCR_CONVERSION_FEATURES => ar.copy(p as *const vk::PhysicalDeviceSamplerYcbcrConversionFeatures<'static>) as *mut vk::PhysicalDeviceSamplerYcbcrConversionFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES => ar.copy(p as *const vk::PhysicalDeviceScalarBlockLayoutFeatures<'static>) as *mut vk::PhysicalDeviceScalarBlockLayoutFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SCHEDULING_CONTROLS_FEATURES_ARM => ar.copy(p as *const vk::PhysicalDeviceSchedulingControlsFeaturesARM<'static>) as *mut vk::PhysicalDeviceSchedulingControlsFeaturesARM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SCHEDULING_CONTROLS_PROPERTIES_ARM => ar.copy(p as *const vk::PhysicalDeviceSchedulingControlsPropertiesARM<'static>) as *mut vk::PhysicalDeviceSchedulingControlsPropertiesARM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SEPARATE_DEPTH_STENCIL_LAYOUTS_FEATURES => ar.copy(p as *const vk::PhysicalDeviceSeparateDepthStencilLayoutsFeatures<'static>) as *mut vk::PhysicalDeviceSeparateDepthStencilLayoutsFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ATOMIC_FLOAT16_VECTOR_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceShaderAtomicFloat16VectorFeaturesNV<'static>) as *mut vk::PhysicalDeviceShaderAtomicFloat16VectorFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ATOMIC_FLOAT_2_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceShaderAtomicFloat2FeaturesEXT<'static>) as *mut vk::PhysicalDeviceShaderAtomicFloat2FeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ATOMIC_FLOAT_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceShaderAtomicFloatFeaturesEXT<'static>) as *mut vk::PhysicalDeviceShaderAtomicFloatFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ATOMIC_INT64_FEATURES => ar.copy(p as *const vk::PhysicalDeviceShaderAtomicInt64Features<'static>) as *mut vk::PhysicalDeviceShaderAtomicInt64Features<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CLOCK_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceShaderClockFeaturesKHR<'static>) as *mut vk::PhysicalDeviceShaderClockFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CORE_BUILTINS_FEATURES_ARM => ar.copy(p as *const vk::PhysicalDeviceShaderCoreBuiltinsFeaturesARM<'static>) as *mut vk::PhysicalDeviceShaderCoreBuiltinsFeaturesARM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CORE_BUILTINS_PROPERTIES_ARM => ar.copy(p as *const vk::PhysicalDeviceShaderCoreBuiltinsPropertiesARM<'static>) as *mut vk::PhysicalDeviceShaderCoreBuiltinsPropertiesARM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CORE_PROPERTIES_2_AMD => ar.copy(p as *const vk::PhysicalDeviceShaderCoreProperties2AMD<'static>) as *mut vk::PhysicalDeviceShaderCoreProperties2AMD<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CORE_PROPERTIES_AMD => ar.copy(p as *const vk::PhysicalDeviceShaderCorePropertiesAMD<'static>) as *mut vk::PhysicalDeviceShaderCorePropertiesAMD<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CORE_PROPERTIES_ARM => ar.copy(p as *const vk::PhysicalDeviceShaderCorePropertiesARM<'static>) as *mut vk::PhysicalDeviceShaderCorePropertiesARM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES => ar.copy(p as *const vk::PhysicalDeviceShaderDrawParametersFeatures<'static>) as *mut vk::PhysicalDeviceShaderDrawParametersFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ENQUEUE_FEATURES_AMDX => ar.copy(p as *const vk::PhysicalDeviceShaderEnqueueFeaturesAMDX<'static>) as *mut vk::PhysicalDeviceShaderEnqueueFeaturesAMDX<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ENQUEUE_PROPERTIES_AMDX => ar.copy(p as *const vk::PhysicalDeviceShaderEnqueuePropertiesAMDX<'static>) as *mut vk::PhysicalDeviceShaderEnqueuePropertiesAMDX<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_EXPECT_ASSUME_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceShaderExpectAssumeFeaturesKHR<'static>) as *mut vk::PhysicalDeviceShaderExpectAssumeFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_FLOAT16_INT8_FEATURES => ar.copy(p as *const vk::PhysicalDeviceShaderFloat16Int8Features<'static>) as *mut vk::PhysicalDeviceShaderFloat16Int8Features<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_FLOAT_CONTROLS_2_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceShaderFloatControls2FeaturesKHR<'static>) as *mut vk::PhysicalDeviceShaderFloatControls2FeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_IMAGE_ATOMIC_INT64_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceShaderImageAtomicInt64FeaturesEXT<'static>) as *mut vk::PhysicalDeviceShaderImageAtomicInt64FeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_IMAGE_FOOTPRINT_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceShaderImageFootprintFeaturesNV<'static>) as *mut vk::PhysicalDeviceShaderImageFootprintFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_INTEGER_DOT_PRODUCT_FEATURES => ar.copy(p as *const vk::PhysicalDeviceShaderIntegerDotProductFeatures<'static>) as *mut vk::PhysicalDeviceShaderIntegerDotProductFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_INTEGER_DOT_PRODUCT_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceShaderIntegerDotProductProperties<'static>) as *mut vk::PhysicalDeviceShaderIntegerDotProductProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_INTEGER_FUNCTIONS_2_FEATURES_INTEL => ar.copy(p as *const vk::PhysicalDeviceShaderIntegerFunctions2FeaturesINTEL<'static>) as *mut vk::PhysicalDeviceShaderIntegerFunctions2FeaturesINTEL<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_MAXIMAL_RECONVERGENCE_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceShaderMaximalReconvergenceFeaturesKHR<'static>) as *mut vk::PhysicalDeviceShaderMaximalReconvergenceFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_MODULE_IDENTIFIER_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceShaderModuleIdentifierFeaturesEXT<'static>) as *mut vk::PhysicalDeviceShaderModuleIdentifierFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_MODULE_IDENTIFIER_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceShaderModuleIdentifierPropertiesEXT<'static>) as *mut vk::PhysicalDeviceShaderModuleIdentifierPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_OBJECT_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceShaderObjectFeaturesEXT<'static>) as *mut vk::PhysicalDeviceShaderObjectFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_OBJECT_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceShaderObjectPropertiesEXT<'static>) as *mut vk::PhysicalDeviceShaderObjectPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_QUAD_CONTROL_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceShaderQuadControlFeaturesKHR<'static>) as *mut vk::PhysicalDeviceShaderQuadControlFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_SM_BUILTINS_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceShaderSMBuiltinsFeaturesNV<'static>) as *mut vk::PhysicalDeviceShaderSMBuiltinsFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_SM_BUILTINS_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceShaderSMBuiltinsPropertiesNV<'static>) as *mut vk::PhysicalDeviceShaderSMBuiltinsPropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_SUBGROUP_EXTENDED_TYPES_FEATURES => ar.copy(p as *const vk::PhysicalDeviceShaderSubgroupExtendedTypesFeatures<'static>) as *mut vk::PhysicalDeviceShaderSubgroupExtendedTypesFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_SUBGROUP_ROTATE_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceShaderSubgroupRotateFeaturesKHR<'static>) as *mut vk::PhysicalDeviceShaderSubgroupRotateFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_TERMINATE_INVOCATION_FEATURES => ar.copy(p as *const vk::PhysicalDeviceShaderTerminateInvocationFeatures<'static>) as *mut vk::PhysicalDeviceShaderTerminateInvocationFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_TILE_IMAGE_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceShaderTileImageFeaturesEXT<'static>) as *mut vk::PhysicalDeviceShaderTileImageFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_TILE_IMAGE_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceShaderTileImagePropertiesEXT<'static>) as *mut vk::PhysicalDeviceShaderTileImagePropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADING_RATE_IMAGE_FEATURES_NV => ar.copy(p as *const vk::PhysicalDeviceShadingRateImageFeaturesNV<'static>) as *mut vk::PhysicalDeviceShadingRateImageFeaturesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SHADING_RATE_IMAGE_PROPERTIES_NV => ar.copy(p as *const vk::PhysicalDeviceShadingRateImagePropertiesNV<'static>) as *mut vk::PhysicalDeviceShadingRateImagePropertiesNV<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SPARSE_IMAGE_FORMAT_INFO_2 => ar.copy(p as *const vk::PhysicalDeviceSparseImageFormatInfo2<'static>) as *mut vk::PhysicalDeviceSparseImageFormatInfo2<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SUBGROUP_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceSubgroupProperties<'static>) as *mut vk::PhysicalDeviceSubgroupProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES => ar.copy(p as *const vk::PhysicalDeviceSubgroupSizeControlFeatures<'static>) as *mut vk::PhysicalDeviceSubgroupSizeControlFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceSubgroupSizeControlProperties<'static>) as *mut vk::PhysicalDeviceSubgroupSizeControlProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SUBPASS_MERGE_FEEDBACK_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceSubpassMergeFeedbackFeaturesEXT<'static>) as *mut vk::PhysicalDeviceSubpassMergeFeedbackFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SUBPASS_SHADING_FEATURES_HUAWEI => ar.copy(p as *const vk::PhysicalDeviceSubpassShadingFeaturesHUAWEI<'static>) as *mut vk::PhysicalDeviceSubpassShadingFeaturesHUAWEI<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SUBPASS_SHADING_PROPERTIES_HUAWEI => ar.copy(p as *const vk::PhysicalDeviceSubpassShadingPropertiesHUAWEI<'static>) as *mut vk::PhysicalDeviceSubpassShadingPropertiesHUAWEI<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SURFACE_INFO_2_KHR => { let c: &mut vk::PhysicalDeviceSurfaceInfo2KHR<'static> = ar.copy(p as *const vk::PhysicalDeviceSurfaceInfo2KHR<'static>); tr_in_VkPhysicalDeviceSurfaceInfo2KHR(map, ar, c); c as *mut vk::PhysicalDeviceSurfaceInfo2KHR<'static> as *mut _ }
+        vk::StructureType::PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceSwapchainMaintenance1FeaturesEXT<'static>) as *mut vk::PhysicalDeviceSwapchainMaintenance1FeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES => ar.copy(p as *const vk::PhysicalDeviceSynchronization2Features<'static>) as *mut vk::PhysicalDeviceSynchronization2Features<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_TEXEL_BUFFER_ALIGNMENT_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceTexelBufferAlignmentFeaturesEXT<'static>) as *mut vk::PhysicalDeviceTexelBufferAlignmentFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_TEXEL_BUFFER_ALIGNMENT_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceTexelBufferAlignmentProperties<'static>) as *mut vk::PhysicalDeviceTexelBufferAlignmentProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_TEXTURE_COMPRESSION_ASTC_HDR_FEATURES => ar.copy(p as *const vk::PhysicalDeviceTextureCompressionASTCHDRFeatures<'static>) as *mut vk::PhysicalDeviceTextureCompressionASTCHDRFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_TILE_PROPERTIES_FEATURES_QCOM => ar.copy(p as *const vk::PhysicalDeviceTilePropertiesFeaturesQCOM<'static>) as *mut vk::PhysicalDeviceTilePropertiesFeaturesQCOM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES => ar.copy(p as *const vk::PhysicalDeviceTimelineSemaphoreFeatures<'static>) as *mut vk::PhysicalDeviceTimelineSemaphoreFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceTimelineSemaphoreProperties<'static>) as *mut vk::PhysicalDeviceTimelineSemaphoreProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_TOOL_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceToolProperties<'static>) as *mut vk::PhysicalDeviceToolProperties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_TRANSFORM_FEEDBACK_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceTransformFeedbackFeaturesEXT<'static>) as *mut vk::PhysicalDeviceTransformFeedbackFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_TRANSFORM_FEEDBACK_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceTransformFeedbackPropertiesEXT<'static>) as *mut vk::PhysicalDeviceTransformFeedbackPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_UNIFORM_BUFFER_STANDARD_LAYOUT_FEATURES => ar.copy(p as *const vk::PhysicalDeviceUniformBufferStandardLayoutFeatures<'static>) as *mut vk::PhysicalDeviceUniformBufferStandardLayoutFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_VARIABLE_POINTERS_FEATURES => ar.copy(p as *const vk::PhysicalDeviceVariablePointersFeatures<'static>) as *mut vk::PhysicalDeviceVariablePointersFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceVertexAttributeDivisorFeaturesKHR<'static>) as *mut vk::PhysicalDeviceVertexAttributeDivisorFeaturesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_PROPERTIES_KHR => ar.copy(p as *const vk::PhysicalDeviceVertexAttributeDivisorPropertiesKHR<'static>) as *mut vk::PhysicalDeviceVertexAttributeDivisorPropertiesKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_PROPERTIES_EXT => ar.copy(p as *const vk::PhysicalDeviceVertexAttributeDivisorPropertiesEXT<'static>) as *mut vk::PhysicalDeviceVertexAttributeDivisorPropertiesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_VERTEX_INPUT_DYNAMIC_STATE_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceVertexInputDynamicStateFeaturesEXT<'static>) as *mut vk::PhysicalDeviceVertexInputDynamicStateFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_VIDEO_ENCODE_QUALITY_LEVEL_INFO_KHR => ar.copy(p as *const vk::PhysicalDeviceVideoEncodeQualityLevelInfoKHR<'static>) as *mut vk::PhysicalDeviceVideoEncodeQualityLevelInfoKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_VIDEO_FORMAT_INFO_KHR => ar.copy(p as *const vk::PhysicalDeviceVideoFormatInfoKHR<'static>) as *mut vk::PhysicalDeviceVideoFormatInfoKHR<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_VIDEO_MAINTENANCE_1_FEATURES_KHR => ar.copy(p as *const vk::PhysicalDeviceVideoMaintenance1FeaturesKHR<'static>) as *mut vk::PhysicalDeviceVideoMaintenance1FeaturesKHR<'static> as *mut _,
         vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_1_FEATURES => ar.copy(p as *const vk::PhysicalDeviceVulkan11Features<'static>) as *mut vk::PhysicalDeviceVulkan11Features<'static> as *mut _,
         vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceVulkan11Properties<'static>) as *mut vk::PhysicalDeviceVulkan11Properties<'static> as *mut _,
         vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_2_FEATURES => ar.copy(p as *const vk::PhysicalDeviceVulkan12Features<'static>) as *mut vk::PhysicalDeviceVulkan12Features<'static> as *mut _,
         vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceVulkan12Properties<'static>) as *mut vk::PhysicalDeviceVulkan12Properties<'static> as *mut _,
         vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_3_FEATURES => ar.copy(p as *const vk::PhysicalDeviceVulkan13Features<'static>) as *mut vk::PhysicalDeviceVulkan13Features<'static> as *mut _,
         vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_3_PROPERTIES => ar.copy(p as *const vk::PhysicalDeviceVulkan13Properties<'static>) as *mut vk::PhysicalDeviceVulkan13Properties<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_VULKAN_MEMORY_MODEL_FEATURES => ar.copy(p as *const vk::PhysicalDeviceVulkanMemoryModelFeatures<'static>) as *mut vk::PhysicalDeviceVulkanMemoryModelFeatures<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_YCBCR_2_PLANE_444_FORMATS_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceYcbcr2Plane444FormatsFeaturesEXT<'static>) as *mut vk::PhysicalDeviceYcbcr2Plane444FormatsFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_YCBCR_DEGAMMA_FEATURES_QCOM => ar.copy(p as *const vk::PhysicalDeviceYcbcrDegammaFeaturesQCOM<'static>) as *mut vk::PhysicalDeviceYcbcrDegammaFeaturesQCOM<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_YCBCR_IMAGE_ARRAYS_FEATURES_EXT => ar.copy(p as *const vk::PhysicalDeviceYcbcrImageArraysFeaturesEXT<'static>) as *mut vk::PhysicalDeviceYcbcrImageArraysFeaturesEXT<'static> as *mut _,
+        vk::StructureType::PHYSICAL_DEVICE_ZERO_INITIALIZE_WORKGROUP_MEMORY_FEATURES => ar.copy(p as *const vk::PhysicalDeviceZeroInitializeWorkgroupMemoryFeatures<'static>) as *mut vk::PhysicalDeviceZeroInitializeWorkgroupMemoryFeatures<'static> as *mut _,
         vk::StructureType::PIPELINE_CACHE_CREATE_INFO => ar.copy(p as *const vk::PipelineCacheCreateInfo<'static>) as *mut vk::PipelineCacheCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_COLOR_BLEND_ADVANCED_STATE_CREATE_INFO_EXT => ar.copy(p as *const vk::PipelineColorBlendAdvancedStateCreateInfoEXT<'static>) as *mut vk::PipelineColorBlendAdvancedStateCreateInfoEXT<'static> as *mut _,
         vk::StructureType::PIPELINE_COLOR_BLEND_STATE_CREATE_INFO => ar.copy(p as *const vk::PipelineColorBlendStateCreateInfo<'static>) as *mut vk::PipelineColorBlendStateCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_COLOR_WRITE_CREATE_INFO_EXT => ar.copy(p as *const vk::PipelineColorWriteCreateInfoEXT<'static>) as *mut vk::PipelineColorWriteCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::PIPELINE_COMPILER_CONTROL_CREATE_INFO_AMD => ar.copy(p as *const vk::PipelineCompilerControlCreateInfoAMD<'static>) as *mut vk::PipelineCompilerControlCreateInfoAMD<'static> as *mut _,
+        vk::StructureType::PIPELINE_COVERAGE_MODULATION_STATE_CREATE_INFO_NV => ar.copy(p as *const vk::PipelineCoverageModulationStateCreateInfoNV<'static>) as *mut vk::PipelineCoverageModulationStateCreateInfoNV<'static> as *mut _,
+        vk::StructureType::PIPELINE_COVERAGE_REDUCTION_STATE_CREATE_INFO_NV => ar.copy(p as *const vk::PipelineCoverageReductionStateCreateInfoNV<'static>) as *mut vk::PipelineCoverageReductionStateCreateInfoNV<'static> as *mut _,
+        vk::StructureType::PIPELINE_COVERAGE_TO_COLOR_STATE_CREATE_INFO_NV => ar.copy(p as *const vk::PipelineCoverageToColorStateCreateInfoNV<'static>) as *mut vk::PipelineCoverageToColorStateCreateInfoNV<'static> as *mut _,
+        vk::StructureType::PIPELINE_CREATE_FLAGS_2_CREATE_INFO_KHR => ar.copy(p as *const vk::PipelineCreateFlags2CreateInfoKHR<'static>) as *mut vk::PipelineCreateFlags2CreateInfoKHR<'static> as *mut _,
+        vk::StructureType::PIPELINE_CREATION_FEEDBACK_CREATE_INFO => ar.copy(p as *const vk::PipelineCreationFeedbackCreateInfo<'static>) as *mut vk::PipelineCreationFeedbackCreateInfo<'static> as *mut _,
         vk::StructureType::PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO => ar.copy(p as *const vk::PipelineDepthStencilStateCreateInfo<'static>) as *mut vk::PipelineDepthStencilStateCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_DISCARD_RECTANGLE_STATE_CREATE_INFO_EXT => ar.copy(p as *const vk::PipelineDiscardRectangleStateCreateInfoEXT<'static>) as *mut vk::PipelineDiscardRectangleStateCreateInfoEXT<'static> as *mut _,
         vk::StructureType::PIPELINE_DYNAMIC_STATE_CREATE_INFO => ar.copy(p as *const vk::PipelineDynamicStateCreateInfo<'static>) as *mut vk::PipelineDynamicStateCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_EXECUTABLE_INFO_KHR => { let c: &mut vk::PipelineExecutableInfoKHR<'static> = ar.copy(p as *const vk::PipelineExecutableInfoKHR<'static>); tr_in_VkPipelineExecutableInfoKHR(map, ar, c); c as *mut vk::PipelineExecutableInfoKHR<'static> as *mut _ }
+        vk::StructureType::PIPELINE_EXECUTABLE_INTERNAL_REPRESENTATION_KHR => ar.copy(p as *const vk::PipelineExecutableInternalRepresentationKHR<'static>) as *mut vk::PipelineExecutableInternalRepresentationKHR<'static> as *mut _,
+        vk::StructureType::PIPELINE_EXECUTABLE_PROPERTIES_KHR => ar.copy(p as *const vk::PipelineExecutablePropertiesKHR<'static>) as *mut vk::PipelineExecutablePropertiesKHR<'static> as *mut _,
+        vk::StructureType::PIPELINE_EXECUTABLE_STATISTIC_KHR => ar.copy(p as *const vk::PipelineExecutableStatisticKHR<'static>) as *mut vk::PipelineExecutableStatisticKHR<'static> as *mut _,
+        vk::StructureType::PIPELINE_FRAGMENT_SHADING_RATE_ENUM_STATE_CREATE_INFO_NV => ar.copy(p as *const vk::PipelineFragmentShadingRateEnumStateCreateInfoNV<'static>) as *mut vk::PipelineFragmentShadingRateEnumStateCreateInfoNV<'static> as *mut _,
+        vk::StructureType::PIPELINE_FRAGMENT_SHADING_RATE_STATE_CREATE_INFO_KHR => ar.copy(p as *const vk::PipelineFragmentShadingRateStateCreateInfoKHR<'static>) as *mut vk::PipelineFragmentShadingRateStateCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::PIPELINE_INDIRECT_DEVICE_ADDRESS_INFO_NV => { let c: &mut vk::PipelineIndirectDeviceAddressInfoNV<'static> = ar.copy(p as *const vk::PipelineIndirectDeviceAddressInfoNV<'static>); tr_in_VkPipelineIndirectDeviceAddressInfoNV(map, ar, c); c as *mut vk::PipelineIndirectDeviceAddressInfoNV<'static> as *mut _ }
+        vk::StructureType::PIPELINE_INFO_KHR => { let c: &mut vk::PipelineInfoKHR<'static> = ar.copy(p as *const vk::PipelineInfoKHR<'static>); tr_in_VkPipelineInfoKHR(map, ar, c); c as *mut vk::PipelineInfoKHR<'static> as *mut _ }
         vk::StructureType::PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO => ar.copy(p as *const vk::PipelineInputAssemblyStateCreateInfo<'static>) as *mut vk::PipelineInputAssemblyStateCreateInfo<'static> as *mut _,
         vk::StructureType::PIPELINE_LAYOUT_CREATE_INFO => { let c: &mut vk::PipelineLayoutCreateInfo<'static> = ar.copy(p as *const vk::PipelineLayoutCreateInfo<'static>); tr_in_VkPipelineLayoutCreateInfo(map, ar, c); c as *mut vk::PipelineLayoutCreateInfo<'static> as *mut _ }
+        vk::StructureType::PIPELINE_LIBRARY_CREATE_INFO_KHR => { let c: &mut vk::PipelineLibraryCreateInfoKHR<'static> = ar.copy(p as *const vk::PipelineLibraryCreateInfoKHR<'static>); tr_in_VkPipelineLibraryCreateInfoKHR(map, ar, c); c as *mut vk::PipelineLibraryCreateInfoKHR<'static> as *mut _ }
         vk::StructureType::PIPELINE_MULTISAMPLE_STATE_CREATE_INFO => ar.copy(p as *const vk::PipelineMultisampleStateCreateInfo<'static>) as *mut vk::PipelineMultisampleStateCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_PROPERTIES_IDENTIFIER_EXT => ar.copy(p as *const vk::PipelinePropertiesIdentifierEXT<'static>) as *mut vk::PipelinePropertiesIdentifierEXT<'static> as *mut _,
+        vk::StructureType::PIPELINE_RASTERIZATION_CONSERVATIVE_STATE_CREATE_INFO_EXT => ar.copy(p as *const vk::PipelineRasterizationConservativeStateCreateInfoEXT<'static>) as *mut vk::PipelineRasterizationConservativeStateCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::PIPELINE_RASTERIZATION_DEPTH_CLIP_STATE_CREATE_INFO_EXT => ar.copy(p as *const vk::PipelineRasterizationDepthClipStateCreateInfoEXT<'static>) as *mut vk::PipelineRasterizationDepthClipStateCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::PIPELINE_RASTERIZATION_LINE_STATE_CREATE_INFO_KHR => ar.copy(p as *const vk::PipelineRasterizationLineStateCreateInfoKHR<'static>) as *mut vk::PipelineRasterizationLineStateCreateInfoKHR<'static> as *mut _,
         vk::StructureType::PIPELINE_RASTERIZATION_STATE_CREATE_INFO => ar.copy(p as *const vk::PipelineRasterizationStateCreateInfo<'static>) as *mut vk::PipelineRasterizationStateCreateInfo<'static> as *mut _,
-        vk::StructureType::PIPELINE_SHADER_STAGE_CREATE_INFO => ar.copy(p as *const vk::PipelineShaderStageCreateInfo<'static>) as *mut vk::PipelineShaderStageCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_RASTERIZATION_STATE_RASTERIZATION_ORDER_AMD => ar.copy(p as *const vk::PipelineRasterizationStateRasterizationOrderAMD<'static>) as *mut vk::PipelineRasterizationStateRasterizationOrderAMD<'static> as *mut _,
+        vk::StructureType::PIPELINE_RASTERIZATION_STATE_STREAM_CREATE_INFO_EXT => ar.copy(p as *const vk::PipelineRasterizationStateStreamCreateInfoEXT<'static>) as *mut vk::PipelineRasterizationStateStreamCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::PIPELINE_RENDERING_CREATE_INFO => ar.copy(p as *const vk::PipelineRenderingCreateInfo<'static>) as *mut vk::PipelineRenderingCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_ROBUSTNESS_CREATE_INFO_EXT => ar.copy(p as *const vk::PipelineRobustnessCreateInfoEXT<'static>) as *mut vk::PipelineRobustnessCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::PIPELINE_SAMPLE_LOCATIONS_STATE_CREATE_INFO_EXT => ar.copy(p as *const vk::PipelineSampleLocationsStateCreateInfoEXT<'static>) as *mut vk::PipelineSampleLocationsStateCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::PIPELINE_SHADER_STAGE_CREATE_INFO => { let c: &mut vk::PipelineShaderStageCreateInfo<'static> = ar.copy(p as *const vk::PipelineShaderStageCreateInfo<'static>); tr_in_VkPipelineShaderStageCreateInfo(map, ar, c); c as *mut vk::PipelineShaderStageCreateInfo<'static> as *mut _ }
+        vk::StructureType::PIPELINE_SHADER_STAGE_MODULE_IDENTIFIER_CREATE_INFO_EXT => ar.copy(p as *const vk::PipelineShaderStageModuleIdentifierCreateInfoEXT<'static>) as *mut vk::PipelineShaderStageModuleIdentifierCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::PIPELINE_SHADER_STAGE_NODE_CREATE_INFO_AMDX => ar.copy(p as *const vk::PipelineShaderStageNodeCreateInfoAMDX<'static>) as *mut vk::PipelineShaderStageNodeCreateInfoAMDX<'static> as *mut _,
+        vk::StructureType::PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO => ar.copy(p as *const vk::PipelineShaderStageRequiredSubgroupSizeCreateInfo<'static>) as *mut vk::PipelineShaderStageRequiredSubgroupSizeCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_TESSELLATION_DOMAIN_ORIGIN_STATE_CREATE_INFO => ar.copy(p as *const vk::PipelineTessellationDomainOriginStateCreateInfo<'static>) as *mut vk::PipelineTessellationDomainOriginStateCreateInfo<'static> as *mut _,
         vk::StructureType::PIPELINE_TESSELLATION_STATE_CREATE_INFO => ar.copy(p as *const vk::PipelineTessellationStateCreateInfo<'static>) as *mut vk::PipelineTessellationStateCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_VERTEX_INPUT_DIVISOR_STATE_CREATE_INFO_KHR => ar.copy(p as *const vk::PipelineVertexInputDivisorStateCreateInfoKHR<'static>) as *mut vk::PipelineVertexInputDivisorStateCreateInfoKHR<'static> as *mut _,
         vk::StructureType::PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO => ar.copy(p as *const vk::PipelineVertexInputStateCreateInfo<'static>) as *mut vk::PipelineVertexInputStateCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_VIEWPORT_DEPTH_CLIP_CONTROL_CREATE_INFO_EXT => ar.copy(p as *const vk::PipelineViewportDepthClipControlCreateInfoEXT<'static>) as *mut vk::PipelineViewportDepthClipControlCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::PIPELINE_VIEWPORT_EXCLUSIVE_SCISSOR_STATE_CREATE_INFO_NV => ar.copy(p as *const vk::PipelineViewportExclusiveScissorStateCreateInfoNV<'static>) as *mut vk::PipelineViewportExclusiveScissorStateCreateInfoNV<'static> as *mut _,
+        vk::StructureType::PIPELINE_VIEWPORT_SHADING_RATE_IMAGE_STATE_CREATE_INFO_NV => ar.copy(p as *const vk::PipelineViewportShadingRateImageStateCreateInfoNV<'static>) as *mut vk::PipelineViewportShadingRateImageStateCreateInfoNV<'static> as *mut _,
         vk::StructureType::PIPELINE_VIEWPORT_STATE_CREATE_INFO => ar.copy(p as *const vk::PipelineViewportStateCreateInfo<'static>) as *mut vk::PipelineViewportStateCreateInfo<'static> as *mut _,
+        vk::StructureType::PIPELINE_VIEWPORT_SWIZZLE_STATE_CREATE_INFO_NV => ar.copy(p as *const vk::PipelineViewportSwizzleStateCreateInfoNV<'static>) as *mut vk::PipelineViewportSwizzleStateCreateInfoNV<'static> as *mut _,
+        vk::StructureType::PIPELINE_VIEWPORT_W_SCALING_STATE_CREATE_INFO_NV => ar.copy(p as *const vk::PipelineViewportWScalingStateCreateInfoNV<'static>) as *mut vk::PipelineViewportWScalingStateCreateInfoNV<'static> as *mut _,
+        vk::StructureType::PRESENT_FRAME_TOKEN_GGP => ar.copy(p as *const vk::PresentFrameTokenGGP<'static>) as *mut vk::PresentFrameTokenGGP<'static> as *mut _,
+        vk::StructureType::PRESENT_ID_KHR => ar.copy(p as *const vk::PresentIdKHR<'static>) as *mut vk::PresentIdKHR<'static> as *mut _,
+        vk::StructureType::PRESENT_INFO_KHR => { let c: &mut vk::PresentInfoKHR<'static> = ar.copy(p as *const vk::PresentInfoKHR<'static>); tr_in_VkPresentInfoKHR(map, ar, c); c as *mut vk::PresentInfoKHR<'static> as *mut _ }
+        vk::StructureType::PRESENT_REGIONS_KHR => ar.copy(p as *const vk::PresentRegionsKHR<'static>) as *mut vk::PresentRegionsKHR<'static> as *mut _,
+        vk::StructureType::PRESENT_TIMES_INFO_GOOGLE => ar.copy(p as *const vk::PresentTimesInfoGOOGLE<'static>) as *mut vk::PresentTimesInfoGOOGLE<'static> as *mut _,
+        vk::StructureType::PRIVATE_DATA_SLOT_CREATE_INFO => ar.copy(p as *const vk::PrivateDataSlotCreateInfo<'static>) as *mut vk::PrivateDataSlotCreateInfo<'static> as *mut _,
+        vk::StructureType::PROTECTED_SUBMIT_INFO => ar.copy(p as *const vk::ProtectedSubmitInfo<'static>) as *mut vk::ProtectedSubmitInfo<'static> as *mut _,
+        vk::StructureType::PUSH_CONSTANTS_INFO_KHR => { let c: &mut vk::PushConstantsInfoKHR<'static> = ar.copy(p as *const vk::PushConstantsInfoKHR<'static>); tr_in_VkPushConstantsInfo(map, ar, c); c as *mut vk::PushConstantsInfoKHR<'static> as *mut _ }
+        vk::StructureType::PUSH_DESCRIPTOR_SET_INFO_KHR => { let c: &mut vk::PushDescriptorSetInfoKHR<'static> = ar.copy(p as *const vk::PushDescriptorSetInfoKHR<'static>); tr_in_VkPushDescriptorSetInfo(map, ar, c); c as *mut vk::PushDescriptorSetInfoKHR<'static> as *mut _ }
+        vk::StructureType::PUSH_DESCRIPTOR_SET_WITH_TEMPLATE_INFO_KHR => { let c: &mut vk::PushDescriptorSetWithTemplateInfoKHR<'static> = ar.copy(p as *const vk::PushDescriptorSetWithTemplateInfoKHR<'static>); tr_in_VkPushDescriptorSetWithTemplateInfo(map, ar, c); c as *mut vk::PushDescriptorSetWithTemplateInfoKHR<'static> as *mut _ }
+        vk::StructureType::QUERY_LOW_LATENCY_SUPPORT_NV => ar.copy(p as *const vk::QueryLowLatencySupportNV<'static>) as *mut vk::QueryLowLatencySupportNV<'static> as *mut _,
         vk::StructureType::QUERY_POOL_CREATE_INFO => ar.copy(p as *const vk::QueryPoolCreateInfo<'static>) as *mut vk::QueryPoolCreateInfo<'static> as *mut _,
+        vk::StructureType::QUERY_POOL_PERFORMANCE_CREATE_INFO_KHR => { let c: &mut vk::QueryPoolPerformanceCreateInfoKHR<'static> = ar.copy(p as *const vk::QueryPoolPerformanceCreateInfoKHR<'static>); tr_in_VkQueryPoolPerformanceCreateInfoKHR(map, ar, c); c as *mut vk::QueryPoolPerformanceCreateInfoKHR<'static> as *mut _ }
+        vk::StructureType::QUERY_POOL_PERFORMANCE_QUERY_CREATE_INFO_INTEL => ar.copy(p as *const vk::QueryPoolPerformanceQueryCreateInfoINTEL<'static>) as *mut vk::QueryPoolPerformanceQueryCreateInfoINTEL<'static> as *mut _,
+        vk::StructureType::QUERY_POOL_VIDEO_ENCODE_FEEDBACK_CREATE_INFO_KHR => ar.copy(p as *const vk::QueryPoolVideoEncodeFeedbackCreateInfoKHR<'static>) as *mut vk::QueryPoolVideoEncodeFeedbackCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::QUEUE_FAMILY_CHECKPOINT_PROPERTIES_2_NV => ar.copy(p as *const vk::QueueFamilyCheckpointProperties2NV<'static>) as *mut vk::QueueFamilyCheckpointProperties2NV<'static> as *mut _,
+        vk::StructureType::QUEUE_FAMILY_CHECKPOINT_PROPERTIES_NV => ar.copy(p as *const vk::QueueFamilyCheckpointPropertiesNV<'static>) as *mut vk::QueueFamilyCheckpointPropertiesNV<'static> as *mut _,
+        vk::StructureType::QUEUE_FAMILY_GLOBAL_PRIORITY_PROPERTIES_KHR => ar.copy(p as *const vk::QueueFamilyGlobalPriorityPropertiesKHR<'static>) as *mut vk::QueueFamilyGlobalPriorityPropertiesKHR<'static> as *mut _,
+        vk::StructureType::QUEUE_FAMILY_PROPERTIES_2 => ar.copy(p as *const vk::QueueFamilyProperties2<'static>) as *mut vk::QueueFamilyProperties2<'static> as *mut _,
+        vk::StructureType::QUEUE_FAMILY_QUERY_RESULT_STATUS_PROPERTIES_KHR => ar.copy(p as *const vk::QueueFamilyQueryResultStatusPropertiesKHR<'static>) as *mut vk::QueueFamilyQueryResultStatusPropertiesKHR<'static> as *mut _,
+        vk::StructureType::QUEUE_FAMILY_VIDEO_PROPERTIES_KHR => ar.copy(p as *const vk::QueueFamilyVideoPropertiesKHR<'static>) as *mut vk::QueueFamilyVideoPropertiesKHR<'static> as *mut _,
+        vk::StructureType::RAY_TRACING_PIPELINE_CREATE_INFO_KHR => { let c: &mut vk::RayTracingPipelineCreateInfoKHR<'static> = ar.copy(p as *const vk::RayTracingPipelineCreateInfoKHR<'static>); tr_in_VkRayTracingPipelineCreateInfoKHR(map, ar, c); c as *mut vk::RayTracingPipelineCreateInfoKHR<'static> as *mut _ }
+        vk::StructureType::RAY_TRACING_PIPELINE_CREATE_INFO_NV => { let c: &mut vk::RayTracingPipelineCreateInfoNV<'static> = ar.copy(p as *const vk::RayTracingPipelineCreateInfoNV<'static>); tr_in_VkRayTracingPipelineCreateInfoNV(map, ar, c); c as *mut vk::RayTracingPipelineCreateInfoNV<'static> as *mut _ }
+        vk::StructureType::RAY_TRACING_PIPELINE_INTERFACE_CREATE_INFO_KHR => ar.copy(p as *const vk::RayTracingPipelineInterfaceCreateInfoKHR<'static>) as *mut vk::RayTracingPipelineInterfaceCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::RAY_TRACING_SHADER_GROUP_CREATE_INFO_KHR => ar.copy(p as *const vk::RayTracingShaderGroupCreateInfoKHR<'static>) as *mut vk::RayTracingShaderGroupCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::RAY_TRACING_SHADER_GROUP_CREATE_INFO_NV => ar.copy(p as *const vk::RayTracingShaderGroupCreateInfoNV<'static>) as *mut vk::RayTracingShaderGroupCreateInfoNV<'static> as *mut _,
+        vk::StructureType::RELEASE_SWAPCHAIN_IMAGES_INFO_EXT => { let c: &mut vk::ReleaseSwapchainImagesInfoEXT<'static> = ar.copy(p as *const vk::ReleaseSwapchainImagesInfoEXT<'static>); tr_in_VkReleaseSwapchainImagesInfoKHR(map, ar, c); c as *mut vk::ReleaseSwapchainImagesInfoEXT<'static> as *mut _ }
+        vk::StructureType::RENDER_PASS_ATTACHMENT_BEGIN_INFO => { let c: &mut vk::RenderPassAttachmentBeginInfo<'static> = ar.copy(p as *const vk::RenderPassAttachmentBeginInfo<'static>); tr_in_VkRenderPassAttachmentBeginInfo(map, ar, c); c as *mut vk::RenderPassAttachmentBeginInfo<'static> as *mut _ }
         vk::StructureType::RENDER_PASS_BEGIN_INFO => { let c: &mut vk::RenderPassBeginInfo<'static> = ar.copy(p as *const vk::RenderPassBeginInfo<'static>); tr_in_VkRenderPassBeginInfo(map, ar, c); c as *mut vk::RenderPassBeginInfo<'static> as *mut _ }
         vk::StructureType::RENDER_PASS_CREATE_INFO => ar.copy(p as *const vk::RenderPassCreateInfo<'static>) as *mut vk::RenderPassCreateInfo<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_CREATE_INFO_2 => ar.copy(p as *const vk::RenderPassCreateInfo2<'static>) as *mut vk::RenderPassCreateInfo2<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_CREATION_CONTROL_EXT => ar.copy(p as *const vk::RenderPassCreationControlEXT<'static>) as *mut vk::RenderPassCreationControlEXT<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_CREATION_FEEDBACK_CREATE_INFO_EXT => ar.copy(p as *const vk::RenderPassCreationFeedbackCreateInfoEXT<'static>) as *mut vk::RenderPassCreationFeedbackCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_FRAGMENT_DENSITY_MAP_CREATE_INFO_EXT => ar.copy(p as *const vk::RenderPassFragmentDensityMapCreateInfoEXT<'static>) as *mut vk::RenderPassFragmentDensityMapCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::SUBPASS_FRAGMENT_DENSITY_MAP_OFFSET_END_INFO_QCOM => ar.copy(p as *const vk::SubpassFragmentDensityMapOffsetEndInfoQCOM<'static>) as *mut vk::SubpassFragmentDensityMapOffsetEndInfoQCOM<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_INPUT_ATTACHMENT_ASPECT_CREATE_INFO => ar.copy(p as *const vk::RenderPassInputAttachmentAspectCreateInfo<'static>) as *mut vk::RenderPassInputAttachmentAspectCreateInfo<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_MULTIVIEW_CREATE_INFO => ar.copy(p as *const vk::RenderPassMultiviewCreateInfo<'static>) as *mut vk::RenderPassMultiviewCreateInfo<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_SAMPLE_LOCATIONS_BEGIN_INFO_EXT => ar.copy(p as *const vk::RenderPassSampleLocationsBeginInfoEXT<'static>) as *mut vk::RenderPassSampleLocationsBeginInfoEXT<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_STRIPE_BEGIN_INFO_ARM => ar.copy(p as *const vk::RenderPassStripeBeginInfoARM<'static>) as *mut vk::RenderPassStripeBeginInfoARM<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_STRIPE_INFO_ARM => ar.copy(p as *const vk::RenderPassStripeInfoARM<'static>) as *mut vk::RenderPassStripeInfoARM<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_STRIPE_SUBMIT_INFO_ARM => { let c: &mut vk::RenderPassStripeSubmitInfoARM<'static> = ar.copy(p as *const vk::RenderPassStripeSubmitInfoARM<'static>); tr_in_VkRenderPassStripeSubmitInfoARM(map, ar, c); c as *mut vk::RenderPassStripeSubmitInfoARM<'static> as *mut _ }
+        vk::StructureType::RENDER_PASS_SUBPASS_FEEDBACK_CREATE_INFO_EXT => ar.copy(p as *const vk::RenderPassSubpassFeedbackCreateInfoEXT<'static>) as *mut vk::RenderPassSubpassFeedbackCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::RENDER_PASS_TRANSFORM_BEGIN_INFO_QCOM => ar.copy(p as *const vk::RenderPassTransformBeginInfoQCOM<'static>) as *mut vk::RenderPassTransformBeginInfoQCOM<'static> as *mut _,
+        vk::StructureType::RENDERING_AREA_INFO_KHR => ar.copy(p as *const vk::RenderingAreaInfoKHR<'static>) as *mut vk::RenderingAreaInfoKHR<'static> as *mut _,
+        vk::StructureType::RENDERING_ATTACHMENT_INFO => { let c: &mut vk::RenderingAttachmentInfo<'static> = ar.copy(p as *const vk::RenderingAttachmentInfo<'static>); tr_in_VkRenderingAttachmentInfo(map, ar, c); c as *mut vk::RenderingAttachmentInfo<'static> as *mut _ }
+        vk::StructureType::RENDERING_ATTACHMENT_LOCATION_INFO_KHR => ar.copy(p as *const vk::RenderingAttachmentLocationInfoKHR<'static>) as *mut vk::RenderingAttachmentLocationInfoKHR<'static> as *mut _,
+        vk::StructureType::RENDERING_FRAGMENT_DENSITY_MAP_ATTACHMENT_INFO_EXT => { let c: &mut vk::RenderingFragmentDensityMapAttachmentInfoEXT<'static> = ar.copy(p as *const vk::RenderingFragmentDensityMapAttachmentInfoEXT<'static>); tr_in_VkRenderingFragmentDensityMapAttachmentInfoEXT(map, ar, c); c as *mut vk::RenderingFragmentDensityMapAttachmentInfoEXT<'static> as *mut _ }
+        vk::StructureType::RENDERING_FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR => { let c: &mut vk::RenderingFragmentShadingRateAttachmentInfoKHR<'static> = ar.copy(p as *const vk::RenderingFragmentShadingRateAttachmentInfoKHR<'static>); tr_in_VkRenderingFragmentShadingRateAttachmentInfoKHR(map, ar, c); c as *mut vk::RenderingFragmentShadingRateAttachmentInfoKHR<'static> as *mut _ }
+        vk::StructureType::RENDERING_INFO => { let c: &mut vk::RenderingInfo<'static> = ar.copy(p as *const vk::RenderingInfo<'static>); tr_in_VkRenderingInfo(map, ar, c); c as *mut vk::RenderingInfo<'static> as *mut _ }
+        vk::StructureType::RENDERING_INPUT_ATTACHMENT_INDEX_INFO_KHR => ar.copy(p as *const vk::RenderingInputAttachmentIndexInfoKHR<'static>) as *mut vk::RenderingInputAttachmentIndexInfoKHR<'static> as *mut _,
+        vk::StructureType::RESOLVE_IMAGE_INFO_2 => { let c: &mut vk::ResolveImageInfo2<'static> = ar.copy(p as *const vk::ResolveImageInfo2<'static>); tr_in_VkResolveImageInfo2(map, ar, c); c as *mut vk::ResolveImageInfo2<'static> as *mut _ }
+        vk::StructureType::SAMPLE_LOCATIONS_INFO_EXT => ar.copy(p as *const vk::SampleLocationsInfoEXT<'static>) as *mut vk::SampleLocationsInfoEXT<'static> as *mut _,
+        vk::StructureType::SAMPLER_BLOCK_MATCH_WINDOW_CREATE_INFO_QCOM => ar.copy(p as *const vk::SamplerBlockMatchWindowCreateInfoQCOM<'static>) as *mut vk::SamplerBlockMatchWindowCreateInfoQCOM<'static> as *mut _,
+        vk::StructureType::SAMPLER_BORDER_COLOR_COMPONENT_MAPPING_CREATE_INFO_EXT => ar.copy(p as *const vk::SamplerBorderColorComponentMappingCreateInfoEXT<'static>) as *mut vk::SamplerBorderColorComponentMappingCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::SAMPLER_CAPTURE_DESCRIPTOR_DATA_INFO_EXT => { let c: &mut vk::SamplerCaptureDescriptorDataInfoEXT<'static> = ar.copy(p as *const vk::SamplerCaptureDescriptorDataInfoEXT<'static>); tr_in_VkSamplerCaptureDescriptorDataInfoEXT(map, ar, c); c as *mut vk::SamplerCaptureDescriptorDataInfoEXT<'static> as *mut _ }
         vk::StructureType::SAMPLER_CREATE_INFO => ar.copy(p as *const vk::SamplerCreateInfo<'static>) as *mut vk::SamplerCreateInfo<'static> as *mut _,
+        vk::StructureType::SAMPLER_CUBIC_WEIGHTS_CREATE_INFO_QCOM => ar.copy(p as *const vk::SamplerCubicWeightsCreateInfoQCOM<'static>) as *mut vk::SamplerCubicWeightsCreateInfoQCOM<'static> as *mut _,
+        vk::StructureType::SAMPLER_CUSTOM_BORDER_COLOR_CREATE_INFO_EXT => ar.copy(p as *const vk::SamplerCustomBorderColorCreateInfoEXT<'static>) as *mut vk::SamplerCustomBorderColorCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::SAMPLER_REDUCTION_MODE_CREATE_INFO => ar.copy(p as *const vk::SamplerReductionModeCreateInfo<'static>) as *mut vk::SamplerReductionModeCreateInfo<'static> as *mut _,
+        vk::StructureType::SAMPLER_YCBCR_CONVERSION_CREATE_INFO => ar.copy(p as *const vk::SamplerYcbcrConversionCreateInfo<'static>) as *mut vk::SamplerYcbcrConversionCreateInfo<'static> as *mut _,
+        vk::StructureType::SAMPLER_YCBCR_CONVERSION_IMAGE_FORMAT_PROPERTIES => ar.copy(p as *const vk::SamplerYcbcrConversionImageFormatProperties<'static>) as *mut vk::SamplerYcbcrConversionImageFormatProperties<'static> as *mut _,
+        vk::StructureType::SAMPLER_YCBCR_CONVERSION_INFO => { let c: &mut vk::SamplerYcbcrConversionInfo<'static> = ar.copy(p as *const vk::SamplerYcbcrConversionInfo<'static>); tr_in_VkSamplerYcbcrConversionInfo(map, ar, c); c as *mut vk::SamplerYcbcrConversionInfo<'static> as *mut _ }
+        vk::StructureType::SAMPLER_YCBCR_CONVERSION_YCBCR_DEGAMMA_CREATE_INFO_QCOM => ar.copy(p as *const vk::SamplerYcbcrConversionYcbcrDegammaCreateInfoQCOM<'static>) as *mut vk::SamplerYcbcrConversionYcbcrDegammaCreateInfoQCOM<'static> as *mut _,
+        vk::StructureType::SCREEN_BUFFER_FORMAT_PROPERTIES_QNX => ar.copy(p as *const vk::ScreenBufferFormatPropertiesQNX<'static>) as *mut vk::ScreenBufferFormatPropertiesQNX<'static> as *mut _,
+        vk::StructureType::SCREEN_BUFFER_PROPERTIES_QNX => ar.copy(p as *const vk::ScreenBufferPropertiesQNX<'static>) as *mut vk::ScreenBufferPropertiesQNX<'static> as *mut _,
+        vk::StructureType::SCREEN_SURFACE_CREATE_INFO_QNX => ar.copy(p as *const vk::ScreenSurfaceCreateInfoQNX<'static>) as *mut vk::ScreenSurfaceCreateInfoQNX<'static> as *mut _,
         vk::StructureType::SEMAPHORE_CREATE_INFO => ar.copy(p as *const vk::SemaphoreCreateInfo<'static>) as *mut vk::SemaphoreCreateInfo<'static> as *mut _,
+        vk::StructureType::SEMAPHORE_GET_FD_INFO_KHR => { let c: &mut vk::SemaphoreGetFdInfoKHR<'static> = ar.copy(p as *const vk::SemaphoreGetFdInfoKHR<'static>); tr_in_VkSemaphoreGetFdInfoKHR(map, ar, c); c as *mut vk::SemaphoreGetFdInfoKHR<'static> as *mut _ }
+        vk::StructureType::SEMAPHORE_GET_WIN32_HANDLE_INFO_KHR => { let c: &mut vk::SemaphoreGetWin32HandleInfoKHR<'static> = ar.copy(p as *const vk::SemaphoreGetWin32HandleInfoKHR<'static>); tr_in_VkSemaphoreGetWin32HandleInfoKHR(map, ar, c); c as *mut vk::SemaphoreGetWin32HandleInfoKHR<'static> as *mut _ }
+        vk::StructureType::SEMAPHORE_GET_ZIRCON_HANDLE_INFO_FUCHSIA => { let c: &mut vk::SemaphoreGetZirconHandleInfoFUCHSIA<'static> = ar.copy(p as *const vk::SemaphoreGetZirconHandleInfoFUCHSIA<'static>); tr_in_VkSemaphoreGetZirconHandleInfoFUCHSIA(map, ar, c); c as *mut vk::SemaphoreGetZirconHandleInfoFUCHSIA<'static> as *mut _ }
+        vk::StructureType::SEMAPHORE_SIGNAL_INFO => { let c: &mut vk::SemaphoreSignalInfo<'static> = ar.copy(p as *const vk::SemaphoreSignalInfo<'static>); tr_in_VkSemaphoreSignalInfo(map, ar, c); c as *mut vk::SemaphoreSignalInfo<'static> as *mut _ }
+        vk::StructureType::SEMAPHORE_SUBMIT_INFO => { let c: &mut vk::SemaphoreSubmitInfo<'static> = ar.copy(p as *const vk::SemaphoreSubmitInfo<'static>); tr_in_VkSemaphoreSubmitInfo(map, ar, c); c as *mut vk::SemaphoreSubmitInfo<'static> as *mut _ }
+        vk::StructureType::SEMAPHORE_TYPE_CREATE_INFO => ar.copy(p as *const vk::SemaphoreTypeCreateInfo<'static>) as *mut vk::SemaphoreTypeCreateInfo<'static> as *mut _,
+        vk::StructureType::SEMAPHORE_WAIT_INFO => { let c: &mut vk::SemaphoreWaitInfo<'static> = ar.copy(p as *const vk::SemaphoreWaitInfo<'static>); tr_in_VkSemaphoreWaitInfo(map, ar, c); c as *mut vk::SemaphoreWaitInfo<'static> as *mut _ }
+        vk::StructureType::SET_DESCRIPTOR_BUFFER_OFFSETS_INFO_EXT => { let c: &mut vk::SetDescriptorBufferOffsetsInfoEXT<'static> = ar.copy(p as *const vk::SetDescriptorBufferOffsetsInfoEXT<'static>); tr_in_VkSetDescriptorBufferOffsetsInfoEXT(map, ar, c); c as *mut vk::SetDescriptorBufferOffsetsInfoEXT<'static> as *mut _ }
+        vk::StructureType::SET_LATENCY_MARKER_INFO_NV => ar.copy(p as *const vk::SetLatencyMarkerInfoNV<'static>) as *mut vk::SetLatencyMarkerInfoNV<'static> as *mut _,
+        vk::StructureType::SHADER_CREATE_INFO_EXT => { let c: &mut vk::ShaderCreateInfoEXT<'static> = ar.copy(p as *const vk::ShaderCreateInfoEXT<'static>); tr_in_VkShaderCreateInfoEXT(map, ar, c); c as *mut vk::ShaderCreateInfoEXT<'static> as *mut _ }
         vk::StructureType::SHADER_MODULE_CREATE_INFO => ar.copy(p as *const vk::ShaderModuleCreateInfo<'static>) as *mut vk::ShaderModuleCreateInfo<'static> as *mut _,
+        vk::StructureType::SHADER_MODULE_IDENTIFIER_EXT => ar.copy(p as *const vk::ShaderModuleIdentifierEXT<'static>) as *mut vk::ShaderModuleIdentifierEXT<'static> as *mut _,
+        vk::StructureType::SHADER_MODULE_VALIDATION_CACHE_CREATE_INFO_EXT => { let c: &mut vk::ShaderModuleValidationCacheCreateInfoEXT<'static> = ar.copy(p as *const vk::ShaderModuleValidationCacheCreateInfoEXT<'static>); tr_in_VkShaderModuleValidationCacheCreateInfoEXT(map, ar, c); c as *mut vk::ShaderModuleValidationCacheCreateInfoEXT<'static> as *mut _ }
+        vk::StructureType::SHARED_PRESENT_SURFACE_CAPABILITIES_KHR => ar.copy(p as *const vk::SharedPresentSurfaceCapabilitiesKHR<'static>) as *mut vk::SharedPresentSurfaceCapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::SPARSE_IMAGE_FORMAT_PROPERTIES_2 => ar.copy(p as *const vk::SparseImageFormatProperties2<'static>) as *mut vk::SparseImageFormatProperties2<'static> as *mut _,
+        vk::StructureType::SPARSE_IMAGE_MEMORY_REQUIREMENTS_2 => ar.copy(p as *const vk::SparseImageMemoryRequirements2<'static>) as *mut vk::SparseImageMemoryRequirements2<'static> as *mut _,
+        vk::StructureType::STREAM_DESCRIPTOR_SURFACE_CREATE_INFO_GGP => ar.copy(p as *const vk::StreamDescriptorSurfaceCreateInfoGGP<'static>) as *mut vk::StreamDescriptorSurfaceCreateInfoGGP<'static> as *mut _,
         vk::StructureType::SUBMIT_INFO => { let c: &mut vk::SubmitInfo<'static> = ar.copy(p as *const vk::SubmitInfo<'static>); tr_in_VkSubmitInfo(map, ar, c); c as *mut vk::SubmitInfo<'static> as *mut _ }
+        vk::StructureType::SUBMIT_INFO_2 => { let c: &mut vk::SubmitInfo2<'static> = ar.copy(p as *const vk::SubmitInfo2<'static>); tr_in_VkSubmitInfo2(map, ar, c); c as *mut vk::SubmitInfo2<'static> as *mut _ }
+        vk::StructureType::SUBPASS_BEGIN_INFO => ar.copy(p as *const vk::SubpassBeginInfo<'static>) as *mut vk::SubpassBeginInfo<'static> as *mut _,
+        vk::StructureType::SUBPASS_DEPENDENCY_2 => ar.copy(p as *const vk::SubpassDependency2<'static>) as *mut vk::SubpassDependency2<'static> as *mut _,
+        vk::StructureType::SUBPASS_DESCRIPTION_2 => ar.copy(p as *const vk::SubpassDescription2<'static>) as *mut vk::SubpassDescription2<'static> as *mut _,
+        vk::StructureType::SUBPASS_DESCRIPTION_DEPTH_STENCIL_RESOLVE => ar.copy(p as *const vk::SubpassDescriptionDepthStencilResolve<'static>) as *mut vk::SubpassDescriptionDepthStencilResolve<'static> as *mut _,
+        vk::StructureType::SUBPASS_END_INFO => ar.copy(p as *const vk::SubpassEndInfo<'static>) as *mut vk::SubpassEndInfo<'static> as *mut _,
+        vk::StructureType::SUBPASS_RESOLVE_PERFORMANCE_QUERY_EXT => ar.copy(p as *const vk::SubpassResolvePerformanceQueryEXT<'static>) as *mut vk::SubpassResolvePerformanceQueryEXT<'static> as *mut _,
+        vk::StructureType::SUBPASS_SHADING_PIPELINE_CREATE_INFO_HUAWEI => { let c: &mut vk::SubpassShadingPipelineCreateInfoHUAWEI<'static> = ar.copy(p as *const vk::SubpassShadingPipelineCreateInfoHUAWEI<'static>); tr_in_VkSubpassShadingPipelineCreateInfoHUAWEI(map, ar, c); c as *mut vk::SubpassShadingPipelineCreateInfoHUAWEI<'static> as *mut _ }
+        vk::StructureType::SUBRESOURCE_HOST_MEMCPY_SIZE_EXT => ar.copy(p as *const vk::SubresourceHostMemcpySizeEXT<'static>) as *mut vk::SubresourceHostMemcpySizeEXT<'static> as *mut _,
+        vk::StructureType::SUBRESOURCE_LAYOUT_2_KHR => ar.copy(p as *const vk::SubresourceLayout2KHR<'static>) as *mut vk::SubresourceLayout2KHR<'static> as *mut _,
+        vk::StructureType::SURFACE_CAPABILITIES_2_EXT => ar.copy(p as *const vk::SurfaceCapabilities2EXT<'static>) as *mut vk::SurfaceCapabilities2EXT<'static> as *mut _,
+        vk::StructureType::SURFACE_CAPABILITIES_2_KHR => ar.copy(p as *const vk::SurfaceCapabilities2KHR<'static>) as *mut vk::SurfaceCapabilities2KHR<'static> as *mut _,
+        vk::StructureType::SURFACE_CAPABILITIES_FULL_SCREEN_EXCLUSIVE_EXT => ar.copy(p as *const vk::SurfaceCapabilitiesFullScreenExclusiveEXT<'static>) as *mut vk::SurfaceCapabilitiesFullScreenExclusiveEXT<'static> as *mut _,
+        vk::StructureType::SURFACE_CAPABILITIES_PRESENT_BARRIER_NV => ar.copy(p as *const vk::SurfaceCapabilitiesPresentBarrierNV<'static>) as *mut vk::SurfaceCapabilitiesPresentBarrierNV<'static> as *mut _,
+        vk::StructureType::SURFACE_FORMAT_2_KHR => ar.copy(p as *const vk::SurfaceFormat2KHR<'static>) as *mut vk::SurfaceFormat2KHR<'static> as *mut _,
+        vk::StructureType::SURFACE_FULL_SCREEN_EXCLUSIVE_INFO_EXT => ar.copy(p as *const vk::SurfaceFullScreenExclusiveInfoEXT<'static>) as *mut vk::SurfaceFullScreenExclusiveInfoEXT<'static> as *mut _,
+        vk::StructureType::SURFACE_FULL_SCREEN_EXCLUSIVE_WIN32_INFO_EXT => ar.copy(p as *const vk::SurfaceFullScreenExclusiveWin32InfoEXT<'static>) as *mut vk::SurfaceFullScreenExclusiveWin32InfoEXT<'static> as *mut _,
+        vk::StructureType::SURFACE_PRESENT_MODE_COMPATIBILITY_EXT => ar.copy(p as *const vk::SurfacePresentModeCompatibilityEXT<'static>) as *mut vk::SurfacePresentModeCompatibilityEXT<'static> as *mut _,
+        vk::StructureType::SURFACE_PRESENT_MODE_EXT => ar.copy(p as *const vk::SurfacePresentModeEXT<'static>) as *mut vk::SurfacePresentModeEXT<'static> as *mut _,
+        vk::StructureType::SURFACE_PRESENT_SCALING_CAPABILITIES_EXT => ar.copy(p as *const vk::SurfacePresentScalingCapabilitiesEXT<'static>) as *mut vk::SurfacePresentScalingCapabilitiesEXT<'static> as *mut _,
+        vk::StructureType::SURFACE_PROTECTED_CAPABILITIES_KHR => ar.copy(p as *const vk::SurfaceProtectedCapabilitiesKHR<'static>) as *mut vk::SurfaceProtectedCapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::SWAPCHAIN_COUNTER_CREATE_INFO_EXT => ar.copy(p as *const vk::SwapchainCounterCreateInfoEXT<'static>) as *mut vk::SwapchainCounterCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::SWAPCHAIN_CREATE_INFO_KHR => { let c: &mut vk::SwapchainCreateInfoKHR<'static> = ar.copy(p as *const vk::SwapchainCreateInfoKHR<'static>); tr_in_VkSwapchainCreateInfoKHR(map, ar, c); c as *mut vk::SwapchainCreateInfoKHR<'static> as *mut _ }
+        vk::StructureType::SWAPCHAIN_DISPLAY_NATIVE_HDR_CREATE_INFO_AMD => ar.copy(p as *const vk::SwapchainDisplayNativeHdrCreateInfoAMD<'static>) as *mut vk::SwapchainDisplayNativeHdrCreateInfoAMD<'static> as *mut _,
+        vk::StructureType::SWAPCHAIN_IMAGE_CREATE_INFO_ANDROID => ar.copy(p as *const vk::SwapchainImageCreateInfoANDROID<'static>) as *mut vk::SwapchainImageCreateInfoANDROID<'static> as *mut _,
+        vk::StructureType::SWAPCHAIN_LATENCY_CREATE_INFO_NV => ar.copy(p as *const vk::SwapchainLatencyCreateInfoNV<'static>) as *mut vk::SwapchainLatencyCreateInfoNV<'static> as *mut _,
+        vk::StructureType::SWAPCHAIN_PRESENT_BARRIER_CREATE_INFO_NV => ar.copy(p as *const vk::SwapchainPresentBarrierCreateInfoNV<'static>) as *mut vk::SwapchainPresentBarrierCreateInfoNV<'static> as *mut _,
+        vk::StructureType::SWAPCHAIN_PRESENT_FENCE_INFO_EXT => { let c: &mut vk::SwapchainPresentFenceInfoEXT<'static> = ar.copy(p as *const vk::SwapchainPresentFenceInfoEXT<'static>); tr_in_VkSwapchainPresentFenceInfoKHR(map, ar, c); c as *mut vk::SwapchainPresentFenceInfoEXT<'static> as *mut _ }
+        vk::StructureType::SWAPCHAIN_PRESENT_MODE_INFO_EXT => ar.copy(p as *const vk::SwapchainPresentModeInfoEXT<'static>) as *mut vk::SwapchainPresentModeInfoEXT<'static> as *mut _,
+        vk::StructureType::SWAPCHAIN_PRESENT_MODES_CREATE_INFO_EXT => ar.copy(p as *const vk::SwapchainPresentModesCreateInfoEXT<'static>) as *mut vk::SwapchainPresentModesCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::SWAPCHAIN_PRESENT_SCALING_CREATE_INFO_EXT => ar.copy(p as *const vk::SwapchainPresentScalingCreateInfoEXT<'static>) as *mut vk::SwapchainPresentScalingCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::SYSMEM_COLOR_SPACE_FUCHSIA => ar.copy(p as *const vk::SysmemColorSpaceFUCHSIA<'static>) as *mut vk::SysmemColorSpaceFUCHSIA<'static> as *mut _,
+        vk::StructureType::TEXTURE_LOD_GATHER_FORMAT_PROPERTIES_AMD => ar.copy(p as *const vk::TextureLODGatherFormatPropertiesAMD<'static>) as *mut vk::TextureLODGatherFormatPropertiesAMD<'static> as *mut _,
+        vk::StructureType::TILE_PROPERTIES_QCOM => ar.copy(p as *const vk::TilePropertiesQCOM<'static>) as *mut vk::TilePropertiesQCOM<'static> as *mut _,
+        vk::StructureType::TIMELINE_SEMAPHORE_SUBMIT_INFO => ar.copy(p as *const vk::TimelineSemaphoreSubmitInfo<'static>) as *mut vk::TimelineSemaphoreSubmitInfo<'static> as *mut _,
+        vk::StructureType::VALIDATION_CACHE_CREATE_INFO_EXT => ar.copy(p as *const vk::ValidationCacheCreateInfoEXT<'static>) as *mut vk::ValidationCacheCreateInfoEXT<'static> as *mut _,
+        vk::StructureType::VALIDATION_FEATURES_EXT => ar.copy(p as *const vk::ValidationFeaturesEXT<'static>) as *mut vk::ValidationFeaturesEXT<'static> as *mut _,
+        vk::StructureType::VALIDATION_FLAGS_EXT => ar.copy(p as *const vk::ValidationFlagsEXT<'static>) as *mut vk::ValidationFlagsEXT<'static> as *mut _,
+        vk::StructureType::VERTEX_INPUT_ATTRIBUTE_DESCRIPTION_2_EXT => ar.copy(p as *const vk::VertexInputAttributeDescription2EXT<'static>) as *mut vk::VertexInputAttributeDescription2EXT<'static> as *mut _,
+        vk::StructureType::VERTEX_INPUT_BINDING_DESCRIPTION_2_EXT => ar.copy(p as *const vk::VertexInputBindingDescription2EXT<'static>) as *mut vk::VertexInputBindingDescription2EXT<'static> as *mut _,
+        vk::StructureType::VI_SURFACE_CREATE_INFO_NN => ar.copy(p as *const vk::ViSurfaceCreateInfoNN<'static>) as *mut vk::ViSurfaceCreateInfoNN<'static> as *mut _,
+        vk::StructureType::VIDEO_BEGIN_CODING_INFO_KHR => { let c: &mut vk::VideoBeginCodingInfoKHR<'static> = ar.copy(p as *const vk::VideoBeginCodingInfoKHR<'static>); tr_in_VkVideoBeginCodingInfoKHR(map, ar, c); c as *mut vk::VideoBeginCodingInfoKHR<'static> as *mut _ }
+        vk::StructureType::VIDEO_CAPABILITIES_KHR => ar.copy(p as *const vk::VideoCapabilitiesKHR<'static>) as *mut vk::VideoCapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_CODING_CONTROL_INFO_KHR => ar.copy(p as *const vk::VideoCodingControlInfoKHR<'static>) as *mut vk::VideoCodingControlInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_AV1_CAPABILITIES_KHR => ar.copy(p as *const vk::VideoDecodeAV1CapabilitiesKHR<'static>) as *mut vk::VideoDecodeAV1CapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_AV1_DPB_SLOT_INFO_KHR => ar.copy(p as *const vk::VideoDecodeAV1DpbSlotInfoKHR<'static>) as *mut vk::VideoDecodeAV1DpbSlotInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_AV1_PICTURE_INFO_KHR => ar.copy(p as *const vk::VideoDecodeAV1PictureInfoKHR<'static>) as *mut vk::VideoDecodeAV1PictureInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_AV1_PROFILE_INFO_KHR => ar.copy(p as *const vk::VideoDecodeAV1ProfileInfoKHR<'static>) as *mut vk::VideoDecodeAV1ProfileInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_AV1_SESSION_PARAMETERS_CREATE_INFO_KHR => ar.copy(p as *const vk::VideoDecodeAV1SessionParametersCreateInfoKHR<'static>) as *mut vk::VideoDecodeAV1SessionParametersCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_CAPABILITIES_KHR => ar.copy(p as *const vk::VideoDecodeCapabilitiesKHR<'static>) as *mut vk::VideoDecodeCapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H264_CAPABILITIES_KHR => ar.copy(p as *const vk::VideoDecodeH264CapabilitiesKHR<'static>) as *mut vk::VideoDecodeH264CapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H264_DPB_SLOT_INFO_KHR => ar.copy(p as *const vk::VideoDecodeH264DpbSlotInfoKHR<'static>) as *mut vk::VideoDecodeH264DpbSlotInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H264_PICTURE_INFO_KHR => ar.copy(p as *const vk::VideoDecodeH264PictureInfoKHR<'static>) as *mut vk::VideoDecodeH264PictureInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H264_PROFILE_INFO_KHR => ar.copy(p as *const vk::VideoDecodeH264ProfileInfoKHR<'static>) as *mut vk::VideoDecodeH264ProfileInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H264_SESSION_PARAMETERS_ADD_INFO_KHR => ar.copy(p as *const vk::VideoDecodeH264SessionParametersAddInfoKHR<'static>) as *mut vk::VideoDecodeH264SessionParametersAddInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H264_SESSION_PARAMETERS_CREATE_INFO_KHR => ar.copy(p as *const vk::VideoDecodeH264SessionParametersCreateInfoKHR<'static>) as *mut vk::VideoDecodeH264SessionParametersCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H265_CAPABILITIES_KHR => ar.copy(p as *const vk::VideoDecodeH265CapabilitiesKHR<'static>) as *mut vk::VideoDecodeH265CapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H265_DPB_SLOT_INFO_KHR => ar.copy(p as *const vk::VideoDecodeH265DpbSlotInfoKHR<'static>) as *mut vk::VideoDecodeH265DpbSlotInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H265_PICTURE_INFO_KHR => ar.copy(p as *const vk::VideoDecodeH265PictureInfoKHR<'static>) as *mut vk::VideoDecodeH265PictureInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H265_PROFILE_INFO_KHR => ar.copy(p as *const vk::VideoDecodeH265ProfileInfoKHR<'static>) as *mut vk::VideoDecodeH265ProfileInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H265_SESSION_PARAMETERS_ADD_INFO_KHR => ar.copy(p as *const vk::VideoDecodeH265SessionParametersAddInfoKHR<'static>) as *mut vk::VideoDecodeH265SessionParametersAddInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_H265_SESSION_PARAMETERS_CREATE_INFO_KHR => ar.copy(p as *const vk::VideoDecodeH265SessionParametersCreateInfoKHR<'static>) as *mut vk::VideoDecodeH265SessionParametersCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_DECODE_INFO_KHR => { let c: &mut vk::VideoDecodeInfoKHR<'static> = ar.copy(p as *const vk::VideoDecodeInfoKHR<'static>); tr_in_VkVideoDecodeInfoKHR(map, ar, c); c as *mut vk::VideoDecodeInfoKHR<'static> as *mut _ }
+        vk::StructureType::VIDEO_DECODE_USAGE_INFO_KHR => ar.copy(p as *const vk::VideoDecodeUsageInfoKHR<'static>) as *mut vk::VideoDecodeUsageInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_CAPABILITIES_KHR => ar.copy(p as *const vk::VideoEncodeCapabilitiesKHR<'static>) as *mut vk::VideoEncodeCapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_CAPABILITIES_KHR => ar.copy(p as *const vk::VideoEncodeH264CapabilitiesKHR<'static>) as *mut vk::VideoEncodeH264CapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_DPB_SLOT_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264DpbSlotInfoKHR<'static>) as *mut vk::VideoEncodeH264DpbSlotInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_GOP_REMAINING_FRAME_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264GopRemainingFrameInfoKHR<'static>) as *mut vk::VideoEncodeH264GopRemainingFrameInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_NALU_SLICE_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264NaluSliceInfoKHR<'static>) as *mut vk::VideoEncodeH264NaluSliceInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_PICTURE_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264PictureInfoKHR<'static>) as *mut vk::VideoEncodeH264PictureInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_PROFILE_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264ProfileInfoKHR<'static>) as *mut vk::VideoEncodeH264ProfileInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_QUALITY_LEVEL_PROPERTIES_KHR => ar.copy(p as *const vk::VideoEncodeH264QualityLevelPropertiesKHR<'static>) as *mut vk::VideoEncodeH264QualityLevelPropertiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_RATE_CONTROL_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264RateControlInfoKHR<'static>) as *mut vk::VideoEncodeH264RateControlInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_RATE_CONTROL_LAYER_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264RateControlLayerInfoKHR<'static>) as *mut vk::VideoEncodeH264RateControlLayerInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_SESSION_CREATE_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264SessionCreateInfoKHR<'static>) as *mut vk::VideoEncodeH264SessionCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_SESSION_PARAMETERS_ADD_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264SessionParametersAddInfoKHR<'static>) as *mut vk::VideoEncodeH264SessionParametersAddInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_SESSION_PARAMETERS_CREATE_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264SessionParametersCreateInfoKHR<'static>) as *mut vk::VideoEncodeH264SessionParametersCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_SESSION_PARAMETERS_FEEDBACK_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264SessionParametersFeedbackInfoKHR<'static>) as *mut vk::VideoEncodeH264SessionParametersFeedbackInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H264_SESSION_PARAMETERS_GET_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH264SessionParametersGetInfoKHR<'static>) as *mut vk::VideoEncodeH264SessionParametersGetInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_CAPABILITIES_KHR => ar.copy(p as *const vk::VideoEncodeH265CapabilitiesKHR<'static>) as *mut vk::VideoEncodeH265CapabilitiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_DPB_SLOT_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265DpbSlotInfoKHR<'static>) as *mut vk::VideoEncodeH265DpbSlotInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_GOP_REMAINING_FRAME_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265GopRemainingFrameInfoKHR<'static>) as *mut vk::VideoEncodeH265GopRemainingFrameInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_NALU_SLICE_SEGMENT_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265NaluSliceSegmentInfoKHR<'static>) as *mut vk::VideoEncodeH265NaluSliceSegmentInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_PICTURE_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265PictureInfoKHR<'static>) as *mut vk::VideoEncodeH265PictureInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_PROFILE_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265ProfileInfoKHR<'static>) as *mut vk::VideoEncodeH265ProfileInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_QUALITY_LEVEL_PROPERTIES_KHR => ar.copy(p as *const vk::VideoEncodeH265QualityLevelPropertiesKHR<'static>) as *mut vk::VideoEncodeH265QualityLevelPropertiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_RATE_CONTROL_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265RateControlInfoKHR<'static>) as *mut vk::VideoEncodeH265RateControlInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_RATE_CONTROL_LAYER_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265RateControlLayerInfoKHR<'static>) as *mut vk::VideoEncodeH265RateControlLayerInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_SESSION_CREATE_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265SessionCreateInfoKHR<'static>) as *mut vk::VideoEncodeH265SessionCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_SESSION_PARAMETERS_ADD_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265SessionParametersAddInfoKHR<'static>) as *mut vk::VideoEncodeH265SessionParametersAddInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_SESSION_PARAMETERS_CREATE_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265SessionParametersCreateInfoKHR<'static>) as *mut vk::VideoEncodeH265SessionParametersCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_SESSION_PARAMETERS_FEEDBACK_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265SessionParametersFeedbackInfoKHR<'static>) as *mut vk::VideoEncodeH265SessionParametersFeedbackInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_H265_SESSION_PARAMETERS_GET_INFO_KHR => ar.copy(p as *const vk::VideoEncodeH265SessionParametersGetInfoKHR<'static>) as *mut vk::VideoEncodeH265SessionParametersGetInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_INFO_KHR => { let c: &mut vk::VideoEncodeInfoKHR<'static> = ar.copy(p as *const vk::VideoEncodeInfoKHR<'static>); tr_in_VkVideoEncodeInfoKHR(map, ar, c); c as *mut vk::VideoEncodeInfoKHR<'static> as *mut _ }
+        vk::StructureType::VIDEO_ENCODE_QUALITY_LEVEL_INFO_KHR => ar.copy(p as *const vk::VideoEncodeQualityLevelInfoKHR<'static>) as *mut vk::VideoEncodeQualityLevelInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_QUALITY_LEVEL_PROPERTIES_KHR => ar.copy(p as *const vk::VideoEncodeQualityLevelPropertiesKHR<'static>) as *mut vk::VideoEncodeQualityLevelPropertiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_RATE_CONTROL_INFO_KHR => ar.copy(p as *const vk::VideoEncodeRateControlInfoKHR<'static>) as *mut vk::VideoEncodeRateControlInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_RATE_CONTROL_LAYER_INFO_KHR => ar.copy(p as *const vk::VideoEncodeRateControlLayerInfoKHR<'static>) as *mut vk::VideoEncodeRateControlLayerInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_SESSION_PARAMETERS_FEEDBACK_INFO_KHR => ar.copy(p as *const vk::VideoEncodeSessionParametersFeedbackInfoKHR<'static>) as *mut vk::VideoEncodeSessionParametersFeedbackInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_ENCODE_SESSION_PARAMETERS_GET_INFO_KHR => { let c: &mut vk::VideoEncodeSessionParametersGetInfoKHR<'static> = ar.copy(p as *const vk::VideoEncodeSessionParametersGetInfoKHR<'static>); tr_in_VkVideoEncodeSessionParametersGetInfoKHR(map, ar, c); c as *mut vk::VideoEncodeSessionParametersGetInfoKHR<'static> as *mut _ }
+        vk::StructureType::VIDEO_ENCODE_USAGE_INFO_KHR => ar.copy(p as *const vk::VideoEncodeUsageInfoKHR<'static>) as *mut vk::VideoEncodeUsageInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_END_CODING_INFO_KHR => ar.copy(p as *const vk::VideoEndCodingInfoKHR<'static>) as *mut vk::VideoEndCodingInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_FORMAT_PROPERTIES_KHR => ar.copy(p as *const vk::VideoFormatPropertiesKHR<'static>) as *mut vk::VideoFormatPropertiesKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_INLINE_QUERY_INFO_KHR => { let c: &mut vk::VideoInlineQueryInfoKHR<'static> = ar.copy(p as *const vk::VideoInlineQueryInfoKHR<'static>); tr_in_VkVideoInlineQueryInfoKHR(map, ar, c); c as *mut vk::VideoInlineQueryInfoKHR<'static> as *mut _ }
+        vk::StructureType::VIDEO_PICTURE_RESOURCE_INFO_KHR => { let c: &mut vk::VideoPictureResourceInfoKHR<'static> = ar.copy(p as *const vk::VideoPictureResourceInfoKHR<'static>); tr_in_VkVideoPictureResourceInfoKHR(map, ar, c); c as *mut vk::VideoPictureResourceInfoKHR<'static> as *mut _ }
+        vk::StructureType::VIDEO_PROFILE_INFO_KHR => ar.copy(p as *const vk::VideoProfileInfoKHR<'static>) as *mut vk::VideoProfileInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_PROFILE_LIST_INFO_KHR => ar.copy(p as *const vk::VideoProfileListInfoKHR<'static>) as *mut vk::VideoProfileListInfoKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_REFERENCE_SLOT_INFO_KHR => { let c: &mut vk::VideoReferenceSlotInfoKHR<'static> = ar.copy(p as *const vk::VideoReferenceSlotInfoKHR<'static>); tr_in_VkVideoReferenceSlotInfoKHR(map, ar, c); c as *mut vk::VideoReferenceSlotInfoKHR<'static> as *mut _ }
+        vk::StructureType::VIDEO_SESSION_CREATE_INFO_KHR => { let c: &mut vk::VideoSessionCreateInfoKHR<'static> = ar.copy(p as *const vk::VideoSessionCreateInfoKHR<'static>); tr_in_VkVideoSessionCreateInfoKHR(map, ar, c); c as *mut vk::VideoSessionCreateInfoKHR<'static> as *mut _ }
+        vk::StructureType::VIDEO_SESSION_MEMORY_REQUIREMENTS_KHR => ar.copy(p as *const vk::VideoSessionMemoryRequirementsKHR<'static>) as *mut vk::VideoSessionMemoryRequirementsKHR<'static> as *mut _,
+        vk::StructureType::VIDEO_SESSION_PARAMETERS_CREATE_INFO_KHR => { let c: &mut vk::VideoSessionParametersCreateInfoKHR<'static> = ar.copy(p as *const vk::VideoSessionParametersCreateInfoKHR<'static>); tr_in_VkVideoSessionParametersCreateInfoKHR(map, ar, c); c as *mut vk::VideoSessionParametersCreateInfoKHR<'static> as *mut _ }
+        vk::StructureType::VIDEO_SESSION_PARAMETERS_UPDATE_INFO_KHR => ar.copy(p as *const vk::VideoSessionParametersUpdateInfoKHR<'static>) as *mut vk::VideoSessionParametersUpdateInfoKHR<'static> as *mut _,
+        vk::StructureType::WAYLAND_SURFACE_CREATE_INFO_KHR => ar.copy(p as *const vk::WaylandSurfaceCreateInfoKHR<'static>) as *mut vk::WaylandSurfaceCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::WIN32_KEYED_MUTEX_ACQUIRE_RELEASE_INFO_KHR => { let c: &mut vk::Win32KeyedMutexAcquireReleaseInfoKHR<'static> = ar.copy(p as *const vk::Win32KeyedMutexAcquireReleaseInfoKHR<'static>); tr_in_VkWin32KeyedMutexAcquireReleaseInfoKHR(map, ar, c); c as *mut vk::Win32KeyedMutexAcquireReleaseInfoKHR<'static> as *mut _ }
+        vk::StructureType::WIN32_KEYED_MUTEX_ACQUIRE_RELEASE_INFO_NV => { let c: &mut vk::Win32KeyedMutexAcquireReleaseInfoNV<'static> = ar.copy(p as *const vk::Win32KeyedMutexAcquireReleaseInfoNV<'static>); tr_in_VkWin32KeyedMutexAcquireReleaseInfoNV(map, ar, c); c as *mut vk::Win32KeyedMutexAcquireReleaseInfoNV<'static> as *mut _ }
+        vk::StructureType::WIN32_SURFACE_CREATE_INFO_KHR => ar.copy(p as *const vk::Win32SurfaceCreateInfoKHR<'static>) as *mut vk::Win32SurfaceCreateInfoKHR<'static> as *mut _,
         vk::StructureType::WRITE_DESCRIPTOR_SET => { let c: &mut vk::WriteDescriptorSet<'static> = ar.copy(p as *const vk::WriteDescriptorSet<'static>); tr_in_VkWriteDescriptorSet(map, ar, c); c as *mut vk::WriteDescriptorSet<'static> as *mut _ }
-        _ => return p, // unknown to ash 0.38: pass through untouched
+        vk::StructureType::WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR => { let c: &mut vk::WriteDescriptorSetAccelerationStructureKHR<'static> = ar.copy(p as *const vk::WriteDescriptorSetAccelerationStructureKHR<'static>); tr_in_VkWriteDescriptorSetAccelerationStructureKHR(map, ar, c); c as *mut vk::WriteDescriptorSetAccelerationStructureKHR<'static> as *mut _ }
+        vk::StructureType::WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_NV => { let c: &mut vk::WriteDescriptorSetAccelerationStructureNV<'static> = ar.copy(p as *const vk::WriteDescriptorSetAccelerationStructureNV<'static>); tr_in_VkWriteDescriptorSetAccelerationStructureNV(map, ar, c); c as *mut vk::WriteDescriptorSetAccelerationStructureNV<'static> as *mut _ }
+        vk::StructureType::WRITE_DESCRIPTOR_SET_INLINE_UNIFORM_BLOCK => ar.copy(p as *const vk::WriteDescriptorSetInlineUniformBlock<'static>) as *mut vk::WriteDescriptorSetInlineUniformBlock<'static> as *mut _,
+        vk::StructureType::XCB_SURFACE_CREATE_INFO_KHR => ar.copy(p as *const vk::XcbSurfaceCreateInfoKHR<'static>) as *mut vk::XcbSurfaceCreateInfoKHR<'static> as *mut _,
+        vk::StructureType::XLIB_SURFACE_CREATE_INFO_KHR => ar.copy(p as *const vk::XlibSurfaceCreateInfoKHR<'static>) as *mut vk::XlibSurfaceCreateInfoKHR<'static> as *mut _,
+        _ => return next,
     };
     (*out).p_next = next as *mut _;
     out as *const std::ffi::c_void
+}
+
+/// Size in bytes of the struct with this sType (0 when ash 0.38 does not know it).
+pub fn struct_size(st: vk::StructureType) -> usize {
+    match st {
+        vk::StructureType::ACCELERATION_STRUCTURE_BUILD_GEOMETRY_INFO_KHR => std::mem::size_of::<vk::AccelerationStructureBuildGeometryInfoKHR<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR => std::mem::size_of::<vk::AccelerationStructureBuildSizesInfoKHR<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_CAPTURE_DESCRIPTOR_DATA_INFO_EXT => std::mem::size_of::<vk::AccelerationStructureCaptureDescriptorDataInfoEXT<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_CREATE_INFO_KHR => std::mem::size_of::<vk::AccelerationStructureCreateInfoKHR<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_CREATE_INFO_NV => std::mem::size_of::<vk::AccelerationStructureCreateInfoNV<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_DEVICE_ADDRESS_INFO_KHR => std::mem::size_of::<vk::AccelerationStructureDeviceAddressInfoKHR<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_GEOMETRY_AABBS_DATA_KHR => std::mem::size_of::<vk::AccelerationStructureGeometryAabbsDataKHR<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_GEOMETRY_INSTANCES_DATA_KHR => std::mem::size_of::<vk::AccelerationStructureGeometryInstancesDataKHR<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_GEOMETRY_KHR => std::mem::size_of::<vk::AccelerationStructureGeometryKHR<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_GEOMETRY_MOTION_TRIANGLES_DATA_NV => std::mem::size_of::<vk::AccelerationStructureGeometryMotionTrianglesDataNV<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_GEOMETRY_TRIANGLES_DATA_KHR => std::mem::size_of::<vk::AccelerationStructureGeometryTrianglesDataKHR<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_INFO_NV => std::mem::size_of::<vk::AccelerationStructureInfoNV<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_MEMORY_REQUIREMENTS_INFO_NV => std::mem::size_of::<vk::AccelerationStructureMemoryRequirementsInfoNV<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_MOTION_INFO_NV => std::mem::size_of::<vk::AccelerationStructureMotionInfoNV<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_TRIANGLES_DISPLACEMENT_MICROMAP_NV => std::mem::size_of::<vk::AccelerationStructureTrianglesDisplacementMicromapNV<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_TRIANGLES_OPACITY_MICROMAP_EXT => std::mem::size_of::<vk::AccelerationStructureTrianglesOpacityMicromapEXT<'static>>(),
+        vk::StructureType::ACCELERATION_STRUCTURE_VERSION_INFO_KHR => std::mem::size_of::<vk::AccelerationStructureVersionInfoKHR<'static>>(),
+        vk::StructureType::ACQUIRE_NEXT_IMAGE_INFO_KHR => std::mem::size_of::<vk::AcquireNextImageInfoKHR<'static>>(),
+        vk::StructureType::ACQUIRE_PROFILING_LOCK_INFO_KHR => std::mem::size_of::<vk::AcquireProfilingLockInfoKHR<'static>>(),
+        vk::StructureType::AMIGO_PROFILING_SUBMIT_INFO_SEC => std::mem::size_of::<vk::AmigoProfilingSubmitInfoSEC<'static>>(),
+        vk::StructureType::ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_2_ANDROID => std::mem::size_of::<vk::AndroidHardwareBufferFormatProperties2ANDROID<'static>>(),
+        vk::StructureType::ANDROID_HARDWARE_BUFFER_FORMAT_PROPERTIES_ANDROID => std::mem::size_of::<vk::AndroidHardwareBufferFormatPropertiesANDROID<'static>>(),
+        vk::StructureType::ANDROID_HARDWARE_BUFFER_FORMAT_RESOLVE_PROPERTIES_ANDROID => std::mem::size_of::<vk::AndroidHardwareBufferFormatResolvePropertiesANDROID<'static>>(),
+        vk::StructureType::ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID => std::mem::size_of::<vk::AndroidHardwareBufferPropertiesANDROID<'static>>(),
+        vk::StructureType::ANDROID_HARDWARE_BUFFER_USAGE_ANDROID => std::mem::size_of::<vk::AndroidHardwareBufferUsageANDROID<'static>>(),
+        vk::StructureType::ANDROID_SURFACE_CREATE_INFO_KHR => std::mem::size_of::<vk::AndroidSurfaceCreateInfoKHR<'static>>(),
+        vk::StructureType::APPLICATION_INFO => std::mem::size_of::<vk::ApplicationInfo<'static>>(),
+        vk::StructureType::ATTACHMENT_DESCRIPTION_2 => std::mem::size_of::<vk::AttachmentDescription2<'static>>(),
+        vk::StructureType::ATTACHMENT_DESCRIPTION_STENCIL_LAYOUT => std::mem::size_of::<vk::AttachmentDescriptionStencilLayout<'static>>(),
+        vk::StructureType::ATTACHMENT_REFERENCE_2 => std::mem::size_of::<vk::AttachmentReference2<'static>>(),
+        vk::StructureType::ATTACHMENT_REFERENCE_STENCIL_LAYOUT => std::mem::size_of::<vk::AttachmentReferenceStencilLayout<'static>>(),
+        vk::StructureType::ATTACHMENT_SAMPLE_COUNT_INFO_AMD => std::mem::size_of::<vk::AttachmentSampleCountInfoAMD<'static>>(),
+        vk::StructureType::BIND_ACCELERATION_STRUCTURE_MEMORY_INFO_NV => std::mem::size_of::<vk::BindAccelerationStructureMemoryInfoNV<'static>>(),
+        vk::StructureType::BIND_BUFFER_MEMORY_DEVICE_GROUP_INFO => std::mem::size_of::<vk::BindBufferMemoryDeviceGroupInfo<'static>>(),
+        vk::StructureType::BIND_BUFFER_MEMORY_INFO => std::mem::size_of::<vk::BindBufferMemoryInfo<'static>>(),
+        vk::StructureType::BIND_DESCRIPTOR_BUFFER_EMBEDDED_SAMPLERS_INFO_EXT => std::mem::size_of::<vk::BindDescriptorBufferEmbeddedSamplersInfoEXT<'static>>(),
+        vk::StructureType::BIND_DESCRIPTOR_SETS_INFO_KHR => std::mem::size_of::<vk::BindDescriptorSetsInfoKHR<'static>>(),
+        vk::StructureType::BIND_IMAGE_MEMORY_DEVICE_GROUP_INFO => std::mem::size_of::<vk::BindImageMemoryDeviceGroupInfo<'static>>(),
+        vk::StructureType::BIND_IMAGE_MEMORY_INFO => std::mem::size_of::<vk::BindImageMemoryInfo<'static>>(),
+        vk::StructureType::BIND_IMAGE_MEMORY_SWAPCHAIN_INFO_KHR => std::mem::size_of::<vk::BindImageMemorySwapchainInfoKHR<'static>>(),
+        vk::StructureType::BIND_IMAGE_PLANE_MEMORY_INFO => std::mem::size_of::<vk::BindImagePlaneMemoryInfo<'static>>(),
+        vk::StructureType::BIND_MEMORY_STATUS_KHR => std::mem::size_of::<vk::BindMemoryStatusKHR<'static>>(),
+        vk::StructureType::BIND_SPARSE_INFO => std::mem::size_of::<vk::BindSparseInfo<'static>>(),
+        vk::StructureType::BIND_VIDEO_SESSION_MEMORY_INFO_KHR => std::mem::size_of::<vk::BindVideoSessionMemoryInfoKHR<'static>>(),
+        vk::StructureType::BLIT_IMAGE_CUBIC_WEIGHTS_INFO_QCOM => std::mem::size_of::<vk::BlitImageCubicWeightsInfoQCOM<'static>>(),
+        vk::StructureType::BLIT_IMAGE_INFO_2 => std::mem::size_of::<vk::BlitImageInfo2<'static>>(),
+        vk::StructureType::BUFFER_CAPTURE_DESCRIPTOR_DATA_INFO_EXT => std::mem::size_of::<vk::BufferCaptureDescriptorDataInfoEXT<'static>>(),
+        vk::StructureType::BUFFER_COLLECTION_BUFFER_CREATE_INFO_FUCHSIA => std::mem::size_of::<vk::BufferCollectionBufferCreateInfoFUCHSIA<'static>>(),
+        vk::StructureType::BUFFER_COLLECTION_CONSTRAINTS_INFO_FUCHSIA => std::mem::size_of::<vk::BufferCollectionConstraintsInfoFUCHSIA<'static>>(),
+        vk::StructureType::BUFFER_COLLECTION_CREATE_INFO_FUCHSIA => std::mem::size_of::<vk::BufferCollectionCreateInfoFUCHSIA<'static>>(),
+        vk::StructureType::BUFFER_COLLECTION_IMAGE_CREATE_INFO_FUCHSIA => std::mem::size_of::<vk::BufferCollectionImageCreateInfoFUCHSIA<'static>>(),
+        vk::StructureType::BUFFER_COLLECTION_PROPERTIES_FUCHSIA => std::mem::size_of::<vk::BufferCollectionPropertiesFUCHSIA<'static>>(),
+        vk::StructureType::BUFFER_CONSTRAINTS_INFO_FUCHSIA => std::mem::size_of::<vk::BufferConstraintsInfoFUCHSIA<'static>>(),
+        vk::StructureType::BUFFER_COPY_2 => std::mem::size_of::<vk::BufferCopy2<'static>>(),
+        vk::StructureType::BUFFER_CREATE_INFO => std::mem::size_of::<vk::BufferCreateInfo<'static>>(),
+        vk::StructureType::BUFFER_DEVICE_ADDRESS_CREATE_INFO_EXT => std::mem::size_of::<vk::BufferDeviceAddressCreateInfoEXT<'static>>(),
+        vk::StructureType::BUFFER_DEVICE_ADDRESS_INFO => std::mem::size_of::<vk::BufferDeviceAddressInfo<'static>>(),
+        vk::StructureType::BUFFER_IMAGE_COPY_2 => std::mem::size_of::<vk::BufferImageCopy2<'static>>(),
+        vk::StructureType::BUFFER_MEMORY_BARRIER => std::mem::size_of::<vk::BufferMemoryBarrier<'static>>(),
+        vk::StructureType::BUFFER_MEMORY_BARRIER_2 => std::mem::size_of::<vk::BufferMemoryBarrier2<'static>>(),
+        vk::StructureType::BUFFER_MEMORY_REQUIREMENTS_INFO_2 => std::mem::size_of::<vk::BufferMemoryRequirementsInfo2<'static>>(),
+        vk::StructureType::BUFFER_OPAQUE_CAPTURE_ADDRESS_CREATE_INFO => std::mem::size_of::<vk::BufferOpaqueCaptureAddressCreateInfo<'static>>(),
+        vk::StructureType::BUFFER_USAGE_FLAGS_2_CREATE_INFO_KHR => std::mem::size_of::<vk::BufferUsageFlags2CreateInfoKHR<'static>>(),
+        vk::StructureType::BUFFER_VIEW_CREATE_INFO => std::mem::size_of::<vk::BufferViewCreateInfo<'static>>(),
+        vk::StructureType::CALIBRATED_TIMESTAMP_INFO_KHR => std::mem::size_of::<vk::CalibratedTimestampInfoKHR<'static>>(),
+        vk::StructureType::CHECKPOINT_DATA_2_NV => std::mem::size_of::<vk::CheckpointData2NV<'static>>(),
+        vk::StructureType::CHECKPOINT_DATA_NV => std::mem::size_of::<vk::CheckpointDataNV<'static>>(),
+        vk::StructureType::COMMAND_BUFFER_ALLOCATE_INFO => std::mem::size_of::<vk::CommandBufferAllocateInfo<'static>>(),
+        vk::StructureType::COMMAND_BUFFER_BEGIN_INFO => std::mem::size_of::<vk::CommandBufferBeginInfo<'static>>(),
+        vk::StructureType::COMMAND_BUFFER_INHERITANCE_CONDITIONAL_RENDERING_INFO_EXT => std::mem::size_of::<vk::CommandBufferInheritanceConditionalRenderingInfoEXT<'static>>(),
+        vk::StructureType::COMMAND_BUFFER_INHERITANCE_INFO => std::mem::size_of::<vk::CommandBufferInheritanceInfo<'static>>(),
+        vk::StructureType::COMMAND_BUFFER_INHERITANCE_RENDERING_INFO => std::mem::size_of::<vk::CommandBufferInheritanceRenderingInfo<'static>>(),
+        vk::StructureType::COMMAND_BUFFER_INHERITANCE_VIEWPORT_SCISSOR_INFO_NV => std::mem::size_of::<vk::CommandBufferInheritanceViewportScissorInfoNV<'static>>(),
+        vk::StructureType::COMMAND_BUFFER_SUBMIT_INFO => std::mem::size_of::<vk::CommandBufferSubmitInfo<'static>>(),
+        vk::StructureType::COMMAND_POOL_CREATE_INFO => std::mem::size_of::<vk::CommandPoolCreateInfo<'static>>(),
+        vk::StructureType::COMPUTE_PIPELINE_CREATE_INFO => std::mem::size_of::<vk::ComputePipelineCreateInfo<'static>>(),
+        vk::StructureType::COMPUTE_PIPELINE_INDIRECT_BUFFER_INFO_NV => std::mem::size_of::<vk::ComputePipelineIndirectBufferInfoNV<'static>>(),
+        vk::StructureType::CONDITIONAL_RENDERING_BEGIN_INFO_EXT => std::mem::size_of::<vk::ConditionalRenderingBeginInfoEXT<'static>>(),
+        vk::StructureType::COOPERATIVE_MATRIX_PROPERTIES_KHR => std::mem::size_of::<vk::CooperativeMatrixPropertiesKHR<'static>>(),
+        vk::StructureType::COOPERATIVE_MATRIX_PROPERTIES_NV => std::mem::size_of::<vk::CooperativeMatrixPropertiesNV<'static>>(),
+        vk::StructureType::COPY_ACCELERATION_STRUCTURE_INFO_KHR => std::mem::size_of::<vk::CopyAccelerationStructureInfoKHR<'static>>(),
+        vk::StructureType::COPY_ACCELERATION_STRUCTURE_TO_MEMORY_INFO_KHR => std::mem::size_of::<vk::CopyAccelerationStructureToMemoryInfoKHR<'static>>(),
+        vk::StructureType::COPY_BUFFER_INFO_2 => std::mem::size_of::<vk::CopyBufferInfo2<'static>>(),
+        vk::StructureType::COPY_BUFFER_TO_IMAGE_INFO_2 => std::mem::size_of::<vk::CopyBufferToImageInfo2<'static>>(),
+        vk::StructureType::COPY_COMMAND_TRANSFORM_INFO_QCOM => std::mem::size_of::<vk::CopyCommandTransformInfoQCOM<'static>>(),
+        vk::StructureType::COPY_DESCRIPTOR_SET => std::mem::size_of::<vk::CopyDescriptorSet<'static>>(),
+        vk::StructureType::COPY_IMAGE_INFO_2 => std::mem::size_of::<vk::CopyImageInfo2<'static>>(),
+        vk::StructureType::COPY_IMAGE_TO_BUFFER_INFO_2 => std::mem::size_of::<vk::CopyImageToBufferInfo2<'static>>(),
+        vk::StructureType::COPY_IMAGE_TO_IMAGE_INFO_EXT => std::mem::size_of::<vk::CopyImageToImageInfoEXT<'static>>(),
+        vk::StructureType::COPY_IMAGE_TO_MEMORY_INFO_EXT => std::mem::size_of::<vk::CopyImageToMemoryInfoEXT<'static>>(),
+        vk::StructureType::COPY_MEMORY_TO_ACCELERATION_STRUCTURE_INFO_KHR => std::mem::size_of::<vk::CopyMemoryToAccelerationStructureInfoKHR<'static>>(),
+        vk::StructureType::COPY_MEMORY_TO_IMAGE_INFO_EXT => std::mem::size_of::<vk::CopyMemoryToImageInfoEXT<'static>>(),
+        vk::StructureType::COPY_MEMORY_TO_MICROMAP_INFO_EXT => std::mem::size_of::<vk::CopyMemoryToMicromapInfoEXT<'static>>(),
+        vk::StructureType::COPY_MICROMAP_INFO_EXT => std::mem::size_of::<vk::CopyMicromapInfoEXT<'static>>(),
+        vk::StructureType::COPY_MICROMAP_TO_MEMORY_INFO_EXT => std::mem::size_of::<vk::CopyMicromapToMemoryInfoEXT<'static>>(),
+        vk::StructureType::CU_FUNCTION_CREATE_INFO_NVX => std::mem::size_of::<vk::CuFunctionCreateInfoNVX<'static>>(),
+        vk::StructureType::CU_LAUNCH_INFO_NVX => std::mem::size_of::<vk::CuLaunchInfoNVX<'static>>(),
+        vk::StructureType::CU_MODULE_CREATE_INFO_NVX => std::mem::size_of::<vk::CuModuleCreateInfoNVX<'static>>(),
+        vk::StructureType::CUDA_FUNCTION_CREATE_INFO_NV => std::mem::size_of::<vk::CudaFunctionCreateInfoNV<'static>>(),
+        vk::StructureType::CUDA_LAUNCH_INFO_NV => std::mem::size_of::<vk::CudaLaunchInfoNV<'static>>(),
+        vk::StructureType::CUDA_MODULE_CREATE_INFO_NV => std::mem::size_of::<vk::CudaModuleCreateInfoNV<'static>>(),
+        vk::StructureType::D3D12_FENCE_SUBMIT_INFO_KHR => std::mem::size_of::<vk::D3D12FenceSubmitInfoKHR<'static>>(),
+        vk::StructureType::DEBUG_MARKER_MARKER_INFO_EXT => std::mem::size_of::<vk::DebugMarkerMarkerInfoEXT<'static>>(),
+        vk::StructureType::DEBUG_MARKER_OBJECT_NAME_INFO_EXT => std::mem::size_of::<vk::DebugMarkerObjectNameInfoEXT<'static>>(),
+        vk::StructureType::DEBUG_MARKER_OBJECT_TAG_INFO_EXT => std::mem::size_of::<vk::DebugMarkerObjectTagInfoEXT<'static>>(),
+        vk::StructureType::DEBUG_REPORT_CALLBACK_CREATE_INFO_EXT => std::mem::size_of::<vk::DebugReportCallbackCreateInfoEXT<'static>>(),
+        vk::StructureType::DEBUG_UTILS_LABEL_EXT => std::mem::size_of::<vk::DebugUtilsLabelEXT<'static>>(),
+        vk::StructureType::DEBUG_UTILS_MESSENGER_CALLBACK_DATA_EXT => std::mem::size_of::<vk::DebugUtilsMessengerCallbackDataEXT<'static>>(),
+        vk::StructureType::DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT => std::mem::size_of::<vk::DebugUtilsMessengerCreateInfoEXT<'static>>(),
+        vk::StructureType::DEBUG_UTILS_OBJECT_NAME_INFO_EXT => std::mem::size_of::<vk::DebugUtilsObjectNameInfoEXT<'static>>(),
+        vk::StructureType::DEBUG_UTILS_OBJECT_TAG_INFO_EXT => std::mem::size_of::<vk::DebugUtilsObjectTagInfoEXT<'static>>(),
+        vk::StructureType::DEDICATED_ALLOCATION_BUFFER_CREATE_INFO_NV => std::mem::size_of::<vk::DedicatedAllocationBufferCreateInfoNV<'static>>(),
+        vk::StructureType::DEDICATED_ALLOCATION_IMAGE_CREATE_INFO_NV => std::mem::size_of::<vk::DedicatedAllocationImageCreateInfoNV<'static>>(),
+        vk::StructureType::DEDICATED_ALLOCATION_MEMORY_ALLOCATE_INFO_NV => std::mem::size_of::<vk::DedicatedAllocationMemoryAllocateInfoNV<'static>>(),
+        vk::StructureType::DEPENDENCY_INFO => std::mem::size_of::<vk::DependencyInfo<'static>>(),
+        vk::StructureType::DEPTH_BIAS_INFO_EXT => std::mem::size_of::<vk::DepthBiasInfoEXT<'static>>(),
+        vk::StructureType::DEPTH_BIAS_REPRESENTATION_INFO_EXT => std::mem::size_of::<vk::DepthBiasRepresentationInfoEXT<'static>>(),
+        vk::StructureType::DESCRIPTOR_ADDRESS_INFO_EXT => std::mem::size_of::<vk::DescriptorAddressInfoEXT<'static>>(),
+        vk::StructureType::DESCRIPTOR_BUFFER_BINDING_INFO_EXT => std::mem::size_of::<vk::DescriptorBufferBindingInfoEXT<'static>>(),
+        vk::StructureType::DESCRIPTOR_GET_INFO_EXT => std::mem::size_of::<vk::DescriptorGetInfoEXT<'static>>(),
+        vk::StructureType::DESCRIPTOR_POOL_CREATE_INFO => std::mem::size_of::<vk::DescriptorPoolCreateInfo<'static>>(),
+        vk::StructureType::DESCRIPTOR_POOL_INLINE_UNIFORM_BLOCK_CREATE_INFO => std::mem::size_of::<vk::DescriptorPoolInlineUniformBlockCreateInfo<'static>>(),
+        vk::StructureType::DESCRIPTOR_SET_ALLOCATE_INFO => std::mem::size_of::<vk::DescriptorSetAllocateInfo<'static>>(),
+        vk::StructureType::DESCRIPTOR_SET_BINDING_REFERENCE_VALVE => std::mem::size_of::<vk::DescriptorSetBindingReferenceVALVE<'static>>(),
+        vk::StructureType::DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO => std::mem::size_of::<vk::DescriptorSetLayoutBindingFlagsCreateInfo<'static>>(),
+        vk::StructureType::DESCRIPTOR_SET_LAYOUT_CREATE_INFO => std::mem::size_of::<vk::DescriptorSetLayoutCreateInfo<'static>>(),
+        vk::StructureType::DESCRIPTOR_SET_LAYOUT_HOST_MAPPING_INFO_VALVE => std::mem::size_of::<vk::DescriptorSetLayoutHostMappingInfoVALVE<'static>>(),
+        vk::StructureType::DESCRIPTOR_SET_LAYOUT_SUPPORT => std::mem::size_of::<vk::DescriptorSetLayoutSupport<'static>>(),
+        vk::StructureType::DESCRIPTOR_SET_VARIABLE_DESCRIPTOR_COUNT_ALLOCATE_INFO => std::mem::size_of::<vk::DescriptorSetVariableDescriptorCountAllocateInfo<'static>>(),
+        vk::StructureType::DESCRIPTOR_SET_VARIABLE_DESCRIPTOR_COUNT_LAYOUT_SUPPORT => std::mem::size_of::<vk::DescriptorSetVariableDescriptorCountLayoutSupport<'static>>(),
+        vk::StructureType::DESCRIPTOR_UPDATE_TEMPLATE_CREATE_INFO => std::mem::size_of::<vk::DescriptorUpdateTemplateCreateInfo<'static>>(),
+        vk::StructureType::DEVICE_ADDRESS_BINDING_CALLBACK_DATA_EXT => std::mem::size_of::<vk::DeviceAddressBindingCallbackDataEXT<'static>>(),
+        vk::StructureType::DEVICE_BUFFER_MEMORY_REQUIREMENTS => std::mem::size_of::<vk::DeviceBufferMemoryRequirements<'static>>(),
+        vk::StructureType::DEVICE_CREATE_INFO => std::mem::size_of::<vk::DeviceCreateInfo<'static>>(),
+        vk::StructureType::DEVICE_DEVICE_MEMORY_REPORT_CREATE_INFO_EXT => std::mem::size_of::<vk::DeviceDeviceMemoryReportCreateInfoEXT<'static>>(),
+        vk::StructureType::DEVICE_DIAGNOSTICS_CONFIG_CREATE_INFO_NV => std::mem::size_of::<vk::DeviceDiagnosticsConfigCreateInfoNV<'static>>(),
+        vk::StructureType::DEVICE_EVENT_INFO_EXT => std::mem::size_of::<vk::DeviceEventInfoEXT<'static>>(),
+        vk::StructureType::DEVICE_FAULT_COUNTS_EXT => std::mem::size_of::<vk::DeviceFaultCountsEXT<'static>>(),
+        vk::StructureType::DEVICE_FAULT_INFO_EXT => std::mem::size_of::<vk::DeviceFaultInfoEXT<'static>>(),
+        vk::StructureType::DEVICE_GROUP_BIND_SPARSE_INFO => std::mem::size_of::<vk::DeviceGroupBindSparseInfo<'static>>(),
+        vk::StructureType::DEVICE_GROUP_COMMAND_BUFFER_BEGIN_INFO => std::mem::size_of::<vk::DeviceGroupCommandBufferBeginInfo<'static>>(),
+        vk::StructureType::DEVICE_GROUP_DEVICE_CREATE_INFO => std::mem::size_of::<vk::DeviceGroupDeviceCreateInfo<'static>>(),
+        vk::StructureType::DEVICE_GROUP_PRESENT_CAPABILITIES_KHR => std::mem::size_of::<vk::DeviceGroupPresentCapabilitiesKHR<'static>>(),
+        vk::StructureType::DEVICE_GROUP_PRESENT_INFO_KHR => std::mem::size_of::<vk::DeviceGroupPresentInfoKHR<'static>>(),
+        vk::StructureType::DEVICE_GROUP_RENDER_PASS_BEGIN_INFO => std::mem::size_of::<vk::DeviceGroupRenderPassBeginInfo<'static>>(),
+        vk::StructureType::DEVICE_GROUP_SUBMIT_INFO => std::mem::size_of::<vk::DeviceGroupSubmitInfo<'static>>(),
+        vk::StructureType::DEVICE_GROUP_SWAPCHAIN_CREATE_INFO_KHR => std::mem::size_of::<vk::DeviceGroupSwapchainCreateInfoKHR<'static>>(),
+        vk::StructureType::DEVICE_IMAGE_MEMORY_REQUIREMENTS => std::mem::size_of::<vk::DeviceImageMemoryRequirements<'static>>(),
+        vk::StructureType::DEVICE_IMAGE_SUBRESOURCE_INFO_KHR => std::mem::size_of::<vk::DeviceImageSubresourceInfoKHR<'static>>(),
+        vk::StructureType::DEVICE_MEMORY_OPAQUE_CAPTURE_ADDRESS_INFO => std::mem::size_of::<vk::DeviceMemoryOpaqueCaptureAddressInfo<'static>>(),
+        vk::StructureType::DEVICE_MEMORY_OVERALLOCATION_CREATE_INFO_AMD => std::mem::size_of::<vk::DeviceMemoryOverallocationCreateInfoAMD<'static>>(),
+        vk::StructureType::DEVICE_MEMORY_REPORT_CALLBACK_DATA_EXT => std::mem::size_of::<vk::DeviceMemoryReportCallbackDataEXT<'static>>(),
+        vk::StructureType::DEVICE_PRIVATE_DATA_CREATE_INFO => std::mem::size_of::<vk::DevicePrivateDataCreateInfo<'static>>(),
+        vk::StructureType::DEVICE_QUEUE_CREATE_INFO => std::mem::size_of::<vk::DeviceQueueCreateInfo<'static>>(),
+        vk::StructureType::DEVICE_QUEUE_GLOBAL_PRIORITY_CREATE_INFO_KHR => std::mem::size_of::<vk::DeviceQueueGlobalPriorityCreateInfoKHR<'static>>(),
+        vk::StructureType::DEVICE_QUEUE_INFO_2 => std::mem::size_of::<vk::DeviceQueueInfo2<'static>>(),
+        vk::StructureType::DEVICE_QUEUE_SHADER_CORE_CONTROL_CREATE_INFO_ARM => std::mem::size_of::<vk::DeviceQueueShaderCoreControlCreateInfoARM<'static>>(),
+        vk::StructureType::DIRECT_DRIVER_LOADING_INFO_LUNARG => std::mem::size_of::<vk::DirectDriverLoadingInfoLUNARG<'static>>(),
+        vk::StructureType::DIRECT_DRIVER_LOADING_LIST_LUNARG => std::mem::size_of::<vk::DirectDriverLoadingListLUNARG<'static>>(),
+        vk::StructureType::DIRECTFB_SURFACE_CREATE_INFO_EXT => std::mem::size_of::<vk::DirectFBSurfaceCreateInfoEXT<'static>>(),
+        vk::StructureType::DISPLAY_EVENT_INFO_EXT => std::mem::size_of::<vk::DisplayEventInfoEXT<'static>>(),
+        vk::StructureType::DISPLAY_MODE_CREATE_INFO_KHR => std::mem::size_of::<vk::DisplayModeCreateInfoKHR<'static>>(),
+        vk::StructureType::DISPLAY_MODE_PROPERTIES_2_KHR => std::mem::size_of::<vk::DisplayModeProperties2KHR<'static>>(),
+        vk::StructureType::DISPLAY_NATIVE_HDR_SURFACE_CAPABILITIES_AMD => std::mem::size_of::<vk::DisplayNativeHdrSurfaceCapabilitiesAMD<'static>>(),
+        vk::StructureType::DISPLAY_PLANE_CAPABILITIES_2_KHR => std::mem::size_of::<vk::DisplayPlaneCapabilities2KHR<'static>>(),
+        vk::StructureType::DISPLAY_PLANE_INFO_2_KHR => std::mem::size_of::<vk::DisplayPlaneInfo2KHR<'static>>(),
+        vk::StructureType::DISPLAY_PLANE_PROPERTIES_2_KHR => std::mem::size_of::<vk::DisplayPlaneProperties2KHR<'static>>(),
+        vk::StructureType::DISPLAY_POWER_INFO_EXT => std::mem::size_of::<vk::DisplayPowerInfoEXT<'static>>(),
+        vk::StructureType::DISPLAY_PRESENT_INFO_KHR => std::mem::size_of::<vk::DisplayPresentInfoKHR<'static>>(),
+        vk::StructureType::DISPLAY_PROPERTIES_2_KHR => std::mem::size_of::<vk::DisplayProperties2KHR<'static>>(),
+        vk::StructureType::DISPLAY_SURFACE_CREATE_INFO_KHR => std::mem::size_of::<vk::DisplaySurfaceCreateInfoKHR<'static>>(),
+        vk::StructureType::DRM_FORMAT_MODIFIER_PROPERTIES_LIST_2_EXT => std::mem::size_of::<vk::DrmFormatModifierPropertiesList2EXT<'static>>(),
+        vk::StructureType::DRM_FORMAT_MODIFIER_PROPERTIES_LIST_EXT => std::mem::size_of::<vk::DrmFormatModifierPropertiesListEXT<'static>>(),
+        vk::StructureType::EVENT_CREATE_INFO => std::mem::size_of::<vk::EventCreateInfo<'static>>(),
+        vk::StructureType::EXECUTION_GRAPH_PIPELINE_CREATE_INFO_AMDX => std::mem::size_of::<vk::ExecutionGraphPipelineCreateInfoAMDX<'static>>(),
+        vk::StructureType::EXECUTION_GRAPH_PIPELINE_SCRATCH_SIZE_AMDX => std::mem::size_of::<vk::ExecutionGraphPipelineScratchSizeAMDX<'static>>(),
+        vk::StructureType::EXPORT_FENCE_CREATE_INFO => std::mem::size_of::<vk::ExportFenceCreateInfo<'static>>(),
+        vk::StructureType::EXPORT_FENCE_WIN32_HANDLE_INFO_KHR => std::mem::size_of::<vk::ExportFenceWin32HandleInfoKHR<'static>>(),
+        vk::StructureType::EXPORT_MEMORY_ALLOCATE_INFO => std::mem::size_of::<vk::ExportMemoryAllocateInfo<'static>>(),
+        vk::StructureType::EXPORT_MEMORY_ALLOCATE_INFO_NV => std::mem::size_of::<vk::ExportMemoryAllocateInfoNV<'static>>(),
+        vk::StructureType::EXPORT_MEMORY_WIN32_HANDLE_INFO_KHR => std::mem::size_of::<vk::ExportMemoryWin32HandleInfoKHR<'static>>(),
+        vk::StructureType::EXPORT_MEMORY_WIN32_HANDLE_INFO_NV => std::mem::size_of::<vk::ExportMemoryWin32HandleInfoNV<'static>>(),
+        vk::StructureType::EXPORT_METAL_BUFFER_INFO_EXT => std::mem::size_of::<vk::ExportMetalBufferInfoEXT<'static>>(),
+        vk::StructureType::EXPORT_METAL_COMMAND_QUEUE_INFO_EXT => std::mem::size_of::<vk::ExportMetalCommandQueueInfoEXT<'static>>(),
+        vk::StructureType::EXPORT_METAL_DEVICE_INFO_EXT => std::mem::size_of::<vk::ExportMetalDeviceInfoEXT<'static>>(),
+        vk::StructureType::EXPORT_METAL_IO_SURFACE_INFO_EXT => std::mem::size_of::<vk::ExportMetalIOSurfaceInfoEXT<'static>>(),
+        vk::StructureType::EXPORT_METAL_OBJECT_CREATE_INFO_EXT => std::mem::size_of::<vk::ExportMetalObjectCreateInfoEXT<'static>>(),
+        vk::StructureType::EXPORT_METAL_OBJECTS_INFO_EXT => std::mem::size_of::<vk::ExportMetalObjectsInfoEXT<'static>>(),
+        vk::StructureType::EXPORT_METAL_SHARED_EVENT_INFO_EXT => std::mem::size_of::<vk::ExportMetalSharedEventInfoEXT<'static>>(),
+        vk::StructureType::EXPORT_METAL_TEXTURE_INFO_EXT => std::mem::size_of::<vk::ExportMetalTextureInfoEXT<'static>>(),
+        vk::StructureType::EXPORT_SEMAPHORE_CREATE_INFO => std::mem::size_of::<vk::ExportSemaphoreCreateInfo<'static>>(),
+        vk::StructureType::EXPORT_SEMAPHORE_WIN32_HANDLE_INFO_KHR => std::mem::size_of::<vk::ExportSemaphoreWin32HandleInfoKHR<'static>>(),
+        vk::StructureType::EXTERNAL_BUFFER_PROPERTIES => std::mem::size_of::<vk::ExternalBufferProperties<'static>>(),
+        vk::StructureType::EXTERNAL_FENCE_PROPERTIES => std::mem::size_of::<vk::ExternalFenceProperties<'static>>(),
+        vk::StructureType::EXTERNAL_FORMAT_ANDROID => std::mem::size_of::<vk::ExternalFormatANDROID<'static>>(),
+        vk::StructureType::EXTERNAL_FORMAT_QNX => std::mem::size_of::<vk::ExternalFormatQNX<'static>>(),
+        vk::StructureType::EXTERNAL_IMAGE_FORMAT_PROPERTIES => std::mem::size_of::<vk::ExternalImageFormatProperties<'static>>(),
+        vk::StructureType::EXTERNAL_MEMORY_ACQUIRE_UNMODIFIED_EXT => std::mem::size_of::<vk::ExternalMemoryAcquireUnmodifiedEXT<'static>>(),
+        vk::StructureType::EXTERNAL_MEMORY_BUFFER_CREATE_INFO => std::mem::size_of::<vk::ExternalMemoryBufferCreateInfo<'static>>(),
+        vk::StructureType::EXTERNAL_MEMORY_IMAGE_CREATE_INFO => std::mem::size_of::<vk::ExternalMemoryImageCreateInfo<'static>>(),
+        vk::StructureType::EXTERNAL_MEMORY_IMAGE_CREATE_INFO_NV => std::mem::size_of::<vk::ExternalMemoryImageCreateInfoNV<'static>>(),
+        vk::StructureType::EXTERNAL_SEMAPHORE_PROPERTIES => std::mem::size_of::<vk::ExternalSemaphoreProperties<'static>>(),
+        vk::StructureType::FENCE_CREATE_INFO => std::mem::size_of::<vk::FenceCreateInfo<'static>>(),
+        vk::StructureType::FENCE_GET_FD_INFO_KHR => std::mem::size_of::<vk::FenceGetFdInfoKHR<'static>>(),
+        vk::StructureType::FENCE_GET_WIN32_HANDLE_INFO_KHR => std::mem::size_of::<vk::FenceGetWin32HandleInfoKHR<'static>>(),
+        vk::StructureType::FILTER_CUBIC_IMAGE_VIEW_IMAGE_FORMAT_PROPERTIES_EXT => std::mem::size_of::<vk::FilterCubicImageViewImageFormatPropertiesEXT<'static>>(),
+        vk::StructureType::FORMAT_PROPERTIES_2 => std::mem::size_of::<vk::FormatProperties2<'static>>(),
+        vk::StructureType::FORMAT_PROPERTIES_3 => std::mem::size_of::<vk::FormatProperties3<'static>>(),
+        vk::StructureType::FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR => std::mem::size_of::<vk::FragmentShadingRateAttachmentInfoKHR<'static>>(),
+        vk::StructureType::FRAME_BOUNDARY_EXT => std::mem::size_of::<vk::FrameBoundaryEXT<'static>>(),
+        vk::StructureType::FRAMEBUFFER_ATTACHMENT_IMAGE_INFO => std::mem::size_of::<vk::FramebufferAttachmentImageInfo<'static>>(),
+        vk::StructureType::FRAMEBUFFER_ATTACHMENTS_CREATE_INFO => std::mem::size_of::<vk::FramebufferAttachmentsCreateInfo<'static>>(),
+        vk::StructureType::FRAMEBUFFER_CREATE_INFO => std::mem::size_of::<vk::FramebufferCreateInfo<'static>>(),
+        vk::StructureType::FRAMEBUFFER_MIXED_SAMPLES_COMBINATION_NV => std::mem::size_of::<vk::FramebufferMixedSamplesCombinationNV<'static>>(),
+        vk::StructureType::GENERATED_COMMANDS_INFO_NV => std::mem::size_of::<vk::GeneratedCommandsInfoNV<'static>>(),
+        vk::StructureType::GENERATED_COMMANDS_MEMORY_REQUIREMENTS_INFO_NV => std::mem::size_of::<vk::GeneratedCommandsMemoryRequirementsInfoNV<'static>>(),
+        vk::StructureType::GEOMETRY_AABB_NV => std::mem::size_of::<vk::GeometryAABBNV<'static>>(),
+        vk::StructureType::GEOMETRY_NV => std::mem::size_of::<vk::GeometryNV<'static>>(),
+        vk::StructureType::GEOMETRY_TRIANGLES_NV => std::mem::size_of::<vk::GeometryTrianglesNV<'static>>(),
+        vk::StructureType::GET_LATENCY_MARKER_INFO_NV => std::mem::size_of::<vk::GetLatencyMarkerInfoNV<'static>>(),
+        vk::StructureType::GRAPHICS_PIPELINE_CREATE_INFO => std::mem::size_of::<vk::GraphicsPipelineCreateInfo<'static>>(),
+        vk::StructureType::GRAPHICS_PIPELINE_LIBRARY_CREATE_INFO_EXT => std::mem::size_of::<vk::GraphicsPipelineLibraryCreateInfoEXT<'static>>(),
+        vk::StructureType::GRAPHICS_PIPELINE_SHADER_GROUPS_CREATE_INFO_NV => std::mem::size_of::<vk::GraphicsPipelineShaderGroupsCreateInfoNV<'static>>(),
+        vk::StructureType::GRAPHICS_SHADER_GROUP_CREATE_INFO_NV => std::mem::size_of::<vk::GraphicsShaderGroupCreateInfoNV<'static>>(),
+        vk::StructureType::HDR_METADATA_EXT => std::mem::size_of::<vk::HdrMetadataEXT<'static>>(),
+        vk::StructureType::HEADLESS_SURFACE_CREATE_INFO_EXT => std::mem::size_of::<vk::HeadlessSurfaceCreateInfoEXT<'static>>(),
+        vk::StructureType::HOST_IMAGE_COPY_DEVICE_PERFORMANCE_QUERY_EXT => std::mem::size_of::<vk::HostImageCopyDevicePerformanceQueryEXT<'static>>(),
+        vk::StructureType::HOST_IMAGE_LAYOUT_TRANSITION_INFO_EXT => std::mem::size_of::<vk::HostImageLayoutTransitionInfoEXT<'static>>(),
+        vk::StructureType::IOS_SURFACE_CREATE_INFO_MVK => std::mem::size_of::<vk::IOSSurfaceCreateInfoMVK<'static>>(),
+        vk::StructureType::IMAGE_BLIT_2 => std::mem::size_of::<vk::ImageBlit2<'static>>(),
+        vk::StructureType::IMAGE_CAPTURE_DESCRIPTOR_DATA_INFO_EXT => std::mem::size_of::<vk::ImageCaptureDescriptorDataInfoEXT<'static>>(),
+        vk::StructureType::IMAGE_COMPRESSION_CONTROL_EXT => std::mem::size_of::<vk::ImageCompressionControlEXT<'static>>(),
+        vk::StructureType::IMAGE_COMPRESSION_PROPERTIES_EXT => std::mem::size_of::<vk::ImageCompressionPropertiesEXT<'static>>(),
+        vk::StructureType::IMAGE_CONSTRAINTS_INFO_FUCHSIA => std::mem::size_of::<vk::ImageConstraintsInfoFUCHSIA<'static>>(),
+        vk::StructureType::IMAGE_COPY_2 => std::mem::size_of::<vk::ImageCopy2<'static>>(),
+        vk::StructureType::IMAGE_CREATE_INFO => std::mem::size_of::<vk::ImageCreateInfo<'static>>(),
+        vk::StructureType::IMAGE_DRM_FORMAT_MODIFIER_EXPLICIT_CREATE_INFO_EXT => std::mem::size_of::<vk::ImageDrmFormatModifierExplicitCreateInfoEXT<'static>>(),
+        vk::StructureType::IMAGE_DRM_FORMAT_MODIFIER_LIST_CREATE_INFO_EXT => std::mem::size_of::<vk::ImageDrmFormatModifierListCreateInfoEXT<'static>>(),
+        vk::StructureType::IMAGE_DRM_FORMAT_MODIFIER_PROPERTIES_EXT => std::mem::size_of::<vk::ImageDrmFormatModifierPropertiesEXT<'static>>(),
+        vk::StructureType::IMAGE_FORMAT_CONSTRAINTS_INFO_FUCHSIA => std::mem::size_of::<vk::ImageFormatConstraintsInfoFUCHSIA<'static>>(),
+        vk::StructureType::IMAGE_FORMAT_LIST_CREATE_INFO => std::mem::size_of::<vk::ImageFormatListCreateInfo<'static>>(),
+        vk::StructureType::IMAGE_FORMAT_PROPERTIES_2 => std::mem::size_of::<vk::ImageFormatProperties2<'static>>(),
+        vk::StructureType::IMAGE_MEMORY_BARRIER => std::mem::size_of::<vk::ImageMemoryBarrier<'static>>(),
+        vk::StructureType::IMAGE_MEMORY_BARRIER_2 => std::mem::size_of::<vk::ImageMemoryBarrier2<'static>>(),
+        vk::StructureType::IMAGE_MEMORY_REQUIREMENTS_INFO_2 => std::mem::size_of::<vk::ImageMemoryRequirementsInfo2<'static>>(),
+        vk::StructureType::IMAGEPIPE_SURFACE_CREATE_INFO_FUCHSIA => std::mem::size_of::<vk::ImagePipeSurfaceCreateInfoFUCHSIA<'static>>(),
+        vk::StructureType::IMAGE_PLANE_MEMORY_REQUIREMENTS_INFO => std::mem::size_of::<vk::ImagePlaneMemoryRequirementsInfo<'static>>(),
+        vk::StructureType::IMAGE_RESOLVE_2 => std::mem::size_of::<vk::ImageResolve2<'static>>(),
+        vk::StructureType::IMAGE_SPARSE_MEMORY_REQUIREMENTS_INFO_2 => std::mem::size_of::<vk::ImageSparseMemoryRequirementsInfo2<'static>>(),
+        vk::StructureType::IMAGE_STENCIL_USAGE_CREATE_INFO => std::mem::size_of::<vk::ImageStencilUsageCreateInfo<'static>>(),
+        vk::StructureType::IMAGE_SUBRESOURCE_2_KHR => std::mem::size_of::<vk::ImageSubresource2KHR<'static>>(),
+        vk::StructureType::IMAGE_SWAPCHAIN_CREATE_INFO_KHR => std::mem::size_of::<vk::ImageSwapchainCreateInfoKHR<'static>>(),
+        vk::StructureType::IMAGE_TO_MEMORY_COPY_EXT => std::mem::size_of::<vk::ImageToMemoryCopyEXT<'static>>(),
+        vk::StructureType::IMAGE_VIEW_ASTC_DECODE_MODE_EXT => std::mem::size_of::<vk::ImageViewASTCDecodeModeEXT<'static>>(),
+        vk::StructureType::IMAGE_VIEW_ADDRESS_PROPERTIES_NVX => std::mem::size_of::<vk::ImageViewAddressPropertiesNVX<'static>>(),
+        vk::StructureType::IMAGE_VIEW_CAPTURE_DESCRIPTOR_DATA_INFO_EXT => std::mem::size_of::<vk::ImageViewCaptureDescriptorDataInfoEXT<'static>>(),
+        vk::StructureType::IMAGE_VIEW_CREATE_INFO => std::mem::size_of::<vk::ImageViewCreateInfo<'static>>(),
+        vk::StructureType::IMAGE_VIEW_HANDLE_INFO_NVX => std::mem::size_of::<vk::ImageViewHandleInfoNVX<'static>>(),
+        vk::StructureType::IMAGE_VIEW_MIN_LOD_CREATE_INFO_EXT => std::mem::size_of::<vk::ImageViewMinLodCreateInfoEXT<'static>>(),
+        vk::StructureType::IMAGE_VIEW_SAMPLE_WEIGHT_CREATE_INFO_QCOM => std::mem::size_of::<vk::ImageViewSampleWeightCreateInfoQCOM<'static>>(),
+        vk::StructureType::IMAGE_VIEW_SLICED_CREATE_INFO_EXT => std::mem::size_of::<vk::ImageViewSlicedCreateInfoEXT<'static>>(),
+        vk::StructureType::IMAGE_VIEW_USAGE_CREATE_INFO => std::mem::size_of::<vk::ImageViewUsageCreateInfo<'static>>(),
+        vk::StructureType::IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID => std::mem::size_of::<vk::ImportAndroidHardwareBufferInfoANDROID<'static>>(),
+        vk::StructureType::IMPORT_FENCE_FD_INFO_KHR => std::mem::size_of::<vk::ImportFenceFdInfoKHR<'static>>(),
+        vk::StructureType::IMPORT_FENCE_WIN32_HANDLE_INFO_KHR => std::mem::size_of::<vk::ImportFenceWin32HandleInfoKHR<'static>>(),
+        vk::StructureType::IMPORT_MEMORY_BUFFER_COLLECTION_FUCHSIA => std::mem::size_of::<vk::ImportMemoryBufferCollectionFUCHSIA<'static>>(),
+        vk::StructureType::IMPORT_MEMORY_FD_INFO_KHR => std::mem::size_of::<vk::ImportMemoryFdInfoKHR<'static>>(),
+        vk::StructureType::IMPORT_MEMORY_HOST_POINTER_INFO_EXT => std::mem::size_of::<vk::ImportMemoryHostPointerInfoEXT<'static>>(),
+        vk::StructureType::IMPORT_MEMORY_WIN32_HANDLE_INFO_KHR => std::mem::size_of::<vk::ImportMemoryWin32HandleInfoKHR<'static>>(),
+        vk::StructureType::IMPORT_MEMORY_WIN32_HANDLE_INFO_NV => std::mem::size_of::<vk::ImportMemoryWin32HandleInfoNV<'static>>(),
+        vk::StructureType::IMPORT_MEMORY_ZIRCON_HANDLE_INFO_FUCHSIA => std::mem::size_of::<vk::ImportMemoryZirconHandleInfoFUCHSIA<'static>>(),
+        vk::StructureType::IMPORT_METAL_BUFFER_INFO_EXT => std::mem::size_of::<vk::ImportMetalBufferInfoEXT<'static>>(),
+        vk::StructureType::IMPORT_METAL_IO_SURFACE_INFO_EXT => std::mem::size_of::<vk::ImportMetalIOSurfaceInfoEXT<'static>>(),
+        vk::StructureType::IMPORT_METAL_SHARED_EVENT_INFO_EXT => std::mem::size_of::<vk::ImportMetalSharedEventInfoEXT<'static>>(),
+        vk::StructureType::IMPORT_METAL_TEXTURE_INFO_EXT => std::mem::size_of::<vk::ImportMetalTextureInfoEXT<'static>>(),
+        vk::StructureType::IMPORT_SCREEN_BUFFER_INFO_QNX => std::mem::size_of::<vk::ImportScreenBufferInfoQNX<'static>>(),
+        vk::StructureType::IMPORT_SEMAPHORE_FD_INFO_KHR => std::mem::size_of::<vk::ImportSemaphoreFdInfoKHR<'static>>(),
+        vk::StructureType::IMPORT_SEMAPHORE_WIN32_HANDLE_INFO_KHR => std::mem::size_of::<vk::ImportSemaphoreWin32HandleInfoKHR<'static>>(),
+        vk::StructureType::IMPORT_SEMAPHORE_ZIRCON_HANDLE_INFO_FUCHSIA => std::mem::size_of::<vk::ImportSemaphoreZirconHandleInfoFUCHSIA<'static>>(),
+        vk::StructureType::INDIRECT_COMMANDS_LAYOUT_CREATE_INFO_NV => std::mem::size_of::<vk::IndirectCommandsLayoutCreateInfoNV<'static>>(),
+        vk::StructureType::INDIRECT_COMMANDS_LAYOUT_TOKEN_NV => std::mem::size_of::<vk::IndirectCommandsLayoutTokenNV<'static>>(),
+        vk::StructureType::INITIALIZE_PERFORMANCE_API_INFO_INTEL => std::mem::size_of::<vk::InitializePerformanceApiInfoINTEL<'static>>(),
+        vk::StructureType::INSTANCE_CREATE_INFO => std::mem::size_of::<vk::InstanceCreateInfo<'static>>(),
+        vk::StructureType::LATENCY_SLEEP_INFO_NV => std::mem::size_of::<vk::LatencySleepInfoNV<'static>>(),
+        vk::StructureType::LATENCY_SLEEP_MODE_INFO_NV => std::mem::size_of::<vk::LatencySleepModeInfoNV<'static>>(),
+        vk::StructureType::LATENCY_SUBMISSION_PRESENT_ID_NV => std::mem::size_of::<vk::LatencySubmissionPresentIdNV<'static>>(),
+        vk::StructureType::LATENCY_SURFACE_CAPABILITIES_NV => std::mem::size_of::<vk::LatencySurfaceCapabilitiesNV<'static>>(),
+        vk::StructureType::LATENCY_TIMINGS_FRAME_REPORT_NV => std::mem::size_of::<vk::LatencyTimingsFrameReportNV<'static>>(),
+        vk::StructureType::LAYER_SETTINGS_CREATE_INFO_EXT => std::mem::size_of::<vk::LayerSettingsCreateInfoEXT<'static>>(),
+        vk::StructureType::MACOS_SURFACE_CREATE_INFO_MVK => std::mem::size_of::<vk::MacOSSurfaceCreateInfoMVK<'static>>(),
+        vk::StructureType::MAPPED_MEMORY_RANGE => std::mem::size_of::<vk::MappedMemoryRange<'static>>(),
+        vk::StructureType::MEMORY_ALLOCATE_FLAGS_INFO => std::mem::size_of::<vk::MemoryAllocateFlagsInfo<'static>>(),
+        vk::StructureType::MEMORY_ALLOCATE_INFO => std::mem::size_of::<vk::MemoryAllocateInfo<'static>>(),
+        vk::StructureType::MEMORY_BARRIER => std::mem::size_of::<vk::MemoryBarrier<'static>>(),
+        vk::StructureType::MEMORY_BARRIER_2 => std::mem::size_of::<vk::MemoryBarrier2<'static>>(),
+        vk::StructureType::MEMORY_DEDICATED_ALLOCATE_INFO => std::mem::size_of::<vk::MemoryDedicatedAllocateInfo<'static>>(),
+        vk::StructureType::MEMORY_DEDICATED_REQUIREMENTS => std::mem::size_of::<vk::MemoryDedicatedRequirements<'static>>(),
+        vk::StructureType::MEMORY_FD_PROPERTIES_KHR => std::mem::size_of::<vk::MemoryFdPropertiesKHR<'static>>(),
+        vk::StructureType::MEMORY_GET_ANDROID_HARDWARE_BUFFER_INFO_ANDROID => std::mem::size_of::<vk::MemoryGetAndroidHardwareBufferInfoANDROID<'static>>(),
+        vk::StructureType::MEMORY_GET_FD_INFO_KHR => std::mem::size_of::<vk::MemoryGetFdInfoKHR<'static>>(),
+        vk::StructureType::MEMORY_GET_REMOTE_ADDRESS_INFO_NV => std::mem::size_of::<vk::MemoryGetRemoteAddressInfoNV<'static>>(),
+        vk::StructureType::MEMORY_GET_WIN32_HANDLE_INFO_KHR => std::mem::size_of::<vk::MemoryGetWin32HandleInfoKHR<'static>>(),
+        vk::StructureType::MEMORY_GET_ZIRCON_HANDLE_INFO_FUCHSIA => std::mem::size_of::<vk::MemoryGetZirconHandleInfoFUCHSIA<'static>>(),
+        vk::StructureType::MEMORY_HOST_POINTER_PROPERTIES_EXT => std::mem::size_of::<vk::MemoryHostPointerPropertiesEXT<'static>>(),
+        vk::StructureType::MEMORY_MAP_INFO_KHR => std::mem::size_of::<vk::MemoryMapInfoKHR<'static>>(),
+        vk::StructureType::MEMORY_MAP_PLACED_INFO_EXT => std::mem::size_of::<vk::MemoryMapPlacedInfoEXT<'static>>(),
+        vk::StructureType::MEMORY_OPAQUE_CAPTURE_ADDRESS_ALLOCATE_INFO => std::mem::size_of::<vk::MemoryOpaqueCaptureAddressAllocateInfo<'static>>(),
+        vk::StructureType::MEMORY_PRIORITY_ALLOCATE_INFO_EXT => std::mem::size_of::<vk::MemoryPriorityAllocateInfoEXT<'static>>(),
+        vk::StructureType::MEMORY_REQUIREMENTS_2 => std::mem::size_of::<vk::MemoryRequirements2<'static>>(),
+        vk::StructureType::MEMORY_TO_IMAGE_COPY_EXT => std::mem::size_of::<vk::MemoryToImageCopyEXT<'static>>(),
+        vk::StructureType::MEMORY_UNMAP_INFO_KHR => std::mem::size_of::<vk::MemoryUnmapInfoKHR<'static>>(),
+        vk::StructureType::MEMORY_WIN32_HANDLE_PROPERTIES_KHR => std::mem::size_of::<vk::MemoryWin32HandlePropertiesKHR<'static>>(),
+        vk::StructureType::MEMORY_ZIRCON_HANDLE_PROPERTIES_FUCHSIA => std::mem::size_of::<vk::MemoryZirconHandlePropertiesFUCHSIA<'static>>(),
+        vk::StructureType::METAL_SURFACE_CREATE_INFO_EXT => std::mem::size_of::<vk::MetalSurfaceCreateInfoEXT<'static>>(),
+        vk::StructureType::MICROMAP_BUILD_INFO_EXT => std::mem::size_of::<vk::MicromapBuildInfoEXT<'static>>(),
+        vk::StructureType::MICROMAP_BUILD_SIZES_INFO_EXT => std::mem::size_of::<vk::MicromapBuildSizesInfoEXT<'static>>(),
+        vk::StructureType::MICROMAP_CREATE_INFO_EXT => std::mem::size_of::<vk::MicromapCreateInfoEXT<'static>>(),
+        vk::StructureType::MICROMAP_VERSION_INFO_EXT => std::mem::size_of::<vk::MicromapVersionInfoEXT<'static>>(),
+        vk::StructureType::MULTISAMPLE_PROPERTIES_EXT => std::mem::size_of::<vk::MultisamplePropertiesEXT<'static>>(),
+        vk::StructureType::MULTISAMPLED_RENDER_TO_SINGLE_SAMPLED_INFO_EXT => std::mem::size_of::<vk::MultisampledRenderToSingleSampledInfoEXT<'static>>(),
+        vk::StructureType::MULTIVIEW_PER_VIEW_ATTRIBUTES_INFO_NVX => std::mem::size_of::<vk::MultiviewPerViewAttributesInfoNVX<'static>>(),
+        vk::StructureType::MUTABLE_DESCRIPTOR_TYPE_CREATE_INFO_EXT => std::mem::size_of::<vk::MutableDescriptorTypeCreateInfoEXT<'static>>(),
+        vk::StructureType::NATIVE_BUFFER_ANDROID => std::mem::size_of::<vk::NativeBufferANDROID<'static>>(),
+        vk::StructureType::OPAQUE_CAPTURE_DESCRIPTOR_DATA_CREATE_INFO_EXT => std::mem::size_of::<vk::OpaqueCaptureDescriptorDataCreateInfoEXT<'static>>(),
+        vk::StructureType::OPTICAL_FLOW_EXECUTE_INFO_NV => std::mem::size_of::<vk::OpticalFlowExecuteInfoNV<'static>>(),
+        vk::StructureType::OPTICAL_FLOW_IMAGE_FORMAT_INFO_NV => std::mem::size_of::<vk::OpticalFlowImageFormatInfoNV<'static>>(),
+        vk::StructureType::OPTICAL_FLOW_IMAGE_FORMAT_PROPERTIES_NV => std::mem::size_of::<vk::OpticalFlowImageFormatPropertiesNV<'static>>(),
+        vk::StructureType::OPTICAL_FLOW_SESSION_CREATE_INFO_NV => std::mem::size_of::<vk::OpticalFlowSessionCreateInfoNV<'static>>(),
+        vk::StructureType::OPTICAL_FLOW_SESSION_CREATE_PRIVATE_DATA_INFO_NV => std::mem::size_of::<vk::OpticalFlowSessionCreatePrivateDataInfoNV<'static>>(),
+        vk::StructureType::OUT_OF_BAND_QUEUE_TYPE_INFO_NV => std::mem::size_of::<vk::OutOfBandQueueTypeInfoNV<'static>>(),
+        vk::StructureType::PERFORMANCE_CONFIGURATION_ACQUIRE_INFO_INTEL => std::mem::size_of::<vk::PerformanceConfigurationAcquireInfoINTEL<'static>>(),
+        vk::StructureType::PERFORMANCE_COUNTER_DESCRIPTION_KHR => std::mem::size_of::<vk::PerformanceCounterDescriptionKHR<'static>>(),
+        vk::StructureType::PERFORMANCE_COUNTER_KHR => std::mem::size_of::<vk::PerformanceCounterKHR<'static>>(),
+        vk::StructureType::PERFORMANCE_MARKER_INFO_INTEL => std::mem::size_of::<vk::PerformanceMarkerInfoINTEL<'static>>(),
+        vk::StructureType::PERFORMANCE_OVERRIDE_INFO_INTEL => std::mem::size_of::<vk::PerformanceOverrideInfoINTEL<'static>>(),
+        vk::StructureType::PERFORMANCE_QUERY_SUBMIT_INFO_KHR => std::mem::size_of::<vk::PerformanceQuerySubmitInfoKHR<'static>>(),
+        vk::StructureType::PERFORMANCE_STREAM_MARKER_INFO_INTEL => std::mem::size_of::<vk::PerformanceStreamMarkerInfoINTEL<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_16BIT_STORAGE_FEATURES => std::mem::size_of::<vk::PhysicalDevice16BitStorageFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_4444_FORMATS_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDevice4444FormatsFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_8BIT_STORAGE_FEATURES => std::mem::size_of::<vk::PhysicalDevice8BitStorageFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_ASTC_DECODE_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceASTCDecodeFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceAccelerationStructureFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDeviceAccelerationStructurePropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_ADDRESS_BINDING_REPORT_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceAddressBindingReportFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_AMIGO_PROFILING_FEATURES_SEC => std::mem::size_of::<vk::PhysicalDeviceAmigoProfilingFeaturesSEC<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_BLEND_OPERATION_ADVANCED_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceBlendOperationAdvancedFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_BLEND_OPERATION_ADVANCED_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceBlendOperationAdvancedPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_BORDER_COLOR_SWIZZLE_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceBorderColorSwizzleFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES => std::mem::size_of::<vk::PhysicalDeviceBufferDeviceAddressFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceBufferDeviceAddressFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CLUSTER_CULLING_SHADER_FEATURES_HUAWEI => std::mem::size_of::<vk::PhysicalDeviceClusterCullingShaderFeaturesHUAWEI<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CLUSTER_CULLING_SHADER_PROPERTIES_HUAWEI => std::mem::size_of::<vk::PhysicalDeviceClusterCullingShaderPropertiesHUAWEI<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_COHERENT_MEMORY_FEATURES_AMD => std::mem::size_of::<vk::PhysicalDeviceCoherentMemoryFeaturesAMD<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_COLOR_WRITE_ENABLE_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceColorWriteEnableFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_COMPUTE_SHADER_DERIVATIVES_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceComputeShaderDerivativesFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CONDITIONAL_RENDERING_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceConditionalRenderingFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CONSERVATIVE_RASTERIZATION_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceConservativeRasterizationPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceCooperativeMatrixFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_COOPERATIVE_MATRIX_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceCooperativeMatrixFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_COOPERATIVE_MATRIX_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDeviceCooperativeMatrixPropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_COOPERATIVE_MATRIX_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceCooperativeMatrixPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_COPY_MEMORY_INDIRECT_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceCopyMemoryIndirectFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_COPY_MEMORY_INDIRECT_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceCopyMemoryIndirectPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CORNER_SAMPLED_IMAGE_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceCornerSampledImageFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_COVERAGE_REDUCTION_MODE_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceCoverageReductionModeFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CUBIC_CLAMP_FEATURES_QCOM => std::mem::size_of::<vk::PhysicalDeviceCubicClampFeaturesQCOM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CUBIC_WEIGHTS_FEATURES_QCOM => std::mem::size_of::<vk::PhysicalDeviceCubicWeightsFeaturesQCOM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CUDA_KERNEL_LAUNCH_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceCudaKernelLaunchFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CUDA_KERNEL_LAUNCH_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceCudaKernelLaunchPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CUSTOM_BORDER_COLOR_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceCustomBorderColorFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_CUSTOM_BORDER_COLOR_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceCustomBorderColorPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DEPTH_BIAS_CONTROL_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceDepthBiasControlFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DEPTH_CLAMP_ZERO_ONE_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceDepthClampZeroOneFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DEPTH_CLIP_CONTROL_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceDepthClipControlFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DEPTH_CLIP_ENABLE_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceDepthClipEnableFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DEPTH_STENCIL_RESOLVE_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceDepthStencilResolveProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceDescriptorBufferFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DESCRIPTOR_BUFFER_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceDescriptorBufferPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_FEATURES => std::mem::size_of::<vk::PhysicalDeviceDescriptorIndexingFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DESCRIPTOR_INDEXING_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceDescriptorIndexingProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DEVICE_GENERATED_COMMANDS_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceDeviceGeneratedCommandsFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DEVICE_GENERATED_COMMANDS_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceDeviceGeneratedCommandsPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DEVICE_MEMORY_REPORT_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceDeviceMemoryReportFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DIAGNOSTICS_CONFIG_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceDiagnosticsConfigFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DISCARD_RECTANGLE_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceDiscardRectanglePropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DISPLACEMENT_MICROMAP_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceDisplacementMicromapFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DISPLACEMENT_MICROMAP_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceDisplacementMicromapPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DRIVER_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceDriverProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DRM_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceDrmPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DYNAMIC_RENDERING_FEATURES => std::mem::size_of::<vk::PhysicalDeviceDynamicRenderingFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_DYNAMIC_RENDERING_LOCAL_READ_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceDynamicRenderingLocalReadFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXCLUSIVE_SCISSOR_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceExclusiveScissorFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_2_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceExtendedDynamicState2FeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_3_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceExtendedDynamicState3PropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTENDED_DYNAMIC_STATE_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTENDED_SPARSE_ADDRESS_SPACE_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceExtendedSparseAddressSpaceFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_BUFFER_INFO => std::mem::size_of::<vk::PhysicalDeviceExternalBufferInfo<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_FENCE_INFO => std::mem::size_of::<vk::PhysicalDeviceExternalFenceInfo<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_FORMAT_RESOLVE_FEATURES_ANDROID => std::mem::size_of::<vk::PhysicalDeviceExternalFormatResolveFeaturesANDROID<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_IMAGE_FORMAT_INFO => std::mem::size_of::<vk::PhysicalDeviceExternalImageFormatInfo<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_MEMORY_HOST_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceExternalMemoryHostPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_MEMORY_RDMA_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceExternalMemoryRDMAFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_EXTERNAL_SEMAPHORE_INFO => std::mem::size_of::<vk::PhysicalDeviceExternalSemaphoreInfo<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FAULT_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceFaultFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FEATURES_2 => std::mem::size_of::<vk::PhysicalDeviceFeatures2<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FLOAT_CONTROLS_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceFloatControlsProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_2_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceFragmentDensityMap2FeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_2_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceFragmentDensityMap2PropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceFragmentDensityMapFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_OFFSET_FEATURES_QCOM => std::mem::size_of::<vk::PhysicalDeviceFragmentDensityMapOffsetFeaturesQCOM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_DENSITY_MAP_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceFragmentDensityMapPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADER_BARYCENTRIC_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADER_INTERLOCK_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceFragmentShaderInterlockFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_ENUMS_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceFragmentShadingRateEnumsFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_ENUMS_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceFragmentShadingRateEnumsPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceFragmentShadingRateFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_KHR => std::mem::size_of::<vk::PhysicalDeviceFragmentShadingRateKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDeviceFragmentShadingRatePropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_FRAME_BOUNDARY_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceFrameBoundaryFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_GLOBAL_PRIORITY_QUERY_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceGlobalPriorityQueryFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceGraphicsPipelineLibraryFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_GRAPHICS_PIPELINE_LIBRARY_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceGraphicsPipelineLibraryPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_GROUP_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceGroupProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_HOST_IMAGE_COPY_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceHostImageCopyFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_HOST_IMAGE_COPY_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceHostImageCopyPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_HOST_QUERY_RESET_FEATURES => std::mem::size_of::<vk::PhysicalDeviceHostQueryResetFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_ID_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceIDProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_2D_VIEW_OF_3D_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceImage2DViewOf3DFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_COMPRESSION_CONTROL_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceImageCompressionControlFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_DRM_FORMAT_MODIFIER_INFO_EXT => std::mem::size_of::<vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_FORMAT_INFO_2 => std::mem::size_of::<vk::PhysicalDeviceImageFormatInfo2<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_PROCESSING_2_FEATURES_QCOM => std::mem::size_of::<vk::PhysicalDeviceImageProcessing2FeaturesQCOM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_PROCESSING_2_PROPERTIES_QCOM => std::mem::size_of::<vk::PhysicalDeviceImageProcessing2PropertiesQCOM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_PROCESSING_FEATURES_QCOM => std::mem::size_of::<vk::PhysicalDeviceImageProcessingFeaturesQCOM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_PROCESSING_PROPERTIES_QCOM => std::mem::size_of::<vk::PhysicalDeviceImageProcessingPropertiesQCOM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_ROBUSTNESS_FEATURES => std::mem::size_of::<vk::PhysicalDeviceImageRobustnessFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_SLICED_VIEW_OF_3D_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceImageSlicedViewOf3DFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_VIEW_IMAGE_FORMAT_INFO_EXT => std::mem::size_of::<vk::PhysicalDeviceImageViewImageFormatInfoEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGE_VIEW_MIN_LOD_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceImageViewMinLodFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_IMAGELESS_FRAMEBUFFER_FEATURES => std::mem::size_of::<vk::PhysicalDeviceImagelessFramebufferFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_INDEX_TYPE_UINT8_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceIndexTypeUint8FeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_INHERITED_VIEWPORT_SCISSOR_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceInheritedViewportScissorFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_INLINE_UNIFORM_BLOCK_FEATURES => std::mem::size_of::<vk::PhysicalDeviceInlineUniformBlockFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_INLINE_UNIFORM_BLOCK_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceInlineUniformBlockProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_INVOCATION_MASK_FEATURES_HUAWEI => std::mem::size_of::<vk::PhysicalDeviceInvocationMaskFeaturesHUAWEI<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_LAYERED_DRIVER_PROPERTIES_MSFT => std::mem::size_of::<vk::PhysicalDeviceLayeredDriverPropertiesMSFT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_LEGACY_DITHERING_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceLegacyDitheringFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_LINE_RASTERIZATION_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceLineRasterizationFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_LINE_RASTERIZATION_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDeviceLineRasterizationPropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_LINEAR_COLOR_ATTACHMENT_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceLinearColorAttachmentFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_3_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceMaintenance3Properties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_4_FEATURES => std::mem::size_of::<vk::PhysicalDeviceMaintenance4Features<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_4_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceMaintenance4Properties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_5_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceMaintenance5FeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_5_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDeviceMaintenance5PropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_6_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceMaintenance6FeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MAINTENANCE_6_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDeviceMaintenance6PropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MAP_MEMORY_PLACED_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceMapMemoryPlacedFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MAP_MEMORY_PLACED_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceMapMemoryPlacedPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceMemoryBudgetPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MEMORY_DECOMPRESSION_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceMemoryDecompressionFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MEMORY_DECOMPRESSION_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceMemoryDecompressionPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MEMORY_PRIORITY_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceMemoryPriorityFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MEMORY_PROPERTIES_2 => std::mem::size_of::<vk::PhysicalDeviceMemoryProperties2<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MESH_SHADER_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceMeshShaderFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MESH_SHADER_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceMeshShaderFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MESH_SHADER_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceMeshShaderPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MESH_SHADER_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceMeshShaderPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MULTI_DRAW_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceMultiDrawFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MULTI_DRAW_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceMultiDrawPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MULTIVIEW_FEATURES => std::mem::size_of::<vk::PhysicalDeviceMultiviewFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MULTIVIEW_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceMultiviewProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_MUTABLE_DESCRIPTOR_TYPE_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceMutableDescriptorTypeFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_NESTED_COMMAND_BUFFER_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceNestedCommandBufferFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_NESTED_COMMAND_BUFFER_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceNestedCommandBufferPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_NON_SEAMLESS_CUBE_MAP_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceNonSeamlessCubeMapFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_OPACITY_MICROMAP_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceOpacityMicromapFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_OPACITY_MICROMAP_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceOpacityMicromapPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_OPTICAL_FLOW_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceOpticalFlowFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_OPTICAL_FLOW_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceOpticalFlowPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PCI_BUS_INFO_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDevicePCIBusInfoPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PAGEABLE_DEVICE_LOCAL_MEMORY_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDevicePageableDeviceLocalMemoryFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PER_STAGE_DESCRIPTOR_SET_FEATURES_NV => std::mem::size_of::<vk::PhysicalDevicePerStageDescriptorSetFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PERFORMANCE_QUERY_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDevicePerformanceQueryFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PERFORMANCE_QUERY_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDevicePerformanceQueryPropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PIPELINE_CREATION_CACHE_CONTROL_FEATURES => std::mem::size_of::<vk::PhysicalDevicePipelineCreationCacheControlFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PIPELINE_PROPERTIES_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDevicePipelinePropertiesFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PIPELINE_PROTECTED_ACCESS_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDevicePipelineProtectedAccessFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PIPELINE_ROBUSTNESS_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDevicePipelineRobustnessFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PIPELINE_ROBUSTNESS_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDevicePipelineRobustnessPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_POINT_CLIPPING_PROPERTIES => std::mem::size_of::<vk::PhysicalDevicePointClippingProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PORTABILITY_SUBSET_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDevicePortabilitySubsetFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PORTABILITY_SUBSET_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDevicePortabilitySubsetPropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PRESENT_BARRIER_FEATURES_NV => std::mem::size_of::<vk::PhysicalDevicePresentBarrierFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDevicePresentIdFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDevicePresentWaitFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PRESENTATION_PROPERTIES_ANDROID => std::mem::size_of::<vk::PhysicalDevicePresentationPropertiesANDROID<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PRIMITIVES_GENERATED_QUERY_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDevicePrimitivesGeneratedQueryFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PRIVATE_DATA_FEATURES => std::mem::size_of::<vk::PhysicalDevicePrivateDataFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PROPERTIES_2 => std::mem::size_of::<vk::PhysicalDeviceProperties2<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PROTECTED_MEMORY_FEATURES => std::mem::size_of::<vk::PhysicalDeviceProtectedMemoryFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PROTECTED_MEMORY_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceProtectedMemoryProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PROVOKING_VERTEX_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceProvokingVertexFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PROVOKING_VERTEX_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceProvokingVertexPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_PUSH_DESCRIPTOR_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDevicePushDescriptorPropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RGBA10X6_FORMATS_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceRGBA10X6FormatsFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RAW_ACCESS_CHAINS_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceRawAccessChainsFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceRayQueryFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_MAINTENANCE_1_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceRayTracingMaintenance1FeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_MOTION_BLUR_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceRayTracingMotionBlurFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceRayTracingPipelineFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDeviceRayTracingPipelinePropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_POSITION_FETCH_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceRayTracingPositionFetchFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceRayTracingPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RAY_TRACING_VALIDATION_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceRayTracingValidationFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RELAXED_LINE_RASTERIZATION_FEATURES_IMG => std::mem::size_of::<vk::PhysicalDeviceRelaxedLineRasterizationFeaturesIMG<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RENDER_PASS_STRIPED_FEATURES_ARM => std::mem::size_of::<vk::PhysicalDeviceRenderPassStripedFeaturesARM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_RENDER_PASS_STRIPED_PROPERTIES_ARM => std::mem::size_of::<vk::PhysicalDeviceRenderPassStripedPropertiesARM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_REPRESENTATIVE_FRAGMENT_TEST_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceRepresentativeFragmentTestFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceRobustness2FeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_ROBUSTNESS_2_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceRobustness2PropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SAMPLE_LOCATIONS_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceSampleLocationsPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SAMPLER_FILTER_MINMAX_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceSamplerFilterMinmaxProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SAMPLER_YCBCR_CONVERSION_FEATURES => std::mem::size_of::<vk::PhysicalDeviceSamplerYcbcrConversionFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES => std::mem::size_of::<vk::PhysicalDeviceScalarBlockLayoutFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SCHEDULING_CONTROLS_FEATURES_ARM => std::mem::size_of::<vk::PhysicalDeviceSchedulingControlsFeaturesARM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SCHEDULING_CONTROLS_PROPERTIES_ARM => std::mem::size_of::<vk::PhysicalDeviceSchedulingControlsPropertiesARM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SEPARATE_DEPTH_STENCIL_LAYOUTS_FEATURES => std::mem::size_of::<vk::PhysicalDeviceSeparateDepthStencilLayoutsFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ATOMIC_FLOAT16_VECTOR_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceShaderAtomicFloat16VectorFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ATOMIC_FLOAT_2_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceShaderAtomicFloat2FeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ATOMIC_FLOAT_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceShaderAtomicFloatFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ATOMIC_INT64_FEATURES => std::mem::size_of::<vk::PhysicalDeviceShaderAtomicInt64Features<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CLOCK_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceShaderClockFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CORE_BUILTINS_FEATURES_ARM => std::mem::size_of::<vk::PhysicalDeviceShaderCoreBuiltinsFeaturesARM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CORE_BUILTINS_PROPERTIES_ARM => std::mem::size_of::<vk::PhysicalDeviceShaderCoreBuiltinsPropertiesARM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CORE_PROPERTIES_2_AMD => std::mem::size_of::<vk::PhysicalDeviceShaderCoreProperties2AMD<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CORE_PROPERTIES_AMD => std::mem::size_of::<vk::PhysicalDeviceShaderCorePropertiesAMD<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_CORE_PROPERTIES_ARM => std::mem::size_of::<vk::PhysicalDeviceShaderCorePropertiesARM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES => std::mem::size_of::<vk::PhysicalDeviceShaderDrawParametersFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ENQUEUE_FEATURES_AMDX => std::mem::size_of::<vk::PhysicalDeviceShaderEnqueueFeaturesAMDX<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_ENQUEUE_PROPERTIES_AMDX => std::mem::size_of::<vk::PhysicalDeviceShaderEnqueuePropertiesAMDX<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_EXPECT_ASSUME_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceShaderExpectAssumeFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_FLOAT16_INT8_FEATURES => std::mem::size_of::<vk::PhysicalDeviceShaderFloat16Int8Features<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_FLOAT_CONTROLS_2_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceShaderFloatControls2FeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_IMAGE_ATOMIC_INT64_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceShaderImageAtomicInt64FeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_IMAGE_FOOTPRINT_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceShaderImageFootprintFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_INTEGER_DOT_PRODUCT_FEATURES => std::mem::size_of::<vk::PhysicalDeviceShaderIntegerDotProductFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_INTEGER_DOT_PRODUCT_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceShaderIntegerDotProductProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_INTEGER_FUNCTIONS_2_FEATURES_INTEL => std::mem::size_of::<vk::PhysicalDeviceShaderIntegerFunctions2FeaturesINTEL<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_MAXIMAL_RECONVERGENCE_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceShaderMaximalReconvergenceFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_MODULE_IDENTIFIER_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceShaderModuleIdentifierFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_MODULE_IDENTIFIER_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceShaderModuleIdentifierPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_OBJECT_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceShaderObjectFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_OBJECT_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceShaderObjectPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_QUAD_CONTROL_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceShaderQuadControlFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_SM_BUILTINS_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceShaderSMBuiltinsFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_SM_BUILTINS_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceShaderSMBuiltinsPropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_SUBGROUP_EXTENDED_TYPES_FEATURES => std::mem::size_of::<vk::PhysicalDeviceShaderSubgroupExtendedTypesFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_SUBGROUP_ROTATE_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceShaderSubgroupRotateFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_TERMINATE_INVOCATION_FEATURES => std::mem::size_of::<vk::PhysicalDeviceShaderTerminateInvocationFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_TILE_IMAGE_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceShaderTileImageFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADER_TILE_IMAGE_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceShaderTileImagePropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADING_RATE_IMAGE_FEATURES_NV => std::mem::size_of::<vk::PhysicalDeviceShadingRateImageFeaturesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SHADING_RATE_IMAGE_PROPERTIES_NV => std::mem::size_of::<vk::PhysicalDeviceShadingRateImagePropertiesNV<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SPARSE_IMAGE_FORMAT_INFO_2 => std::mem::size_of::<vk::PhysicalDeviceSparseImageFormatInfo2<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SUBGROUP_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceSubgroupProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_FEATURES => std::mem::size_of::<vk::PhysicalDeviceSubgroupSizeControlFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceSubgroupSizeControlProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SUBPASS_MERGE_FEEDBACK_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceSubpassMergeFeedbackFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SUBPASS_SHADING_FEATURES_HUAWEI => std::mem::size_of::<vk::PhysicalDeviceSubpassShadingFeaturesHUAWEI<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SUBPASS_SHADING_PROPERTIES_HUAWEI => std::mem::size_of::<vk::PhysicalDeviceSubpassShadingPropertiesHUAWEI<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SURFACE_INFO_2_KHR => std::mem::size_of::<vk::PhysicalDeviceSurfaceInfo2KHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceSwapchainMaintenance1FeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_SYNCHRONIZATION_2_FEATURES => std::mem::size_of::<vk::PhysicalDeviceSynchronization2Features<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_TEXEL_BUFFER_ALIGNMENT_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceTexelBufferAlignmentFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_TEXEL_BUFFER_ALIGNMENT_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceTexelBufferAlignmentProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_TEXTURE_COMPRESSION_ASTC_HDR_FEATURES => std::mem::size_of::<vk::PhysicalDeviceTextureCompressionASTCHDRFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_TILE_PROPERTIES_FEATURES_QCOM => std::mem::size_of::<vk::PhysicalDeviceTilePropertiesFeaturesQCOM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES => std::mem::size_of::<vk::PhysicalDeviceTimelineSemaphoreFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceTimelineSemaphoreProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_TOOL_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceToolProperties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_TRANSFORM_FEEDBACK_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceTransformFeedbackFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_TRANSFORM_FEEDBACK_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceTransformFeedbackPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_UNIFORM_BUFFER_STANDARD_LAYOUT_FEATURES => std::mem::size_of::<vk::PhysicalDeviceUniformBufferStandardLayoutFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VARIABLE_POINTERS_FEATURES => std::mem::size_of::<vk::PhysicalDeviceVariablePointersFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceVertexAttributeDivisorFeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_PROPERTIES_KHR => std::mem::size_of::<vk::PhysicalDeviceVertexAttributeDivisorPropertiesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VERTEX_ATTRIBUTE_DIVISOR_PROPERTIES_EXT => std::mem::size_of::<vk::PhysicalDeviceVertexAttributeDivisorPropertiesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VERTEX_INPUT_DYNAMIC_STATE_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceVertexInputDynamicStateFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VIDEO_ENCODE_QUALITY_LEVEL_INFO_KHR => std::mem::size_of::<vk::PhysicalDeviceVideoEncodeQualityLevelInfoKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VIDEO_FORMAT_INFO_KHR => std::mem::size_of::<vk::PhysicalDeviceVideoFormatInfoKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VIDEO_MAINTENANCE_1_FEATURES_KHR => std::mem::size_of::<vk::PhysicalDeviceVideoMaintenance1FeaturesKHR<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_1_FEATURES => std::mem::size_of::<vk::PhysicalDeviceVulkan11Features<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceVulkan11Properties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_2_FEATURES => std::mem::size_of::<vk::PhysicalDeviceVulkan12Features<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceVulkan12Properties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_3_FEATURES => std::mem::size_of::<vk::PhysicalDeviceVulkan13Features<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_3_PROPERTIES => std::mem::size_of::<vk::PhysicalDeviceVulkan13Properties<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_VULKAN_MEMORY_MODEL_FEATURES => std::mem::size_of::<vk::PhysicalDeviceVulkanMemoryModelFeatures<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_YCBCR_2_PLANE_444_FORMATS_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceYcbcr2Plane444FormatsFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_YCBCR_DEGAMMA_FEATURES_QCOM => std::mem::size_of::<vk::PhysicalDeviceYcbcrDegammaFeaturesQCOM<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_YCBCR_IMAGE_ARRAYS_FEATURES_EXT => std::mem::size_of::<vk::PhysicalDeviceYcbcrImageArraysFeaturesEXT<'static>>(),
+        vk::StructureType::PHYSICAL_DEVICE_ZERO_INITIALIZE_WORKGROUP_MEMORY_FEATURES => std::mem::size_of::<vk::PhysicalDeviceZeroInitializeWorkgroupMemoryFeatures<'static>>(),
+        vk::StructureType::PIPELINE_CACHE_CREATE_INFO => std::mem::size_of::<vk::PipelineCacheCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_COLOR_BLEND_ADVANCED_STATE_CREATE_INFO_EXT => std::mem::size_of::<vk::PipelineColorBlendAdvancedStateCreateInfoEXT<'static>>(),
+        vk::StructureType::PIPELINE_COLOR_BLEND_STATE_CREATE_INFO => std::mem::size_of::<vk::PipelineColorBlendStateCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_COLOR_WRITE_CREATE_INFO_EXT => std::mem::size_of::<vk::PipelineColorWriteCreateInfoEXT<'static>>(),
+        vk::StructureType::PIPELINE_COMPILER_CONTROL_CREATE_INFO_AMD => std::mem::size_of::<vk::PipelineCompilerControlCreateInfoAMD<'static>>(),
+        vk::StructureType::PIPELINE_COVERAGE_MODULATION_STATE_CREATE_INFO_NV => std::mem::size_of::<vk::PipelineCoverageModulationStateCreateInfoNV<'static>>(),
+        vk::StructureType::PIPELINE_COVERAGE_REDUCTION_STATE_CREATE_INFO_NV => std::mem::size_of::<vk::PipelineCoverageReductionStateCreateInfoNV<'static>>(),
+        vk::StructureType::PIPELINE_COVERAGE_TO_COLOR_STATE_CREATE_INFO_NV => std::mem::size_of::<vk::PipelineCoverageToColorStateCreateInfoNV<'static>>(),
+        vk::StructureType::PIPELINE_CREATE_FLAGS_2_CREATE_INFO_KHR => std::mem::size_of::<vk::PipelineCreateFlags2CreateInfoKHR<'static>>(),
+        vk::StructureType::PIPELINE_CREATION_FEEDBACK_CREATE_INFO => std::mem::size_of::<vk::PipelineCreationFeedbackCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO => std::mem::size_of::<vk::PipelineDepthStencilStateCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_DISCARD_RECTANGLE_STATE_CREATE_INFO_EXT => std::mem::size_of::<vk::PipelineDiscardRectangleStateCreateInfoEXT<'static>>(),
+        vk::StructureType::PIPELINE_DYNAMIC_STATE_CREATE_INFO => std::mem::size_of::<vk::PipelineDynamicStateCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_EXECUTABLE_INFO_KHR => std::mem::size_of::<vk::PipelineExecutableInfoKHR<'static>>(),
+        vk::StructureType::PIPELINE_EXECUTABLE_INTERNAL_REPRESENTATION_KHR => std::mem::size_of::<vk::PipelineExecutableInternalRepresentationKHR<'static>>(),
+        vk::StructureType::PIPELINE_EXECUTABLE_PROPERTIES_KHR => std::mem::size_of::<vk::PipelineExecutablePropertiesKHR<'static>>(),
+        vk::StructureType::PIPELINE_EXECUTABLE_STATISTIC_KHR => std::mem::size_of::<vk::PipelineExecutableStatisticKHR<'static>>(),
+        vk::StructureType::PIPELINE_FRAGMENT_SHADING_RATE_ENUM_STATE_CREATE_INFO_NV => std::mem::size_of::<vk::PipelineFragmentShadingRateEnumStateCreateInfoNV<'static>>(),
+        vk::StructureType::PIPELINE_FRAGMENT_SHADING_RATE_STATE_CREATE_INFO_KHR => std::mem::size_of::<vk::PipelineFragmentShadingRateStateCreateInfoKHR<'static>>(),
+        vk::StructureType::PIPELINE_INDIRECT_DEVICE_ADDRESS_INFO_NV => std::mem::size_of::<vk::PipelineIndirectDeviceAddressInfoNV<'static>>(),
+        vk::StructureType::PIPELINE_INFO_KHR => std::mem::size_of::<vk::PipelineInfoKHR<'static>>(),
+        vk::StructureType::PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO => std::mem::size_of::<vk::PipelineInputAssemblyStateCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_LAYOUT_CREATE_INFO => std::mem::size_of::<vk::PipelineLayoutCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_LIBRARY_CREATE_INFO_KHR => std::mem::size_of::<vk::PipelineLibraryCreateInfoKHR<'static>>(),
+        vk::StructureType::PIPELINE_MULTISAMPLE_STATE_CREATE_INFO => std::mem::size_of::<vk::PipelineMultisampleStateCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_PROPERTIES_IDENTIFIER_EXT => std::mem::size_of::<vk::PipelinePropertiesIdentifierEXT<'static>>(),
+        vk::StructureType::PIPELINE_RASTERIZATION_CONSERVATIVE_STATE_CREATE_INFO_EXT => std::mem::size_of::<vk::PipelineRasterizationConservativeStateCreateInfoEXT<'static>>(),
+        vk::StructureType::PIPELINE_RASTERIZATION_DEPTH_CLIP_STATE_CREATE_INFO_EXT => std::mem::size_of::<vk::PipelineRasterizationDepthClipStateCreateInfoEXT<'static>>(),
+        vk::StructureType::PIPELINE_RASTERIZATION_LINE_STATE_CREATE_INFO_KHR => std::mem::size_of::<vk::PipelineRasterizationLineStateCreateInfoKHR<'static>>(),
+        vk::StructureType::PIPELINE_RASTERIZATION_STATE_CREATE_INFO => std::mem::size_of::<vk::PipelineRasterizationStateCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_RASTERIZATION_STATE_RASTERIZATION_ORDER_AMD => std::mem::size_of::<vk::PipelineRasterizationStateRasterizationOrderAMD<'static>>(),
+        vk::StructureType::PIPELINE_RASTERIZATION_STATE_STREAM_CREATE_INFO_EXT => std::mem::size_of::<vk::PipelineRasterizationStateStreamCreateInfoEXT<'static>>(),
+        vk::StructureType::PIPELINE_RENDERING_CREATE_INFO => std::mem::size_of::<vk::PipelineRenderingCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_ROBUSTNESS_CREATE_INFO_EXT => std::mem::size_of::<vk::PipelineRobustnessCreateInfoEXT<'static>>(),
+        vk::StructureType::PIPELINE_SAMPLE_LOCATIONS_STATE_CREATE_INFO_EXT => std::mem::size_of::<vk::PipelineSampleLocationsStateCreateInfoEXT<'static>>(),
+        vk::StructureType::PIPELINE_SHADER_STAGE_CREATE_INFO => std::mem::size_of::<vk::PipelineShaderStageCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_SHADER_STAGE_MODULE_IDENTIFIER_CREATE_INFO_EXT => std::mem::size_of::<vk::PipelineShaderStageModuleIdentifierCreateInfoEXT<'static>>(),
+        vk::StructureType::PIPELINE_SHADER_STAGE_NODE_CREATE_INFO_AMDX => std::mem::size_of::<vk::PipelineShaderStageNodeCreateInfoAMDX<'static>>(),
+        vk::StructureType::PIPELINE_SHADER_STAGE_REQUIRED_SUBGROUP_SIZE_CREATE_INFO => std::mem::size_of::<vk::PipelineShaderStageRequiredSubgroupSizeCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_TESSELLATION_DOMAIN_ORIGIN_STATE_CREATE_INFO => std::mem::size_of::<vk::PipelineTessellationDomainOriginStateCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_TESSELLATION_STATE_CREATE_INFO => std::mem::size_of::<vk::PipelineTessellationStateCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_VERTEX_INPUT_DIVISOR_STATE_CREATE_INFO_KHR => std::mem::size_of::<vk::PipelineVertexInputDivisorStateCreateInfoKHR<'static>>(),
+        vk::StructureType::PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO => std::mem::size_of::<vk::PipelineVertexInputStateCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_VIEWPORT_DEPTH_CLIP_CONTROL_CREATE_INFO_EXT => std::mem::size_of::<vk::PipelineViewportDepthClipControlCreateInfoEXT<'static>>(),
+        vk::StructureType::PIPELINE_VIEWPORT_EXCLUSIVE_SCISSOR_STATE_CREATE_INFO_NV => std::mem::size_of::<vk::PipelineViewportExclusiveScissorStateCreateInfoNV<'static>>(),
+        vk::StructureType::PIPELINE_VIEWPORT_SHADING_RATE_IMAGE_STATE_CREATE_INFO_NV => std::mem::size_of::<vk::PipelineViewportShadingRateImageStateCreateInfoNV<'static>>(),
+        vk::StructureType::PIPELINE_VIEWPORT_STATE_CREATE_INFO => std::mem::size_of::<vk::PipelineViewportStateCreateInfo<'static>>(),
+        vk::StructureType::PIPELINE_VIEWPORT_SWIZZLE_STATE_CREATE_INFO_NV => std::mem::size_of::<vk::PipelineViewportSwizzleStateCreateInfoNV<'static>>(),
+        vk::StructureType::PIPELINE_VIEWPORT_W_SCALING_STATE_CREATE_INFO_NV => std::mem::size_of::<vk::PipelineViewportWScalingStateCreateInfoNV<'static>>(),
+        vk::StructureType::PRESENT_FRAME_TOKEN_GGP => std::mem::size_of::<vk::PresentFrameTokenGGP<'static>>(),
+        vk::StructureType::PRESENT_ID_KHR => std::mem::size_of::<vk::PresentIdKHR<'static>>(),
+        vk::StructureType::PRESENT_INFO_KHR => std::mem::size_of::<vk::PresentInfoKHR<'static>>(),
+        vk::StructureType::PRESENT_REGIONS_KHR => std::mem::size_of::<vk::PresentRegionsKHR<'static>>(),
+        vk::StructureType::PRESENT_TIMES_INFO_GOOGLE => std::mem::size_of::<vk::PresentTimesInfoGOOGLE<'static>>(),
+        vk::StructureType::PRIVATE_DATA_SLOT_CREATE_INFO => std::mem::size_of::<vk::PrivateDataSlotCreateInfo<'static>>(),
+        vk::StructureType::PROTECTED_SUBMIT_INFO => std::mem::size_of::<vk::ProtectedSubmitInfo<'static>>(),
+        vk::StructureType::PUSH_CONSTANTS_INFO_KHR => std::mem::size_of::<vk::PushConstantsInfoKHR<'static>>(),
+        vk::StructureType::PUSH_DESCRIPTOR_SET_INFO_KHR => std::mem::size_of::<vk::PushDescriptorSetInfoKHR<'static>>(),
+        vk::StructureType::PUSH_DESCRIPTOR_SET_WITH_TEMPLATE_INFO_KHR => std::mem::size_of::<vk::PushDescriptorSetWithTemplateInfoKHR<'static>>(),
+        vk::StructureType::QUERY_LOW_LATENCY_SUPPORT_NV => std::mem::size_of::<vk::QueryLowLatencySupportNV<'static>>(),
+        vk::StructureType::QUERY_POOL_CREATE_INFO => std::mem::size_of::<vk::QueryPoolCreateInfo<'static>>(),
+        vk::StructureType::QUERY_POOL_PERFORMANCE_CREATE_INFO_KHR => std::mem::size_of::<vk::QueryPoolPerformanceCreateInfoKHR<'static>>(),
+        vk::StructureType::QUERY_POOL_PERFORMANCE_QUERY_CREATE_INFO_INTEL => std::mem::size_of::<vk::QueryPoolPerformanceQueryCreateInfoINTEL<'static>>(),
+        vk::StructureType::QUERY_POOL_VIDEO_ENCODE_FEEDBACK_CREATE_INFO_KHR => std::mem::size_of::<vk::QueryPoolVideoEncodeFeedbackCreateInfoKHR<'static>>(),
+        vk::StructureType::QUEUE_FAMILY_CHECKPOINT_PROPERTIES_2_NV => std::mem::size_of::<vk::QueueFamilyCheckpointProperties2NV<'static>>(),
+        vk::StructureType::QUEUE_FAMILY_CHECKPOINT_PROPERTIES_NV => std::mem::size_of::<vk::QueueFamilyCheckpointPropertiesNV<'static>>(),
+        vk::StructureType::QUEUE_FAMILY_GLOBAL_PRIORITY_PROPERTIES_KHR => std::mem::size_of::<vk::QueueFamilyGlobalPriorityPropertiesKHR<'static>>(),
+        vk::StructureType::QUEUE_FAMILY_PROPERTIES_2 => std::mem::size_of::<vk::QueueFamilyProperties2<'static>>(),
+        vk::StructureType::QUEUE_FAMILY_QUERY_RESULT_STATUS_PROPERTIES_KHR => std::mem::size_of::<vk::QueueFamilyQueryResultStatusPropertiesKHR<'static>>(),
+        vk::StructureType::QUEUE_FAMILY_VIDEO_PROPERTIES_KHR => std::mem::size_of::<vk::QueueFamilyVideoPropertiesKHR<'static>>(),
+        vk::StructureType::RAY_TRACING_PIPELINE_CREATE_INFO_KHR => std::mem::size_of::<vk::RayTracingPipelineCreateInfoKHR<'static>>(),
+        vk::StructureType::RAY_TRACING_PIPELINE_CREATE_INFO_NV => std::mem::size_of::<vk::RayTracingPipelineCreateInfoNV<'static>>(),
+        vk::StructureType::RAY_TRACING_PIPELINE_INTERFACE_CREATE_INFO_KHR => std::mem::size_of::<vk::RayTracingPipelineInterfaceCreateInfoKHR<'static>>(),
+        vk::StructureType::RAY_TRACING_SHADER_GROUP_CREATE_INFO_KHR => std::mem::size_of::<vk::RayTracingShaderGroupCreateInfoKHR<'static>>(),
+        vk::StructureType::RAY_TRACING_SHADER_GROUP_CREATE_INFO_NV => std::mem::size_of::<vk::RayTracingShaderGroupCreateInfoNV<'static>>(),
+        vk::StructureType::RELEASE_SWAPCHAIN_IMAGES_INFO_EXT => std::mem::size_of::<vk::ReleaseSwapchainImagesInfoEXT<'static>>(),
+        vk::StructureType::RENDER_PASS_ATTACHMENT_BEGIN_INFO => std::mem::size_of::<vk::RenderPassAttachmentBeginInfo<'static>>(),
+        vk::StructureType::RENDER_PASS_BEGIN_INFO => std::mem::size_of::<vk::RenderPassBeginInfo<'static>>(),
+        vk::StructureType::RENDER_PASS_CREATE_INFO => std::mem::size_of::<vk::RenderPassCreateInfo<'static>>(),
+        vk::StructureType::RENDER_PASS_CREATE_INFO_2 => std::mem::size_of::<vk::RenderPassCreateInfo2<'static>>(),
+        vk::StructureType::RENDER_PASS_CREATION_CONTROL_EXT => std::mem::size_of::<vk::RenderPassCreationControlEXT<'static>>(),
+        vk::StructureType::RENDER_PASS_CREATION_FEEDBACK_CREATE_INFO_EXT => std::mem::size_of::<vk::RenderPassCreationFeedbackCreateInfoEXT<'static>>(),
+        vk::StructureType::RENDER_PASS_FRAGMENT_DENSITY_MAP_CREATE_INFO_EXT => std::mem::size_of::<vk::RenderPassFragmentDensityMapCreateInfoEXT<'static>>(),
+        vk::StructureType::SUBPASS_FRAGMENT_DENSITY_MAP_OFFSET_END_INFO_QCOM => std::mem::size_of::<vk::SubpassFragmentDensityMapOffsetEndInfoQCOM<'static>>(),
+        vk::StructureType::RENDER_PASS_INPUT_ATTACHMENT_ASPECT_CREATE_INFO => std::mem::size_of::<vk::RenderPassInputAttachmentAspectCreateInfo<'static>>(),
+        vk::StructureType::RENDER_PASS_MULTIVIEW_CREATE_INFO => std::mem::size_of::<vk::RenderPassMultiviewCreateInfo<'static>>(),
+        vk::StructureType::RENDER_PASS_SAMPLE_LOCATIONS_BEGIN_INFO_EXT => std::mem::size_of::<vk::RenderPassSampleLocationsBeginInfoEXT<'static>>(),
+        vk::StructureType::RENDER_PASS_STRIPE_BEGIN_INFO_ARM => std::mem::size_of::<vk::RenderPassStripeBeginInfoARM<'static>>(),
+        vk::StructureType::RENDER_PASS_STRIPE_INFO_ARM => std::mem::size_of::<vk::RenderPassStripeInfoARM<'static>>(),
+        vk::StructureType::RENDER_PASS_STRIPE_SUBMIT_INFO_ARM => std::mem::size_of::<vk::RenderPassStripeSubmitInfoARM<'static>>(),
+        vk::StructureType::RENDER_PASS_SUBPASS_FEEDBACK_CREATE_INFO_EXT => std::mem::size_of::<vk::RenderPassSubpassFeedbackCreateInfoEXT<'static>>(),
+        vk::StructureType::RENDER_PASS_TRANSFORM_BEGIN_INFO_QCOM => std::mem::size_of::<vk::RenderPassTransformBeginInfoQCOM<'static>>(),
+        vk::StructureType::RENDERING_AREA_INFO_KHR => std::mem::size_of::<vk::RenderingAreaInfoKHR<'static>>(),
+        vk::StructureType::RENDERING_ATTACHMENT_INFO => std::mem::size_of::<vk::RenderingAttachmentInfo<'static>>(),
+        vk::StructureType::RENDERING_ATTACHMENT_LOCATION_INFO_KHR => std::mem::size_of::<vk::RenderingAttachmentLocationInfoKHR<'static>>(),
+        vk::StructureType::RENDERING_FRAGMENT_DENSITY_MAP_ATTACHMENT_INFO_EXT => std::mem::size_of::<vk::RenderingFragmentDensityMapAttachmentInfoEXT<'static>>(),
+        vk::StructureType::RENDERING_FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR => std::mem::size_of::<vk::RenderingFragmentShadingRateAttachmentInfoKHR<'static>>(),
+        vk::StructureType::RENDERING_INFO => std::mem::size_of::<vk::RenderingInfo<'static>>(),
+        vk::StructureType::RENDERING_INPUT_ATTACHMENT_INDEX_INFO_KHR => std::mem::size_of::<vk::RenderingInputAttachmentIndexInfoKHR<'static>>(),
+        vk::StructureType::RESOLVE_IMAGE_INFO_2 => std::mem::size_of::<vk::ResolveImageInfo2<'static>>(),
+        vk::StructureType::SAMPLE_LOCATIONS_INFO_EXT => std::mem::size_of::<vk::SampleLocationsInfoEXT<'static>>(),
+        vk::StructureType::SAMPLER_BLOCK_MATCH_WINDOW_CREATE_INFO_QCOM => std::mem::size_of::<vk::SamplerBlockMatchWindowCreateInfoQCOM<'static>>(),
+        vk::StructureType::SAMPLER_BORDER_COLOR_COMPONENT_MAPPING_CREATE_INFO_EXT => std::mem::size_of::<vk::SamplerBorderColorComponentMappingCreateInfoEXT<'static>>(),
+        vk::StructureType::SAMPLER_CAPTURE_DESCRIPTOR_DATA_INFO_EXT => std::mem::size_of::<vk::SamplerCaptureDescriptorDataInfoEXT<'static>>(),
+        vk::StructureType::SAMPLER_CREATE_INFO => std::mem::size_of::<vk::SamplerCreateInfo<'static>>(),
+        vk::StructureType::SAMPLER_CUBIC_WEIGHTS_CREATE_INFO_QCOM => std::mem::size_of::<vk::SamplerCubicWeightsCreateInfoQCOM<'static>>(),
+        vk::StructureType::SAMPLER_CUSTOM_BORDER_COLOR_CREATE_INFO_EXT => std::mem::size_of::<vk::SamplerCustomBorderColorCreateInfoEXT<'static>>(),
+        vk::StructureType::SAMPLER_REDUCTION_MODE_CREATE_INFO => std::mem::size_of::<vk::SamplerReductionModeCreateInfo<'static>>(),
+        vk::StructureType::SAMPLER_YCBCR_CONVERSION_CREATE_INFO => std::mem::size_of::<vk::SamplerYcbcrConversionCreateInfo<'static>>(),
+        vk::StructureType::SAMPLER_YCBCR_CONVERSION_IMAGE_FORMAT_PROPERTIES => std::mem::size_of::<vk::SamplerYcbcrConversionImageFormatProperties<'static>>(),
+        vk::StructureType::SAMPLER_YCBCR_CONVERSION_INFO => std::mem::size_of::<vk::SamplerYcbcrConversionInfo<'static>>(),
+        vk::StructureType::SAMPLER_YCBCR_CONVERSION_YCBCR_DEGAMMA_CREATE_INFO_QCOM => std::mem::size_of::<vk::SamplerYcbcrConversionYcbcrDegammaCreateInfoQCOM<'static>>(),
+        vk::StructureType::SCREEN_BUFFER_FORMAT_PROPERTIES_QNX => std::mem::size_of::<vk::ScreenBufferFormatPropertiesQNX<'static>>(),
+        vk::StructureType::SCREEN_BUFFER_PROPERTIES_QNX => std::mem::size_of::<vk::ScreenBufferPropertiesQNX<'static>>(),
+        vk::StructureType::SCREEN_SURFACE_CREATE_INFO_QNX => std::mem::size_of::<vk::ScreenSurfaceCreateInfoQNX<'static>>(),
+        vk::StructureType::SEMAPHORE_CREATE_INFO => std::mem::size_of::<vk::SemaphoreCreateInfo<'static>>(),
+        vk::StructureType::SEMAPHORE_GET_FD_INFO_KHR => std::mem::size_of::<vk::SemaphoreGetFdInfoKHR<'static>>(),
+        vk::StructureType::SEMAPHORE_GET_WIN32_HANDLE_INFO_KHR => std::mem::size_of::<vk::SemaphoreGetWin32HandleInfoKHR<'static>>(),
+        vk::StructureType::SEMAPHORE_GET_ZIRCON_HANDLE_INFO_FUCHSIA => std::mem::size_of::<vk::SemaphoreGetZirconHandleInfoFUCHSIA<'static>>(),
+        vk::StructureType::SEMAPHORE_SIGNAL_INFO => std::mem::size_of::<vk::SemaphoreSignalInfo<'static>>(),
+        vk::StructureType::SEMAPHORE_SUBMIT_INFO => std::mem::size_of::<vk::SemaphoreSubmitInfo<'static>>(),
+        vk::StructureType::SEMAPHORE_TYPE_CREATE_INFO => std::mem::size_of::<vk::SemaphoreTypeCreateInfo<'static>>(),
+        vk::StructureType::SEMAPHORE_WAIT_INFO => std::mem::size_of::<vk::SemaphoreWaitInfo<'static>>(),
+        vk::StructureType::SET_DESCRIPTOR_BUFFER_OFFSETS_INFO_EXT => std::mem::size_of::<vk::SetDescriptorBufferOffsetsInfoEXT<'static>>(),
+        vk::StructureType::SET_LATENCY_MARKER_INFO_NV => std::mem::size_of::<vk::SetLatencyMarkerInfoNV<'static>>(),
+        vk::StructureType::SHADER_CREATE_INFO_EXT => std::mem::size_of::<vk::ShaderCreateInfoEXT<'static>>(),
+        vk::StructureType::SHADER_MODULE_CREATE_INFO => std::mem::size_of::<vk::ShaderModuleCreateInfo<'static>>(),
+        vk::StructureType::SHADER_MODULE_IDENTIFIER_EXT => std::mem::size_of::<vk::ShaderModuleIdentifierEXT<'static>>(),
+        vk::StructureType::SHADER_MODULE_VALIDATION_CACHE_CREATE_INFO_EXT => std::mem::size_of::<vk::ShaderModuleValidationCacheCreateInfoEXT<'static>>(),
+        vk::StructureType::SHARED_PRESENT_SURFACE_CAPABILITIES_KHR => std::mem::size_of::<vk::SharedPresentSurfaceCapabilitiesKHR<'static>>(),
+        vk::StructureType::SPARSE_IMAGE_FORMAT_PROPERTIES_2 => std::mem::size_of::<vk::SparseImageFormatProperties2<'static>>(),
+        vk::StructureType::SPARSE_IMAGE_MEMORY_REQUIREMENTS_2 => std::mem::size_of::<vk::SparseImageMemoryRequirements2<'static>>(),
+        vk::StructureType::STREAM_DESCRIPTOR_SURFACE_CREATE_INFO_GGP => std::mem::size_of::<vk::StreamDescriptorSurfaceCreateInfoGGP<'static>>(),
+        vk::StructureType::SUBMIT_INFO => std::mem::size_of::<vk::SubmitInfo<'static>>(),
+        vk::StructureType::SUBMIT_INFO_2 => std::mem::size_of::<vk::SubmitInfo2<'static>>(),
+        vk::StructureType::SUBPASS_BEGIN_INFO => std::mem::size_of::<vk::SubpassBeginInfo<'static>>(),
+        vk::StructureType::SUBPASS_DEPENDENCY_2 => std::mem::size_of::<vk::SubpassDependency2<'static>>(),
+        vk::StructureType::SUBPASS_DESCRIPTION_2 => std::mem::size_of::<vk::SubpassDescription2<'static>>(),
+        vk::StructureType::SUBPASS_DESCRIPTION_DEPTH_STENCIL_RESOLVE => std::mem::size_of::<vk::SubpassDescriptionDepthStencilResolve<'static>>(),
+        vk::StructureType::SUBPASS_END_INFO => std::mem::size_of::<vk::SubpassEndInfo<'static>>(),
+        vk::StructureType::SUBPASS_RESOLVE_PERFORMANCE_QUERY_EXT => std::mem::size_of::<vk::SubpassResolvePerformanceQueryEXT<'static>>(),
+        vk::StructureType::SUBPASS_SHADING_PIPELINE_CREATE_INFO_HUAWEI => std::mem::size_of::<vk::SubpassShadingPipelineCreateInfoHUAWEI<'static>>(),
+        vk::StructureType::SUBRESOURCE_HOST_MEMCPY_SIZE_EXT => std::mem::size_of::<vk::SubresourceHostMemcpySizeEXT<'static>>(),
+        vk::StructureType::SUBRESOURCE_LAYOUT_2_KHR => std::mem::size_of::<vk::SubresourceLayout2KHR<'static>>(),
+        vk::StructureType::SURFACE_CAPABILITIES_2_EXT => std::mem::size_of::<vk::SurfaceCapabilities2EXT<'static>>(),
+        vk::StructureType::SURFACE_CAPABILITIES_2_KHR => std::mem::size_of::<vk::SurfaceCapabilities2KHR<'static>>(),
+        vk::StructureType::SURFACE_CAPABILITIES_FULL_SCREEN_EXCLUSIVE_EXT => std::mem::size_of::<vk::SurfaceCapabilitiesFullScreenExclusiveEXT<'static>>(),
+        vk::StructureType::SURFACE_CAPABILITIES_PRESENT_BARRIER_NV => std::mem::size_of::<vk::SurfaceCapabilitiesPresentBarrierNV<'static>>(),
+        vk::StructureType::SURFACE_FORMAT_2_KHR => std::mem::size_of::<vk::SurfaceFormat2KHR<'static>>(),
+        vk::StructureType::SURFACE_FULL_SCREEN_EXCLUSIVE_INFO_EXT => std::mem::size_of::<vk::SurfaceFullScreenExclusiveInfoEXT<'static>>(),
+        vk::StructureType::SURFACE_FULL_SCREEN_EXCLUSIVE_WIN32_INFO_EXT => std::mem::size_of::<vk::SurfaceFullScreenExclusiveWin32InfoEXT<'static>>(),
+        vk::StructureType::SURFACE_PRESENT_MODE_COMPATIBILITY_EXT => std::mem::size_of::<vk::SurfacePresentModeCompatibilityEXT<'static>>(),
+        vk::StructureType::SURFACE_PRESENT_MODE_EXT => std::mem::size_of::<vk::SurfacePresentModeEXT<'static>>(),
+        vk::StructureType::SURFACE_PRESENT_SCALING_CAPABILITIES_EXT => std::mem::size_of::<vk::SurfacePresentScalingCapabilitiesEXT<'static>>(),
+        vk::StructureType::SURFACE_PROTECTED_CAPABILITIES_KHR => std::mem::size_of::<vk::SurfaceProtectedCapabilitiesKHR<'static>>(),
+        vk::StructureType::SWAPCHAIN_COUNTER_CREATE_INFO_EXT => std::mem::size_of::<vk::SwapchainCounterCreateInfoEXT<'static>>(),
+        vk::StructureType::SWAPCHAIN_CREATE_INFO_KHR => std::mem::size_of::<vk::SwapchainCreateInfoKHR<'static>>(),
+        vk::StructureType::SWAPCHAIN_DISPLAY_NATIVE_HDR_CREATE_INFO_AMD => std::mem::size_of::<vk::SwapchainDisplayNativeHdrCreateInfoAMD<'static>>(),
+        vk::StructureType::SWAPCHAIN_IMAGE_CREATE_INFO_ANDROID => std::mem::size_of::<vk::SwapchainImageCreateInfoANDROID<'static>>(),
+        vk::StructureType::SWAPCHAIN_LATENCY_CREATE_INFO_NV => std::mem::size_of::<vk::SwapchainLatencyCreateInfoNV<'static>>(),
+        vk::StructureType::SWAPCHAIN_PRESENT_BARRIER_CREATE_INFO_NV => std::mem::size_of::<vk::SwapchainPresentBarrierCreateInfoNV<'static>>(),
+        vk::StructureType::SWAPCHAIN_PRESENT_FENCE_INFO_EXT => std::mem::size_of::<vk::SwapchainPresentFenceInfoEXT<'static>>(),
+        vk::StructureType::SWAPCHAIN_PRESENT_MODE_INFO_EXT => std::mem::size_of::<vk::SwapchainPresentModeInfoEXT<'static>>(),
+        vk::StructureType::SWAPCHAIN_PRESENT_MODES_CREATE_INFO_EXT => std::mem::size_of::<vk::SwapchainPresentModesCreateInfoEXT<'static>>(),
+        vk::StructureType::SWAPCHAIN_PRESENT_SCALING_CREATE_INFO_EXT => std::mem::size_of::<vk::SwapchainPresentScalingCreateInfoEXT<'static>>(),
+        vk::StructureType::SYSMEM_COLOR_SPACE_FUCHSIA => std::mem::size_of::<vk::SysmemColorSpaceFUCHSIA<'static>>(),
+        vk::StructureType::TEXTURE_LOD_GATHER_FORMAT_PROPERTIES_AMD => std::mem::size_of::<vk::TextureLODGatherFormatPropertiesAMD<'static>>(),
+        vk::StructureType::TILE_PROPERTIES_QCOM => std::mem::size_of::<vk::TilePropertiesQCOM<'static>>(),
+        vk::StructureType::TIMELINE_SEMAPHORE_SUBMIT_INFO => std::mem::size_of::<vk::TimelineSemaphoreSubmitInfo<'static>>(),
+        vk::StructureType::VALIDATION_CACHE_CREATE_INFO_EXT => std::mem::size_of::<vk::ValidationCacheCreateInfoEXT<'static>>(),
+        vk::StructureType::VALIDATION_FEATURES_EXT => std::mem::size_of::<vk::ValidationFeaturesEXT<'static>>(),
+        vk::StructureType::VALIDATION_FLAGS_EXT => std::mem::size_of::<vk::ValidationFlagsEXT<'static>>(),
+        vk::StructureType::VERTEX_INPUT_ATTRIBUTE_DESCRIPTION_2_EXT => std::mem::size_of::<vk::VertexInputAttributeDescription2EXT<'static>>(),
+        vk::StructureType::VERTEX_INPUT_BINDING_DESCRIPTION_2_EXT => std::mem::size_of::<vk::VertexInputBindingDescription2EXT<'static>>(),
+        vk::StructureType::VI_SURFACE_CREATE_INFO_NN => std::mem::size_of::<vk::ViSurfaceCreateInfoNN<'static>>(),
+        vk::StructureType::VIDEO_BEGIN_CODING_INFO_KHR => std::mem::size_of::<vk::VideoBeginCodingInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_CAPABILITIES_KHR => std::mem::size_of::<vk::VideoCapabilitiesKHR<'static>>(),
+        vk::StructureType::VIDEO_CODING_CONTROL_INFO_KHR => std::mem::size_of::<vk::VideoCodingControlInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_AV1_CAPABILITIES_KHR => std::mem::size_of::<vk::VideoDecodeAV1CapabilitiesKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_AV1_DPB_SLOT_INFO_KHR => std::mem::size_of::<vk::VideoDecodeAV1DpbSlotInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_AV1_PICTURE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeAV1PictureInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_AV1_PROFILE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeAV1ProfileInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_AV1_SESSION_PARAMETERS_CREATE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeAV1SessionParametersCreateInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_CAPABILITIES_KHR => std::mem::size_of::<vk::VideoDecodeCapabilitiesKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H264_CAPABILITIES_KHR => std::mem::size_of::<vk::VideoDecodeH264CapabilitiesKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H264_DPB_SLOT_INFO_KHR => std::mem::size_of::<vk::VideoDecodeH264DpbSlotInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H264_PICTURE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeH264PictureInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H264_PROFILE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeH264ProfileInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H264_SESSION_PARAMETERS_ADD_INFO_KHR => std::mem::size_of::<vk::VideoDecodeH264SessionParametersAddInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H264_SESSION_PARAMETERS_CREATE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeH264SessionParametersCreateInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H265_CAPABILITIES_KHR => std::mem::size_of::<vk::VideoDecodeH265CapabilitiesKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H265_DPB_SLOT_INFO_KHR => std::mem::size_of::<vk::VideoDecodeH265DpbSlotInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H265_PICTURE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeH265PictureInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H265_PROFILE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeH265ProfileInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H265_SESSION_PARAMETERS_ADD_INFO_KHR => std::mem::size_of::<vk::VideoDecodeH265SessionParametersAddInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_H265_SESSION_PARAMETERS_CREATE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeH265SessionParametersCreateInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_DECODE_USAGE_INFO_KHR => std::mem::size_of::<vk::VideoDecodeUsageInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_CAPABILITIES_KHR => std::mem::size_of::<vk::VideoEncodeCapabilitiesKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_CAPABILITIES_KHR => std::mem::size_of::<vk::VideoEncodeH264CapabilitiesKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_DPB_SLOT_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264DpbSlotInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_GOP_REMAINING_FRAME_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264GopRemainingFrameInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_NALU_SLICE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264NaluSliceInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_PICTURE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264PictureInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_PROFILE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264ProfileInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_QUALITY_LEVEL_PROPERTIES_KHR => std::mem::size_of::<vk::VideoEncodeH264QualityLevelPropertiesKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_RATE_CONTROL_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264RateControlInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_RATE_CONTROL_LAYER_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264RateControlLayerInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_SESSION_CREATE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264SessionCreateInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_SESSION_PARAMETERS_ADD_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264SessionParametersAddInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_SESSION_PARAMETERS_CREATE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264SessionParametersCreateInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_SESSION_PARAMETERS_FEEDBACK_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264SessionParametersFeedbackInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H264_SESSION_PARAMETERS_GET_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH264SessionParametersGetInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_CAPABILITIES_KHR => std::mem::size_of::<vk::VideoEncodeH265CapabilitiesKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_DPB_SLOT_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265DpbSlotInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_GOP_REMAINING_FRAME_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265GopRemainingFrameInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_NALU_SLICE_SEGMENT_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265NaluSliceSegmentInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_PICTURE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265PictureInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_PROFILE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265ProfileInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_QUALITY_LEVEL_PROPERTIES_KHR => std::mem::size_of::<vk::VideoEncodeH265QualityLevelPropertiesKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_RATE_CONTROL_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265RateControlInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_RATE_CONTROL_LAYER_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265RateControlLayerInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_SESSION_CREATE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265SessionCreateInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_SESSION_PARAMETERS_ADD_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265SessionParametersAddInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_SESSION_PARAMETERS_CREATE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265SessionParametersCreateInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_SESSION_PARAMETERS_FEEDBACK_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265SessionParametersFeedbackInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_H265_SESSION_PARAMETERS_GET_INFO_KHR => std::mem::size_of::<vk::VideoEncodeH265SessionParametersGetInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_QUALITY_LEVEL_INFO_KHR => std::mem::size_of::<vk::VideoEncodeQualityLevelInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_QUALITY_LEVEL_PROPERTIES_KHR => std::mem::size_of::<vk::VideoEncodeQualityLevelPropertiesKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_RATE_CONTROL_INFO_KHR => std::mem::size_of::<vk::VideoEncodeRateControlInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_RATE_CONTROL_LAYER_INFO_KHR => std::mem::size_of::<vk::VideoEncodeRateControlLayerInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_SESSION_PARAMETERS_FEEDBACK_INFO_KHR => std::mem::size_of::<vk::VideoEncodeSessionParametersFeedbackInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_SESSION_PARAMETERS_GET_INFO_KHR => std::mem::size_of::<vk::VideoEncodeSessionParametersGetInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_ENCODE_USAGE_INFO_KHR => std::mem::size_of::<vk::VideoEncodeUsageInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_END_CODING_INFO_KHR => std::mem::size_of::<vk::VideoEndCodingInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_FORMAT_PROPERTIES_KHR => std::mem::size_of::<vk::VideoFormatPropertiesKHR<'static>>(),
+        vk::StructureType::VIDEO_INLINE_QUERY_INFO_KHR => std::mem::size_of::<vk::VideoInlineQueryInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_PICTURE_RESOURCE_INFO_KHR => std::mem::size_of::<vk::VideoPictureResourceInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_PROFILE_INFO_KHR => std::mem::size_of::<vk::VideoProfileInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_PROFILE_LIST_INFO_KHR => std::mem::size_of::<vk::VideoProfileListInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_REFERENCE_SLOT_INFO_KHR => std::mem::size_of::<vk::VideoReferenceSlotInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_SESSION_CREATE_INFO_KHR => std::mem::size_of::<vk::VideoSessionCreateInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_SESSION_MEMORY_REQUIREMENTS_KHR => std::mem::size_of::<vk::VideoSessionMemoryRequirementsKHR<'static>>(),
+        vk::StructureType::VIDEO_SESSION_PARAMETERS_CREATE_INFO_KHR => std::mem::size_of::<vk::VideoSessionParametersCreateInfoKHR<'static>>(),
+        vk::StructureType::VIDEO_SESSION_PARAMETERS_UPDATE_INFO_KHR => std::mem::size_of::<vk::VideoSessionParametersUpdateInfoKHR<'static>>(),
+        vk::StructureType::WAYLAND_SURFACE_CREATE_INFO_KHR => std::mem::size_of::<vk::WaylandSurfaceCreateInfoKHR<'static>>(),
+        vk::StructureType::WIN32_KEYED_MUTEX_ACQUIRE_RELEASE_INFO_KHR => std::mem::size_of::<vk::Win32KeyedMutexAcquireReleaseInfoKHR<'static>>(),
+        vk::StructureType::WIN32_KEYED_MUTEX_ACQUIRE_RELEASE_INFO_NV => std::mem::size_of::<vk::Win32KeyedMutexAcquireReleaseInfoNV<'static>>(),
+        vk::StructureType::WIN32_SURFACE_CREATE_INFO_KHR => std::mem::size_of::<vk::Win32SurfaceCreateInfoKHR<'static>>(),
+        vk::StructureType::WRITE_DESCRIPTOR_SET => std::mem::size_of::<vk::WriteDescriptorSet<'static>>(),
+        vk::StructureType::WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_KHR => std::mem::size_of::<vk::WriteDescriptorSetAccelerationStructureKHR<'static>>(),
+        vk::StructureType::WRITE_DESCRIPTOR_SET_ACCELERATION_STRUCTURE_NV => std::mem::size_of::<vk::WriteDescriptorSetAccelerationStructureNV<'static>>(),
+        vk::StructureType::WRITE_DESCRIPTOR_SET_INLINE_UNIFORM_BLOCK => std::mem::size_of::<vk::WriteDescriptorSetInlineUniformBlock<'static>>(),
+        vk::StructureType::XCB_SURFACE_CREATE_INFO_KHR => std::mem::size_of::<vk::XcbSurfaceCreateInfoKHR<'static>>(),
+        vk::StructureType::XLIB_SURFACE_CREATE_INFO_KHR => std::mem::size_of::<vk::XlibSurfaceCreateInfoKHR<'static>>(),
+        _ => 0,
+    }
 }
 
 pub unsafe fn tr_in_VkAccelerationStructureBuildGeometryInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::AccelerationStructureBuildGeometryInfoKHR<'a>) {
@@ -284,6 +1960,23 @@ pub unsafe fn tr_slice_VkBindDescriptorBufferEmbeddedSamplersInfoEXT<'a>(map: &M
     for c in v.iter_mut() { tr_in_VkBindDescriptorBufferEmbeddedSamplersInfoEXT(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkBindDescriptorSetsInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::BindDescriptorSetsInfoKHR<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.layout = map.get(c.layout);
+    if !c.p_descriptor_sets.is_null() { c.p_descriptor_sets = ar.map_handles(c.p_descriptor_sets, (c.descriptor_set_count as usize), map); }
+}
+pub unsafe fn tr_VkBindDescriptorSetsInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::BindDescriptorSetsInfoKHR<'a>) -> *const vk::BindDescriptorSetsInfoKHR<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::BindDescriptorSetsInfoKHR<'a> = ar.copy(s);
+    tr_in_VkBindDescriptorSetsInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkBindDescriptorSetsInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::BindDescriptorSetsInfoKHR<'a>, n: usize) -> *const vk::BindDescriptorSetsInfoKHR<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::BindDescriptorSetsInfoKHR<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkBindDescriptorSetsInfo(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkBindImageMemoryInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::BindImageMemoryInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.image = map.get(c.image);
@@ -418,6 +2111,38 @@ pub unsafe fn tr_slice_VkBufferCollectionImageCreateInfoFUCHSIA<'a>(map: &Map, a
     for c in v.iter_mut() { tr_in_VkBufferCollectionImageCreateInfoFUCHSIA(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkBufferConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, c: &mut vk::BufferConstraintsInfoFUCHSIA<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    tr_in_VkBufferCreateInfo(map, ar, &mut c.create_info);
+}
+pub unsafe fn tr_VkBufferConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, s: *const vk::BufferConstraintsInfoFUCHSIA<'a>) -> *const vk::BufferConstraintsInfoFUCHSIA<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::BufferConstraintsInfoFUCHSIA<'a> = ar.copy(s);
+    tr_in_VkBufferConstraintsInfoFUCHSIA(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkBufferConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, s: *const vk::BufferConstraintsInfoFUCHSIA<'a>, n: usize) -> *const vk::BufferConstraintsInfoFUCHSIA<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::BufferConstraintsInfoFUCHSIA<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkBufferConstraintsInfoFUCHSIA(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkBufferCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::BufferCreateInfo<'a>) {
+    if c.sharing_mode == vk::SharingMode::CONCURRENT { c.sharing_mode = vk::SharingMode::EXCLUSIVE; c.p_queue_family_indices = std::ptr::null(); c.queue_family_index_count = 0; }
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+}
+pub unsafe fn tr_VkBufferCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::BufferCreateInfo<'a>) -> *const vk::BufferCreateInfo<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::BufferCreateInfo<'a> = ar.copy(s);
+    tr_in_VkBufferCreateInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkBufferCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::BufferCreateInfo<'a>, n: usize) -> *const vk::BufferCreateInfo<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::BufferCreateInfo<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkBufferCreateInfo(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkBufferDeviceAddressInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::BufferDeviceAddressInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.buffer = map.get(c.buffer);
@@ -436,6 +2161,8 @@ pub unsafe fn tr_slice_VkBufferDeviceAddressInfo<'a>(map: &Map, ar: &mut Arena, 
 }
 pub unsafe fn tr_in_VkBufferMemoryBarrier<'a>(map: &Map, ar: &mut Arena, c: &mut vk::BufferMemoryBarrier<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.src_queue_family_index = map.qf(c.src_queue_family_index);
+    c.dst_queue_family_index = map.qf(c.dst_queue_family_index);
     c.buffer = map.get(c.buffer);
 }
 pub unsafe fn tr_VkBufferMemoryBarrier<'a>(map: &Map, ar: &mut Arena, s: *const vk::BufferMemoryBarrier<'a>) -> *const vk::BufferMemoryBarrier<'a> {
@@ -452,6 +2179,8 @@ pub unsafe fn tr_slice_VkBufferMemoryBarrier<'a>(map: &Map, ar: &mut Arena, s: *
 }
 pub unsafe fn tr_in_VkBufferMemoryBarrier2<'a>(map: &Map, ar: &mut Arena, c: &mut vk::BufferMemoryBarrier2<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.src_queue_family_index = map.qf(c.src_queue_family_index);
+    c.dst_queue_family_index = map.qf(c.dst_queue_family_index);
     c.buffer = map.get(c.buffer);
 }
 pub unsafe fn tr_VkBufferMemoryBarrier2<'a>(map: &Map, ar: &mut Arena, s: *const vk::BufferMemoryBarrier2<'a>) -> *const vk::BufferMemoryBarrier2<'a> {
@@ -547,8 +2276,25 @@ pub unsafe fn tr_slice_VkCommandBufferInheritanceInfo<'a>(map: &Map, ar: &mut Ar
     for c in v.iter_mut() { tr_in_VkCommandBufferInheritanceInfo(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkCommandPoolCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::CommandPoolCreateInfo<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.queue_family_index = map.qf(c.queue_family_index);
+}
+pub unsafe fn tr_VkCommandPoolCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CommandPoolCreateInfo<'a>) -> *const vk::CommandPoolCreateInfo<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::CommandPoolCreateInfo<'a> = ar.copy(s);
+    tr_in_VkCommandPoolCreateInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkCommandPoolCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CommandPoolCreateInfo<'a>, n: usize) -> *const vk::CommandPoolCreateInfo<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::CommandPoolCreateInfo<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkCommandPoolCreateInfo(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkComputePipelineCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ComputePipelineCreateInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    tr_in_VkPipelineShaderStageCreateInfo(map, ar, &mut c.stage);
     c.layout = map.get(c.layout);
     c.base_pipeline_handle = map.get(c.base_pipeline_handle);
 }
@@ -698,6 +2444,39 @@ pub unsafe fn tr_slice_VkCopyImageToBufferInfo2<'a>(map: &Map, ar: &mut Arena, s
     for c in v.iter_mut() { tr_in_VkCopyImageToBufferInfo2(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkCopyImageToImageInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::CopyImageToImageInfoEXT<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.src_image = map.get(c.src_image);
+    c.dst_image = map.get(c.dst_image);
+}
+pub unsafe fn tr_VkCopyImageToImageInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyImageToImageInfoEXT<'a>) -> *const vk::CopyImageToImageInfoEXT<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::CopyImageToImageInfoEXT<'a> = ar.copy(s);
+    tr_in_VkCopyImageToImageInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkCopyImageToImageInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyImageToImageInfoEXT<'a>, n: usize) -> *const vk::CopyImageToImageInfoEXT<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::CopyImageToImageInfoEXT<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkCopyImageToImageInfo(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkCopyImageToMemoryInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::CopyImageToMemoryInfoEXT<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.src_image = map.get(c.src_image);
+}
+pub unsafe fn tr_VkCopyImageToMemoryInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyImageToMemoryInfoEXT<'a>) -> *const vk::CopyImageToMemoryInfoEXT<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::CopyImageToMemoryInfoEXT<'a> = ar.copy(s);
+    tr_in_VkCopyImageToMemoryInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkCopyImageToMemoryInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyImageToMemoryInfoEXT<'a>, n: usize) -> *const vk::CopyImageToMemoryInfoEXT<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::CopyImageToMemoryInfoEXT<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkCopyImageToMemoryInfo(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkCopyMemoryToAccelerationStructureInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::CopyMemoryToAccelerationStructureInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.dst = map.get(c.dst);
@@ -712,6 +2491,22 @@ pub unsafe fn tr_slice_VkCopyMemoryToAccelerationStructureInfoKHR<'a>(map: &Map,
     if s.is_null() || n == 0 { return s; }
     let v: &mut [vk::CopyMemoryToAccelerationStructureInfoKHR<'a>] = ar.copy_slice(s, n);
     for c in v.iter_mut() { tr_in_VkCopyMemoryToAccelerationStructureInfoKHR(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkCopyMemoryToImageInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::CopyMemoryToImageInfoEXT<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.dst_image = map.get(c.dst_image);
+}
+pub unsafe fn tr_VkCopyMemoryToImageInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyMemoryToImageInfoEXT<'a>) -> *const vk::CopyMemoryToImageInfoEXT<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::CopyMemoryToImageInfoEXT<'a> = ar.copy(s);
+    tr_in_VkCopyMemoryToImageInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkCopyMemoryToImageInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::CopyMemoryToImageInfoEXT<'a>, n: usize) -> *const vk::CopyMemoryToImageInfoEXT<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::CopyMemoryToImageInfoEXT<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkCopyMemoryToImageInfo(map, ar, c); }
     v.as_ptr()
 }
 pub unsafe fn tr_in_VkCopyMemoryToMicromapInfoEXT<'a>(map: &Map, ar: &mut Arena, c: &mut vk::CopyMemoryToMicromapInfoEXT<'a>) {
@@ -989,6 +2784,54 @@ pub unsafe fn tr_slice_VkDescriptorUpdateTemplateCreateInfo<'a>(map: &Map, ar: &
     for c in v.iter_mut() { tr_in_VkDescriptorUpdateTemplateCreateInfo(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkDeviceBufferMemoryRequirements<'a>(map: &Map, ar: &mut Arena, c: &mut vk::DeviceBufferMemoryRequirements<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if !c.p_create_info.is_null() { c.p_create_info = tr_VkBufferCreateInfo(map, ar, c.p_create_info); }
+}
+pub unsafe fn tr_VkDeviceBufferMemoryRequirements<'a>(map: &Map, ar: &mut Arena, s: *const vk::DeviceBufferMemoryRequirements<'a>) -> *const vk::DeviceBufferMemoryRequirements<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::DeviceBufferMemoryRequirements<'a> = ar.copy(s);
+    tr_in_VkDeviceBufferMemoryRequirements(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkDeviceBufferMemoryRequirements<'a>(map: &Map, ar: &mut Arena, s: *const vk::DeviceBufferMemoryRequirements<'a>, n: usize) -> *const vk::DeviceBufferMemoryRequirements<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::DeviceBufferMemoryRequirements<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkDeviceBufferMemoryRequirements(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkDeviceImageMemoryRequirements<'a>(map: &Map, ar: &mut Arena, c: &mut vk::DeviceImageMemoryRequirements<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if !c.p_create_info.is_null() { c.p_create_info = tr_VkImageCreateInfo(map, ar, c.p_create_info); }
+}
+pub unsafe fn tr_VkDeviceImageMemoryRequirements<'a>(map: &Map, ar: &mut Arena, s: *const vk::DeviceImageMemoryRequirements<'a>) -> *const vk::DeviceImageMemoryRequirements<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::DeviceImageMemoryRequirements<'a> = ar.copy(s);
+    tr_in_VkDeviceImageMemoryRequirements(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkDeviceImageMemoryRequirements<'a>(map: &Map, ar: &mut Arena, s: *const vk::DeviceImageMemoryRequirements<'a>, n: usize) -> *const vk::DeviceImageMemoryRequirements<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::DeviceImageMemoryRequirements<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkDeviceImageMemoryRequirements(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkDeviceImageSubresourceInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::DeviceImageSubresourceInfoKHR<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if !c.p_create_info.is_null() { c.p_create_info = tr_VkImageCreateInfo(map, ar, c.p_create_info); }
+}
+pub unsafe fn tr_VkDeviceImageSubresourceInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::DeviceImageSubresourceInfoKHR<'a>) -> *const vk::DeviceImageSubresourceInfoKHR<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::DeviceImageSubresourceInfoKHR<'a> = ar.copy(s);
+    tr_in_VkDeviceImageSubresourceInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkDeviceImageSubresourceInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::DeviceImageSubresourceInfoKHR<'a>, n: usize) -> *const vk::DeviceImageSubresourceInfoKHR<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::DeviceImageSubresourceInfoKHR<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkDeviceImageSubresourceInfo(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkDeviceMemoryOpaqueCaptureAddressInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::DeviceMemoryOpaqueCaptureAddressInfo<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.memory = map.get(c.memory);
@@ -1132,6 +2975,7 @@ pub unsafe fn tr_slice_VkDisplaySurfaceCreateInfoKHR<'a>(map: &Map, ar: &mut Are
 }
 pub unsafe fn tr_in_VkExecutionGraphPipelineCreateInfoAMDX<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ExecutionGraphPipelineCreateInfoAMDX<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if !c.p_stages.is_null() { c.p_stages = tr_slice_VkPipelineShaderStageCreateInfo(map, ar, c.p_stages, (c.stage_count as usize)); }
     if !c.p_library_info.is_null() { c.p_library_info = tr_VkPipelineLibraryCreateInfoKHR(map, ar, c.p_library_info); }
     c.layout = map.get(c.layout);
     c.base_pipeline_handle = map.get(c.base_pipeline_handle);
@@ -1385,6 +3229,25 @@ pub unsafe fn tr_slice_VkGeometryTrianglesNV<'a>(map: &Map, ar: &mut Arena, s: *
     for c in v.iter_mut() { tr_in_VkGeometryTrianglesNV(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkGraphicsPipelineCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::GraphicsPipelineCreateInfo<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if !c.p_stages.is_null() { c.p_stages = tr_slice_VkPipelineShaderStageCreateInfo(map, ar, c.p_stages, (c.stage_count as usize)); }
+    c.layout = map.get(c.layout);
+    c.render_pass = map.get(c.render_pass);
+    c.base_pipeline_handle = map.get(c.base_pipeline_handle);
+}
+pub unsafe fn tr_VkGraphicsPipelineCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::GraphicsPipelineCreateInfo<'a>) -> *const vk::GraphicsPipelineCreateInfo<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::GraphicsPipelineCreateInfo<'a> = ar.copy(s);
+    tr_in_VkGraphicsPipelineCreateInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkGraphicsPipelineCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::GraphicsPipelineCreateInfo<'a>, n: usize) -> *const vk::GraphicsPipelineCreateInfo<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::GraphicsPipelineCreateInfo<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkGraphicsPipelineCreateInfo(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkGraphicsPipelineShaderGroupsCreateInfoNV<'a>(map: &Map, ar: &mut Arena, c: &mut vk::GraphicsPipelineShaderGroupsCreateInfoNV<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_groups.is_null() { c.p_groups = tr_slice_VkGraphicsShaderGroupCreateInfoNV(map, ar, c.p_groups, (c.group_count as usize)); }
@@ -1404,6 +3267,7 @@ pub unsafe fn tr_slice_VkGraphicsPipelineShaderGroupsCreateInfoNV<'a>(map: &Map,
 }
 pub unsafe fn tr_in_VkGraphicsShaderGroupCreateInfoNV<'a>(map: &Map, ar: &mut Arena, c: &mut vk::GraphicsShaderGroupCreateInfoNV<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if !c.p_stages.is_null() { c.p_stages = tr_slice_VkPipelineShaderStageCreateInfo(map, ar, c.p_stages, (c.stage_count as usize)); }
 }
 pub unsafe fn tr_VkGraphicsShaderGroupCreateInfoNV<'a>(map: &Map, ar: &mut Arena, s: *const vk::GraphicsShaderGroupCreateInfoNV<'a>) -> *const vk::GraphicsShaderGroupCreateInfoNV<'a> {
     if s.is_null() { return s; }
@@ -1415,6 +3279,22 @@ pub unsafe fn tr_slice_VkGraphicsShaderGroupCreateInfoNV<'a>(map: &Map, ar: &mut
     if s.is_null() || n == 0 { return s; }
     let v: &mut [vk::GraphicsShaderGroupCreateInfoNV<'a>] = ar.copy_slice(s, n);
     for c in v.iter_mut() { tr_in_VkGraphicsShaderGroupCreateInfoNV(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkHostImageLayoutTransitionInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::HostImageLayoutTransitionInfoEXT<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.image = map.get(c.image);
+}
+pub unsafe fn tr_VkHostImageLayoutTransitionInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::HostImageLayoutTransitionInfoEXT<'a>) -> *const vk::HostImageLayoutTransitionInfoEXT<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::HostImageLayoutTransitionInfoEXT<'a> = ar.copy(s);
+    tr_in_VkHostImageLayoutTransitionInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkHostImageLayoutTransitionInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::HostImageLayoutTransitionInfoEXT<'a>, n: usize) -> *const vk::HostImageLayoutTransitionInfoEXT<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::HostImageLayoutTransitionInfoEXT<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkHostImageLayoutTransitionInfo(map, ar, c); }
     v.as_ptr()
 }
 pub unsafe fn tr_in_VkImageCaptureDescriptorDataInfoEXT<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ImageCaptureDescriptorDataInfoEXT<'a>) {
@@ -1433,8 +3313,58 @@ pub unsafe fn tr_slice_VkImageCaptureDescriptorDataInfoEXT<'a>(map: &Map, ar: &m
     for c in v.iter_mut() { tr_in_VkImageCaptureDescriptorDataInfoEXT(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkImageConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ImageConstraintsInfoFUCHSIA<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if !c.p_format_constraints.is_null() { c.p_format_constraints = tr_slice_VkImageFormatConstraintsInfoFUCHSIA(map, ar, c.p_format_constraints, (c.format_constraints_count as usize)); }
+}
+pub unsafe fn tr_VkImageConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, s: *const vk::ImageConstraintsInfoFUCHSIA<'a>) -> *const vk::ImageConstraintsInfoFUCHSIA<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::ImageConstraintsInfoFUCHSIA<'a> = ar.copy(s);
+    tr_in_VkImageConstraintsInfoFUCHSIA(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkImageConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, s: *const vk::ImageConstraintsInfoFUCHSIA<'a>, n: usize) -> *const vk::ImageConstraintsInfoFUCHSIA<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::ImageConstraintsInfoFUCHSIA<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkImageConstraintsInfoFUCHSIA(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkImageCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ImageCreateInfo<'a>) {
+    if c.sharing_mode == vk::SharingMode::CONCURRENT { c.sharing_mode = vk::SharingMode::EXCLUSIVE; c.p_queue_family_indices = std::ptr::null(); c.queue_family_index_count = 0; }
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+}
+pub unsafe fn tr_VkImageCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::ImageCreateInfo<'a>) -> *const vk::ImageCreateInfo<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::ImageCreateInfo<'a> = ar.copy(s);
+    tr_in_VkImageCreateInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkImageCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::ImageCreateInfo<'a>, n: usize) -> *const vk::ImageCreateInfo<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::ImageCreateInfo<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkImageCreateInfo(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkImageFormatConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ImageFormatConstraintsInfoFUCHSIA<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    tr_in_VkImageCreateInfo(map, ar, &mut c.image_create_info);
+}
+pub unsafe fn tr_VkImageFormatConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, s: *const vk::ImageFormatConstraintsInfoFUCHSIA<'a>) -> *const vk::ImageFormatConstraintsInfoFUCHSIA<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::ImageFormatConstraintsInfoFUCHSIA<'a> = ar.copy(s);
+    tr_in_VkImageFormatConstraintsInfoFUCHSIA(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkImageFormatConstraintsInfoFUCHSIA<'a>(map: &Map, ar: &mut Arena, s: *const vk::ImageFormatConstraintsInfoFUCHSIA<'a>, n: usize) -> *const vk::ImageFormatConstraintsInfoFUCHSIA<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::ImageFormatConstraintsInfoFUCHSIA<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkImageFormatConstraintsInfoFUCHSIA(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkImageMemoryBarrier<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ImageMemoryBarrier<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.src_queue_family_index = map.qf(c.src_queue_family_index);
+    c.dst_queue_family_index = map.qf(c.dst_queue_family_index);
     c.image = map.get(c.image);
 }
 pub unsafe fn tr_VkImageMemoryBarrier<'a>(map: &Map, ar: &mut Arena, s: *const vk::ImageMemoryBarrier<'a>) -> *const vk::ImageMemoryBarrier<'a> {
@@ -1451,6 +3381,8 @@ pub unsafe fn tr_slice_VkImageMemoryBarrier<'a>(map: &Map, ar: &mut Arena, s: *c
 }
 pub unsafe fn tr_in_VkImageMemoryBarrier2<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ImageMemoryBarrier2<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.src_queue_family_index = map.qf(c.src_queue_family_index);
+    c.dst_queue_family_index = map.qf(c.dst_queue_family_index);
     c.image = map.get(c.image);
 }
 pub unsafe fn tr_VkImageMemoryBarrier2<'a>(map: &Map, ar: &mut Arena, s: *const vk::ImageMemoryBarrier2<'a>) -> *const vk::ImageMemoryBarrier2<'a> {
@@ -1834,6 +3766,38 @@ pub unsafe fn tr_slice_VkMemoryGetZirconHandleInfoFUCHSIA<'a>(map: &Map, ar: &mu
     for c in v.iter_mut() { tr_in_VkMemoryGetZirconHandleInfoFUCHSIA(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkMemoryMapInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::MemoryMapInfoKHR<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.memory = map.get(c.memory);
+}
+pub unsafe fn tr_VkMemoryMapInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::MemoryMapInfoKHR<'a>) -> *const vk::MemoryMapInfoKHR<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::MemoryMapInfoKHR<'a> = ar.copy(s);
+    tr_in_VkMemoryMapInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkMemoryMapInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::MemoryMapInfoKHR<'a>, n: usize) -> *const vk::MemoryMapInfoKHR<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::MemoryMapInfoKHR<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkMemoryMapInfo(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkMemoryUnmapInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::MemoryUnmapInfoKHR<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.memory = map.get(c.memory);
+}
+pub unsafe fn tr_VkMemoryUnmapInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::MemoryUnmapInfoKHR<'a>) -> *const vk::MemoryUnmapInfoKHR<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::MemoryUnmapInfoKHR<'a> = ar.copy(s);
+    tr_in_VkMemoryUnmapInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkMemoryUnmapInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::MemoryUnmapInfoKHR<'a>, n: usize) -> *const vk::MemoryUnmapInfoKHR<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::MemoryUnmapInfoKHR<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkMemoryUnmapInfo(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkMicromapBuildInfoEXT<'a>(map: &Map, ar: &mut Arena, c: &mut vk::MicromapBuildInfoEXT<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.dst_micromap = map.get(c.dst_micromap);
@@ -1864,6 +3828,22 @@ pub unsafe fn tr_slice_VkMicromapCreateInfoEXT<'a>(map: &Map, ar: &mut Arena, s:
     if s.is_null() || n == 0 { return s; }
     let v: &mut [vk::MicromapCreateInfoEXT<'a>] = ar.copy_slice(s, n);
     for c in v.iter_mut() { tr_in_VkMicromapCreateInfoEXT(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkPhysicalDeviceImageDrmFormatModifierInfoEXT<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'a>) {
+    if c.sharing_mode == vk::SharingMode::CONCURRENT { c.sharing_mode = vk::SharingMode::EXCLUSIVE; c.p_queue_family_indices = std::ptr::null(); c.queue_family_index_count = 0; }
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+}
+pub unsafe fn tr_VkPhysicalDeviceImageDrmFormatModifierInfoEXT<'a>(map: &Map, ar: &mut Arena, s: *const vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'a>) -> *const vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'a> = ar.copy(s);
+    tr_in_VkPhysicalDeviceImageDrmFormatModifierInfoEXT(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkPhysicalDeviceImageDrmFormatModifierInfoEXT<'a>(map: &Map, ar: &mut Arena, s: *const vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'a>, n: usize) -> *const vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::PhysicalDeviceImageDrmFormatModifierInfoEXT<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkPhysicalDeviceImageDrmFormatModifierInfoEXT(map, ar, c); }
     v.as_ptr()
 }
 pub unsafe fn tr_in_VkPhysicalDeviceSurfaceInfo2KHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PhysicalDeviceSurfaceInfo2KHR<'a>) {
@@ -1962,6 +3942,22 @@ pub unsafe fn tr_slice_VkPipelineLibraryCreateInfoKHR<'a>(map: &Map, ar: &mut Ar
     for c in v.iter_mut() { tr_in_VkPipelineLibraryCreateInfoKHR(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkPipelineShaderStageCreateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PipelineShaderStageCreateInfo<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.module = map.get(c.module);
+}
+pub unsafe fn tr_VkPipelineShaderStageCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PipelineShaderStageCreateInfo<'a>) -> *const vk::PipelineShaderStageCreateInfo<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::PipelineShaderStageCreateInfo<'a> = ar.copy(s);
+    tr_in_VkPipelineShaderStageCreateInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkPipelineShaderStageCreateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PipelineShaderStageCreateInfo<'a>, n: usize) -> *const vk::PipelineShaderStageCreateInfo<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::PipelineShaderStageCreateInfo<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkPipelineShaderStageCreateInfo(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkPresentInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PresentInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     if !c.p_wait_semaphores.is_null() { c.p_wait_semaphores = ar.map_handles(c.p_wait_semaphores, (c.wait_semaphore_count as usize), map); }
@@ -1979,8 +3975,75 @@ pub unsafe fn tr_slice_VkPresentInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const
     for c in v.iter_mut() { tr_in_VkPresentInfoKHR(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkPushConstantsInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PushConstantsInfoKHR<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.layout = map.get(c.layout);
+}
+pub unsafe fn tr_VkPushConstantsInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PushConstantsInfoKHR<'a>) -> *const vk::PushConstantsInfoKHR<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::PushConstantsInfoKHR<'a> = ar.copy(s);
+    tr_in_VkPushConstantsInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkPushConstantsInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PushConstantsInfoKHR<'a>, n: usize) -> *const vk::PushConstantsInfoKHR<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::PushConstantsInfoKHR<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkPushConstantsInfo(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkPushDescriptorSetInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PushDescriptorSetInfoKHR<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.layout = map.get(c.layout);
+    if !c.p_descriptor_writes.is_null() { c.p_descriptor_writes = tr_slice_VkWriteDescriptorSet(map, ar, c.p_descriptor_writes, (c.descriptor_write_count as usize)); }
+}
+pub unsafe fn tr_VkPushDescriptorSetInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PushDescriptorSetInfoKHR<'a>) -> *const vk::PushDescriptorSetInfoKHR<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::PushDescriptorSetInfoKHR<'a> = ar.copy(s);
+    tr_in_VkPushDescriptorSetInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkPushDescriptorSetInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PushDescriptorSetInfoKHR<'a>, n: usize) -> *const vk::PushDescriptorSetInfoKHR<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::PushDescriptorSetInfoKHR<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkPushDescriptorSetInfo(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkPushDescriptorSetWithTemplateInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::PushDescriptorSetWithTemplateInfoKHR<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.descriptor_update_template = map.get(c.descriptor_update_template);
+    c.layout = map.get(c.layout);
+}
+pub unsafe fn tr_VkPushDescriptorSetWithTemplateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PushDescriptorSetWithTemplateInfoKHR<'a>) -> *const vk::PushDescriptorSetWithTemplateInfoKHR<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::PushDescriptorSetWithTemplateInfoKHR<'a> = ar.copy(s);
+    tr_in_VkPushDescriptorSetWithTemplateInfo(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkPushDescriptorSetWithTemplateInfo<'a>(map: &Map, ar: &mut Arena, s: *const vk::PushDescriptorSetWithTemplateInfoKHR<'a>, n: usize) -> *const vk::PushDescriptorSetWithTemplateInfoKHR<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::PushDescriptorSetWithTemplateInfoKHR<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkPushDescriptorSetWithTemplateInfo(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkQueryPoolPerformanceCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::QueryPoolPerformanceCreateInfoKHR<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.queue_family_index = map.qf(c.queue_family_index);
+}
+pub unsafe fn tr_VkQueryPoolPerformanceCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::QueryPoolPerformanceCreateInfoKHR<'a>) -> *const vk::QueryPoolPerformanceCreateInfoKHR<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::QueryPoolPerformanceCreateInfoKHR<'a> = ar.copy(s);
+    tr_in_VkQueryPoolPerformanceCreateInfoKHR(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkQueryPoolPerformanceCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::QueryPoolPerformanceCreateInfoKHR<'a>, n: usize) -> *const vk::QueryPoolPerformanceCreateInfoKHR<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::QueryPoolPerformanceCreateInfoKHR<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkQueryPoolPerformanceCreateInfoKHR(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkRayTracingPipelineCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::RayTracingPipelineCreateInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if !c.p_stages.is_null() { c.p_stages = tr_slice_VkPipelineShaderStageCreateInfo(map, ar, c.p_stages, (c.stage_count as usize)); }
     if !c.p_library_info.is_null() { c.p_library_info = tr_VkPipelineLibraryCreateInfoKHR(map, ar, c.p_library_info); }
     c.layout = map.get(c.layout);
     c.base_pipeline_handle = map.get(c.base_pipeline_handle);
@@ -1999,6 +4062,7 @@ pub unsafe fn tr_slice_VkRayTracingPipelineCreateInfoKHR<'a>(map: &Map, ar: &mut
 }
 pub unsafe fn tr_in_VkRayTracingPipelineCreateInfoNV<'a>(map: &Map, ar: &mut Arena, c: &mut vk::RayTracingPipelineCreateInfoNV<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if !c.p_stages.is_null() { c.p_stages = tr_slice_VkPipelineShaderStageCreateInfo(map, ar, c.p_stages, (c.stage_count as usize)); }
     c.layout = map.get(c.layout);
     c.base_pipeline_handle = map.get(c.base_pipeline_handle);
 }
@@ -2012,6 +4076,22 @@ pub unsafe fn tr_slice_VkRayTracingPipelineCreateInfoNV<'a>(map: &Map, ar: &mut 
     if s.is_null() || n == 0 { return s; }
     let v: &mut [vk::RayTracingPipelineCreateInfoNV<'a>] = ar.copy_slice(s, n);
     for c in v.iter_mut() { tr_in_VkRayTracingPipelineCreateInfoNV(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkReleaseSwapchainImagesInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::ReleaseSwapchainImagesInfoEXT<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.swapchain = map.get(c.swapchain);
+}
+pub unsafe fn tr_VkReleaseSwapchainImagesInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::ReleaseSwapchainImagesInfoEXT<'a>) -> *const vk::ReleaseSwapchainImagesInfoEXT<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::ReleaseSwapchainImagesInfoEXT<'a> = ar.copy(s);
+    tr_in_VkReleaseSwapchainImagesInfoKHR(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkReleaseSwapchainImagesInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::ReleaseSwapchainImagesInfoEXT<'a>, n: usize) -> *const vk::ReleaseSwapchainImagesInfoEXT<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::ReleaseSwapchainImagesInfoEXT<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkReleaseSwapchainImagesInfoKHR(map, ar, c); }
     v.as_ptr()
 }
 pub unsafe fn tr_in_VkRenderPassAttachmentBeginInfo<'a>(map: &Map, ar: &mut Arena, c: &mut vk::RenderPassAttachmentBeginInfo<'a>) {
@@ -2451,6 +4531,39 @@ pub unsafe fn tr_slice_VkSubpassShadingPipelineCreateInfoHUAWEI<'a>(map: &Map, a
     for c in v.iter_mut() { tr_in_VkSubpassShadingPipelineCreateInfoHUAWEI(map, ar, c); }
     v.as_ptr()
 }
+pub unsafe fn tr_in_VkSwapchainCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::SwapchainCreateInfoKHR<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.surface = map.get(c.surface);
+    c.old_swapchain = map.get(c.old_swapchain);
+}
+pub unsafe fn tr_VkSwapchainCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::SwapchainCreateInfoKHR<'a>) -> *const vk::SwapchainCreateInfoKHR<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::SwapchainCreateInfoKHR<'a> = ar.copy(s);
+    tr_in_VkSwapchainCreateInfoKHR(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkSwapchainCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::SwapchainCreateInfoKHR<'a>, n: usize) -> *const vk::SwapchainCreateInfoKHR<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::SwapchainCreateInfoKHR<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkSwapchainCreateInfoKHR(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkSwapchainPresentFenceInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::SwapchainPresentFenceInfoEXT<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    if !c.p_fences.is_null() { c.p_fences = ar.map_handles(c.p_fences, (c.swapchain_count as usize), map); }
+}
+pub unsafe fn tr_VkSwapchainPresentFenceInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::SwapchainPresentFenceInfoEXT<'a>) -> *const vk::SwapchainPresentFenceInfoEXT<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::SwapchainPresentFenceInfoEXT<'a> = ar.copy(s);
+    tr_in_VkSwapchainPresentFenceInfoKHR(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkSwapchainPresentFenceInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::SwapchainPresentFenceInfoEXT<'a>, n: usize) -> *const vk::SwapchainPresentFenceInfoEXT<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::SwapchainPresentFenceInfoEXT<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkSwapchainPresentFenceInfoKHR(map, ar, c); }
+    v.as_ptr()
+}
 pub unsafe fn tr_in_VkVideoBeginCodingInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::VideoBeginCodingInfoKHR<'a>) {
     c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
     c.video_session = map.get(c.video_session);
@@ -2569,6 +4682,22 @@ pub unsafe fn tr_slice_VkVideoReferenceSlotInfoKHR<'a>(map: &Map, ar: &mut Arena
     if s.is_null() || n == 0 { return s; }
     let v: &mut [vk::VideoReferenceSlotInfoKHR<'a>] = ar.copy_slice(s, n);
     for c in v.iter_mut() { tr_in_VkVideoReferenceSlotInfoKHR(map, ar, c); }
+    v.as_ptr()
+}
+pub unsafe fn tr_in_VkVideoSessionCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::VideoSessionCreateInfoKHR<'a>) {
+    c.p_next = crate::gen::translate::tr_chain(map, ar, c.p_next as *const std::ffi::c_void) as _;
+    c.queue_family_index = map.qf(c.queue_family_index);
+}
+pub unsafe fn tr_VkVideoSessionCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::VideoSessionCreateInfoKHR<'a>) -> *const vk::VideoSessionCreateInfoKHR<'a> {
+    if s.is_null() { return s; }
+    let c: &mut vk::VideoSessionCreateInfoKHR<'a> = ar.copy(s);
+    tr_in_VkVideoSessionCreateInfoKHR(map, ar, c);
+    c
+}
+pub unsafe fn tr_slice_VkVideoSessionCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, s: *const vk::VideoSessionCreateInfoKHR<'a>, n: usize) -> *const vk::VideoSessionCreateInfoKHR<'a> {
+    if s.is_null() || n == 0 { return s; }
+    let v: &mut [vk::VideoSessionCreateInfoKHR<'a>] = ar.copy_slice(s, n);
+    for c in v.iter_mut() { tr_in_VkVideoSessionCreateInfoKHR(map, ar, c); }
     v.as_ptr()
 }
 pub unsafe fn tr_in_VkVideoSessionParametersCreateInfoKHR<'a>(map: &Map, ar: &mut Arena, c: &mut vk::VideoSessionParametersCreateInfoKHR<'a>) {

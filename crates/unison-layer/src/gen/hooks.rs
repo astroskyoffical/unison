@@ -15,9 +15,13 @@ pub unsafe extern "system" fn hook_vkAcquireFullScreenExclusiveModeEXT(device: c
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((swapchain.as_raw() == 0 || map.get(swapchain).as_raw() != 0)) { twin::note_skip("vkAcquireFullScreenExclusiveModeEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkAcquireFullScreenExclusiveModeEXT {
-            let rb = f(tw_first, map.get(swapchain));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkAcquireFullScreenExclusiveModeEXT", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(swapchain);
+            if map.missing() > 0 { twin::note_skip("vkAcquireFullScreenExclusiveModeEXT"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkAcquireFullScreenExclusiveModeEXT", rb); } }
+        }
         }
         }
     }}
@@ -32,9 +36,16 @@ pub unsafe extern "system" fn hook_vkAcquireImageANDROID(device: crate::vk::Devi
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((image.as_raw() == 0 || map.get(image).as_raw() != 0) && (semaphore.as_raw() == 0 || map.get(semaphore).as_raw() != 0) && (fence.as_raw() == 0 || map.get(fence).as_raw() != 0)) { twin::note_skip("vkAcquireImageANDROID"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkAcquireImageANDROID {
-            let rb = f(tw_first, map.get(image), native_fence_fd, map.get(semaphore), map.get(fence));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkAcquireImageANDROID", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(image);
+            let t2 = native_fence_fd;
+            let t3 = map.get(semaphore);
+            let t4 = map.get(fence);
+            if map.missing() > 0 { twin::note_skip("vkAcquireImageANDROID"); } else { let rb = f(t0, t1, t2, t3, t4); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkAcquireImageANDROID", rb); } }
+        }
         }
         }
     }}
@@ -49,13 +60,18 @@ pub unsafe extern "system" fn hook_vkAcquirePerformanceConfigurationINTEL(device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_configuration = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkAcquirePerformanceConfigurationINTEL {
-            let rb = f(tw_first, p_acquire_info, tw_out_p_configuration.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkAcquirePerformanceConfigurationINTEL", rb); }
+            let t0 = tw_first;
+            let t1 = p_acquire_info;
+            let t2 = tw_out_p_configuration.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkAcquirePerformanceConfigurationINTEL"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkAcquirePerformanceConfigurationINTEL", rb); } }
         }
         for i in 0..n_out { map.put((*p_configuration.add(i)).as_raw(), tw_out_p_configuration[i].as_raw()); }
+        }
         }
     }}
     r
@@ -69,9 +85,13 @@ pub unsafe extern "system" fn hook_vkAcquireProfilingLockKHR(device: crate::vk::
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkAcquireProfilingLockKHR {
-            let rb = f(tw_first, p_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkAcquireProfilingLockKHR", rb); }
+            let t0 = tw_first;
+            let t1 = p_info;
+            if map.missing() > 0 { twin::note_skip("vkAcquireProfilingLockKHR"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkAcquireProfilingLockKHR", rb); } }
+        }
         }
         }
     }}
@@ -86,13 +106,18 @@ pub unsafe extern "system" fn hook_vkAllocateDescriptorSets(device: crate::vk::D
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = ((*p_allocate_info).descriptor_set_count) as usize;
         let mut tw_out_p_descriptor_sets = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkAllocateDescriptorSets {
-            let rb = f(tw_first, tr_VkDescriptorSetAllocateInfo(&map, &mut ar, p_allocate_info), tw_out_p_descriptor_sets.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkAllocateDescriptorSets", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkDescriptorSetAllocateInfo(&map, &mut ar, p_allocate_info);
+            let t2 = tw_out_p_descriptor_sets.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkAllocateDescriptorSets"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkAllocateDescriptorSets", rb); } }
         }
         for i in 0..n_out { map.put((*p_descriptor_sets.add(i)).as_raw(), tw_out_p_descriptor_sets[i].as_raw()); }
+        }
         }
     }}
     r
@@ -106,9 +131,16 @@ pub unsafe extern "system" fn hook_vkBindOpticalFlowSessionImageNV(device: crate
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((session.as_raw() == 0 || map.get(session).as_raw() != 0) && (view.as_raw() == 0 || map.get(view).as_raw() != 0)) { twin::note_skip("vkBindOpticalFlowSessionImageNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkBindOpticalFlowSessionImageNV {
-            let rb = f(tw_first, map.get(session), binding_point, map.get(view), layout);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkBindOpticalFlowSessionImageNV", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(session);
+            let t2 = binding_point;
+            let t3 = map.get(view);
+            let t4 = layout;
+            if map.missing() > 0 { twin::note_skip("vkBindOpticalFlowSessionImageNV"); } else { let rb = f(t0, t1, t2, t3, t4); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkBindOpticalFlowSessionImageNV", rb); } }
+        }
         }
         }
     }}
@@ -123,9 +155,15 @@ pub unsafe extern "system" fn hook_vkBindVideoSessionMemoryKHR(device: crate::vk
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((video_session.as_raw() == 0 || map.get(video_session).as_raw() != 0)) { twin::note_skip("vkBindVideoSessionMemoryKHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkBindVideoSessionMemoryKHR {
-            let rb = f(tw_first, map.get(video_session), bind_session_memory_info_count, tr_slice_VkBindVideoSessionMemoryInfoKHR(&map, &mut ar, p_bind_session_memory_infos, (bind_session_memory_info_count) as usize));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkBindVideoSessionMemoryKHR", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(video_session);
+            let t2 = bind_session_memory_info_count;
+            let t3 = tr_slice_VkBindVideoSessionMemoryInfoKHR(&map, &mut ar, p_bind_session_memory_infos, (bind_session_memory_info_count) as usize);
+            if map.missing() > 0 { twin::note_skip("vkBindVideoSessionMemoryKHR"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkBindVideoSessionMemoryKHR", rb); } }
+        }
         }
         }
     }}
@@ -140,9 +178,15 @@ pub unsafe extern "system" fn hook_vkBuildMicromapsEXT(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((deferred_operation.as_raw() == 0 || map.get(deferred_operation).as_raw() != 0)) { twin::note_skip("vkBuildMicromapsEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkBuildMicromapsEXT {
-            let rb = f(tw_first, map.get(deferred_operation), info_count, tr_slice_VkMicromapBuildInfoEXT(&map, &mut ar, p_infos, (info_count) as usize));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkBuildMicromapsEXT", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(deferred_operation);
+            let t2 = info_count;
+            let t3 = tr_slice_VkMicromapBuildInfoEXT(&map, &mut ar, p_infos, (info_count) as usize);
+            if map.missing() > 0 { twin::note_skip("vkBuildMicromapsEXT"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkBuildMicromapsEXT", rb); } }
+        }
         }
         }
     }}
@@ -157,8 +201,13 @@ pub unsafe extern "system" fn hook_vkCmdBeginConditionalRenderingEXT(command_buf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBeginConditionalRenderingEXT {
-            f(tw_first, tr_VkConditionalRenderingBeginInfoEXT(&map, &mut ar, p_conditional_rendering_begin));
+            let t0 = tw_first;
+            let t1 = tr_VkConditionalRenderingBeginInfoEXT(&map, &mut ar, p_conditional_rendering_begin);
+            if map.missing() > 0 { twin::note_skip("vkCmdBeginConditionalRenderingEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -173,8 +222,13 @@ pub unsafe extern "system" fn hook_vkCmdBeginDebugUtilsLabelEXT(command_buffer: 
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBeginDebugUtilsLabelEXT {
-            f(tw_first, p_label_info);
+            let t0 = tw_first;
+            let t1 = p_label_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdBeginDebugUtilsLabelEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -189,8 +243,15 @@ pub unsafe extern "system" fn hook_vkCmdBeginQuery(command_buffer: CommandBuffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdBeginQuery"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBeginQuery {
-            f(tw_first, map.get(query_pool), query, flags);
+            let t0 = tw_first;
+            let t1 = map.get(query_pool);
+            let t2 = query;
+            let t3 = flags;
+            if map.missing() > 0 { twin::note_skip("vkCmdBeginQuery"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -205,8 +266,16 @@ pub unsafe extern "system" fn hook_vkCmdBeginQueryIndexedEXT(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdBeginQueryIndexedEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBeginQueryIndexedEXT {
-            f(tw_first, map.get(query_pool), query, flags, index);
+            let t0 = tw_first;
+            let t1 = map.get(query_pool);
+            let t2 = query;
+            let t3 = flags;
+            let t4 = index;
+            if map.missing() > 0 { twin::note_skip("vkCmdBeginQueryIndexedEXT"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -221,8 +290,14 @@ pub unsafe extern "system" fn hook_vkCmdBeginRenderPass(command_buffer: CommandB
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBeginRenderPass {
-            f(tw_first, tr_VkRenderPassBeginInfo(&map, &mut ar, p_render_pass_begin), contents);
+            let t0 = tw_first;
+            let t1 = tr_VkRenderPassBeginInfo(&map, &mut ar, p_render_pass_begin);
+            let t2 = contents;
+            if map.missing() > 0 { twin::note_skip("vkCmdBeginRenderPass"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -237,8 +312,14 @@ pub unsafe extern "system" fn hook_vkCmdBeginRenderPass2(command_buffer: Command
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBeginRenderPass2 {
-            f(tw_first, tr_VkRenderPassBeginInfo(&map, &mut ar, p_render_pass_begin), p_subpass_begin_info);
+            let t0 = tw_first;
+            let t1 = tr_VkRenderPassBeginInfo(&map, &mut ar, p_render_pass_begin);
+            let t2 = p_subpass_begin_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdBeginRenderPass2"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -253,8 +334,13 @@ pub unsafe extern "system" fn hook_vkCmdBeginRendering(command_buffer: CommandBu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBeginRendering {
-            f(tw_first, tr_VkRenderingInfo(&map, &mut ar, p_rendering_info));
+            let t0 = tw_first;
+            let t1 = tr_VkRenderingInfo(&map, &mut ar, p_rendering_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdBeginRendering"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -269,8 +355,16 @@ pub unsafe extern "system" fn hook_vkCmdBeginTransformFeedbackEXT(command_buffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBeginTransformFeedbackEXT {
-            f(tw_first, first_counter_buffer, counter_buffer_count, ar.map_handles(p_counter_buffers, (counter_buffer_count) as usize, &map), p_counter_buffer_offsets);
+            let t0 = tw_first;
+            let t1 = first_counter_buffer;
+            let t2 = counter_buffer_count;
+            let t3 = ar.map_handles(p_counter_buffers, (counter_buffer_count) as usize, &map);
+            let t4 = p_counter_buffer_offsets;
+            if map.missing() > 0 { twin::note_skip("vkCmdBeginTransformFeedbackEXT"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -285,8 +379,13 @@ pub unsafe extern "system" fn hook_vkCmdBeginVideoCodingKHR(command_buffer: Comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBeginVideoCodingKHR {
-            f(tw_first, tr_VkVideoBeginCodingInfoKHR(&map, &mut ar, p_begin_info));
+            let t0 = tw_first;
+            let t1 = tr_VkVideoBeginCodingInfoKHR(&map, &mut ar, p_begin_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdBeginVideoCodingKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -301,8 +400,15 @@ pub unsafe extern "system" fn hook_vkCmdBindDescriptorBufferEmbeddedSamplersEXT(
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdBindDescriptorBufferEmbeddedSamplersEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindDescriptorBufferEmbeddedSamplersEXT {
-            f(tw_first, pipeline_bind_point, map.get(layout), set);
+            let t0 = tw_first;
+            let t1 = pipeline_bind_point;
+            let t2 = map.get(layout);
+            let t3 = set;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindDescriptorBufferEmbeddedSamplersEXT"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -317,8 +423,14 @@ pub unsafe extern "system" fn hook_vkCmdBindDescriptorBuffersEXT(command_buffer:
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindDescriptorBuffersEXT {
-            f(tw_first, buffer_count, p_binding_infos);
+            let t0 = tw_first;
+            let t1 = buffer_count;
+            let t2 = p_binding_infos;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindDescriptorBuffersEXT"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -333,8 +445,19 @@ pub unsafe extern "system" fn hook_vkCmdBindDescriptorSets(command_buffer: Comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdBindDescriptorSets"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindDescriptorSets {
-            f(tw_first, pipeline_bind_point, map.get(layout), first_set, descriptor_set_count, ar.map_handles(p_descriptor_sets, (descriptor_set_count) as usize, &map), dynamic_offset_count, p_dynamic_offsets);
+            let t0 = tw_first;
+            let t1 = pipeline_bind_point;
+            let t2 = map.get(layout);
+            let t3 = first_set;
+            let t4 = descriptor_set_count;
+            let t5 = ar.map_handles(p_descriptor_sets, (descriptor_set_count) as usize, &map);
+            let t6 = dynamic_offset_count;
+            let t7 = p_dynamic_offsets;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindDescriptorSets"); } else { f(t0, t1, t2, t3, t4, t5, t6, t7); }
+        }
         }
         }
     }}
@@ -349,8 +472,13 @@ pub unsafe extern "system" fn hook_vkCmdBindDescriptorSets2KHR(command_buffer: C
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindDescriptorSets2KHR {
-            f(tw_first, p_bind_descriptor_sets_info);
+            let t0 = tw_first;
+            let t1 = tr_VkBindDescriptorSetsInfo(&map, &mut ar, p_bind_descriptor_sets_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdBindDescriptorSets2KHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -365,8 +493,15 @@ pub unsafe extern "system" fn hook_vkCmdBindIndexBuffer(command_buffer: CommandB
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdBindIndexBuffer"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindIndexBuffer {
-            f(tw_first, map.get(buffer), offset, index_type);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            let t3 = index_type;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindIndexBuffer"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -381,8 +516,16 @@ pub unsafe extern "system" fn hook_vkCmdBindIndexBuffer2KHR(command_buffer: Comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdBindIndexBuffer2KHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindIndexBuffer2KHR {
-            f(tw_first, map.get(buffer), offset, size, index_type);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            let t3 = size;
+            let t4 = index_type;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindIndexBuffer2KHR"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -397,8 +540,14 @@ pub unsafe extern "system" fn hook_vkCmdBindInvocationMaskHUAWEI(command_buffer:
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((image_view.as_raw() == 0 || map.get(image_view).as_raw() != 0)) { twin::note_skip("vkCmdBindInvocationMaskHUAWEI"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindInvocationMaskHUAWEI {
-            f(tw_first, map.get(image_view), image_layout);
+            let t0 = tw_first;
+            let t1 = map.get(image_view);
+            let t2 = image_layout;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindInvocationMaskHUAWEI"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -413,8 +562,14 @@ pub unsafe extern "system" fn hook_vkCmdBindPipeline(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((pipeline.as_raw() == 0 || map.get(pipeline).as_raw() != 0)) { twin::note_skip("vkCmdBindPipeline"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindPipeline {
-            f(tw_first, pipeline_bind_point, map.get(pipeline));
+            let t0 = tw_first;
+            let t1 = pipeline_bind_point;
+            let t2 = map.get(pipeline);
+            if map.missing() > 0 { twin::note_skip("vkCmdBindPipeline"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -429,8 +584,15 @@ pub unsafe extern "system" fn hook_vkCmdBindPipelineShaderGroupNV(command_buffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((pipeline.as_raw() == 0 || map.get(pipeline).as_raw() != 0)) { twin::note_skip("vkCmdBindPipelineShaderGroupNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindPipelineShaderGroupNV {
-            f(tw_first, pipeline_bind_point, map.get(pipeline), group_index);
+            let t0 = tw_first;
+            let t1 = pipeline_bind_point;
+            let t2 = map.get(pipeline);
+            let t3 = group_index;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindPipelineShaderGroupNV"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -445,8 +607,15 @@ pub unsafe extern "system" fn hook_vkCmdBindShadersEXT(command_buffer: CommandBu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindShadersEXT {
-            f(tw_first, stage_count, p_stages, ar.map_handles(p_shaders, (stage_count) as usize, &map));
+            let t0 = tw_first;
+            let t1 = stage_count;
+            let t2 = p_stages;
+            let t3 = ar.map_handles(p_shaders, (stage_count) as usize, &map);
+            if map.missing() > 0 { twin::note_skip("vkCmdBindShadersEXT"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -461,8 +630,14 @@ pub unsafe extern "system" fn hook_vkCmdBindShadingRateImageNV(command_buffer: C
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((image_view.as_raw() == 0 || map.get(image_view).as_raw() != 0)) { twin::note_skip("vkCmdBindShadingRateImageNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindShadingRateImageNV {
-            f(tw_first, map.get(image_view), image_layout);
+            let t0 = tw_first;
+            let t1 = map.get(image_view);
+            let t2 = image_layout;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindShadingRateImageNV"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -477,8 +652,17 @@ pub unsafe extern "system" fn hook_vkCmdBindTransformFeedbackBuffersEXT(command_
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindTransformFeedbackBuffersEXT {
-            f(tw_first, first_binding, binding_count, ar.map_handles(p_buffers, (binding_count) as usize, &map), p_offsets, p_sizes);
+            let t0 = tw_first;
+            let t1 = first_binding;
+            let t2 = binding_count;
+            let t3 = ar.map_handles(p_buffers, (binding_count) as usize, &map);
+            let t4 = p_offsets;
+            let t5 = p_sizes;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindTransformFeedbackBuffersEXT"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -493,8 +677,16 @@ pub unsafe extern "system" fn hook_vkCmdBindVertexBuffers(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindVertexBuffers {
-            f(tw_first, first_binding, binding_count, ar.map_handles(p_buffers, (binding_count) as usize, &map), p_offsets);
+            let t0 = tw_first;
+            let t1 = first_binding;
+            let t2 = binding_count;
+            let t3 = ar.map_handles(p_buffers, (binding_count) as usize, &map);
+            let t4 = p_offsets;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindVertexBuffers"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -509,8 +701,18 @@ pub unsafe extern "system" fn hook_vkCmdBindVertexBuffers2(command_buffer: Comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBindVertexBuffers2 {
-            f(tw_first, first_binding, binding_count, ar.map_handles(p_buffers, (binding_count) as usize, &map), p_offsets, p_sizes, p_strides);
+            let t0 = tw_first;
+            let t1 = first_binding;
+            let t2 = binding_count;
+            let t3 = ar.map_handles(p_buffers, (binding_count) as usize, &map);
+            let t4 = p_offsets;
+            let t5 = p_sizes;
+            let t6 = p_strides;
+            if map.missing() > 0 { twin::note_skip("vkCmdBindVertexBuffers2"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -525,8 +727,19 @@ pub unsafe extern "system" fn hook_vkCmdBlitImage(command_buffer: CommandBuffer,
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((src_image.as_raw() == 0 || map.get(src_image).as_raw() != 0) && (dst_image.as_raw() == 0 || map.get(dst_image).as_raw() != 0)) { twin::note_skip("vkCmdBlitImage"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBlitImage {
-            f(tw_first, map.get(src_image), src_image_layout, map.get(dst_image), dst_image_layout, region_count, p_regions, filter);
+            let t0 = tw_first;
+            let t1 = map.get(src_image);
+            let t2 = src_image_layout;
+            let t3 = map.get(dst_image);
+            let t4 = dst_image_layout;
+            let t5 = region_count;
+            let t6 = p_regions;
+            let t7 = filter;
+            if map.missing() > 0 { twin::note_skip("vkCmdBlitImage"); } else { f(t0, t1, t2, t3, t4, t5, t6, t7); }
+        }
         }
         }
     }}
@@ -541,8 +754,13 @@ pub unsafe extern "system" fn hook_vkCmdBlitImage2(command_buffer: CommandBuffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBlitImage2 {
-            f(tw_first, tr_VkBlitImageInfo2(&map, &mut ar, p_blit_image_info));
+            let t0 = tw_first;
+            let t1 = tr_VkBlitImageInfo2(&map, &mut ar, p_blit_image_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdBlitImage2"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -557,8 +775,20 @@ pub unsafe extern "system" fn hook_vkCmdBuildAccelerationStructureNV(command_buf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((instance_data.as_raw() == 0 || map.get(instance_data).as_raw() != 0) && (dst.as_raw() == 0 || map.get(dst).as_raw() != 0) && (src.as_raw() == 0 || map.get(src).as_raw() != 0) && (scratch.as_raw() == 0 || map.get(scratch).as_raw() != 0)) { twin::note_skip("vkCmdBuildAccelerationStructureNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBuildAccelerationStructureNV {
-            f(tw_first, tr_VkAccelerationStructureInfoNV(&map, &mut ar, p_info), map.get(instance_data), instance_offset, update, map.get(dst), map.get(src), map.get(scratch), scratch_offset);
+            let t0 = tw_first;
+            let t1 = tr_VkAccelerationStructureInfoNV(&map, &mut ar, p_info);
+            let t2 = map.get(instance_data);
+            let t3 = instance_offset;
+            let t4 = update;
+            let t5 = map.get(dst);
+            let t6 = map.get(src);
+            let t7 = map.get(scratch);
+            let t8 = scratch_offset;
+            if map.missing() > 0 { twin::note_skip("vkCmdBuildAccelerationStructureNV"); } else { f(t0, t1, t2, t3, t4, t5, t6, t7, t8); }
+        }
         }
         }
     }}
@@ -573,8 +803,14 @@ pub unsafe extern "system" fn hook_vkCmdBuildMicromapsEXT(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdBuildMicromapsEXT {
-            f(tw_first, info_count, tr_slice_VkMicromapBuildInfoEXT(&map, &mut ar, p_infos, (info_count) as usize));
+            let t0 = tw_first;
+            let t1 = info_count;
+            let t2 = tr_slice_VkMicromapBuildInfoEXT(&map, &mut ar, p_infos, (info_count) as usize);
+            if map.missing() > 0 { twin::note_skip("vkCmdBuildMicromapsEXT"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -589,8 +825,16 @@ pub unsafe extern "system" fn hook_vkCmdClearAttachments(command_buffer: Command
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdClearAttachments {
-            f(tw_first, attachment_count, p_attachments, rect_count, p_rects);
+            let t0 = tw_first;
+            let t1 = attachment_count;
+            let t2 = p_attachments;
+            let t3 = rect_count;
+            let t4 = p_rects;
+            if map.missing() > 0 { twin::note_skip("vkCmdClearAttachments"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -605,8 +849,17 @@ pub unsafe extern "system" fn hook_vkCmdClearColorImage(command_buffer: CommandB
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((image.as_raw() == 0 || map.get(image).as_raw() != 0)) { twin::note_skip("vkCmdClearColorImage"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdClearColorImage {
-            f(tw_first, map.get(image), image_layout, p_color, range_count, p_ranges);
+            let t0 = tw_first;
+            let t1 = map.get(image);
+            let t2 = image_layout;
+            let t3 = p_color;
+            let t4 = range_count;
+            let t5 = p_ranges;
+            if map.missing() > 0 { twin::note_skip("vkCmdClearColorImage"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -621,8 +874,17 @@ pub unsafe extern "system" fn hook_vkCmdClearDepthStencilImage(command_buffer: C
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((image.as_raw() == 0 || map.get(image).as_raw() != 0)) { twin::note_skip("vkCmdClearDepthStencilImage"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdClearDepthStencilImage {
-            f(tw_first, map.get(image), image_layout, p_depth_stencil, range_count, p_ranges);
+            let t0 = tw_first;
+            let t1 = map.get(image);
+            let t2 = image_layout;
+            let t3 = p_depth_stencil;
+            let t4 = range_count;
+            let t5 = p_ranges;
+            if map.missing() > 0 { twin::note_skip("vkCmdClearDepthStencilImage"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -637,8 +899,13 @@ pub unsafe extern "system" fn hook_vkCmdControlVideoCodingKHR(command_buffer: Co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdControlVideoCodingKHR {
-            f(tw_first, p_coding_control_info);
+            let t0 = tw_first;
+            let t1 = p_coding_control_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdControlVideoCodingKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -653,8 +920,13 @@ pub unsafe extern "system" fn hook_vkCmdCopyAccelerationStructureKHR(command_buf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyAccelerationStructureKHR {
-            f(tw_first, tr_VkCopyAccelerationStructureInfoKHR(&map, &mut ar, p_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCopyAccelerationStructureInfoKHR(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyAccelerationStructureKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -669,8 +941,15 @@ pub unsafe extern "system" fn hook_vkCmdCopyAccelerationStructureNV(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((dst.as_raw() == 0 || map.get(dst).as_raw() != 0) && (src.as_raw() == 0 || map.get(src).as_raw() != 0)) { twin::note_skip("vkCmdCopyAccelerationStructureNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyAccelerationStructureNV {
-            f(tw_first, map.get(dst), map.get(src), mode);
+            let t0 = tw_first;
+            let t1 = map.get(dst);
+            let t2 = map.get(src);
+            let t3 = mode;
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyAccelerationStructureNV"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -685,8 +964,13 @@ pub unsafe extern "system" fn hook_vkCmdCopyAccelerationStructureToMemoryKHR(com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyAccelerationStructureToMemoryKHR {
-            f(tw_first, tr_VkCopyAccelerationStructureToMemoryInfoKHR(&map, &mut ar, p_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCopyAccelerationStructureToMemoryInfoKHR(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyAccelerationStructureToMemoryKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -701,8 +985,16 @@ pub unsafe extern "system" fn hook_vkCmdCopyBuffer(command_buffer: CommandBuffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((src_buffer.as_raw() == 0 || map.get(src_buffer).as_raw() != 0) && (dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdCopyBuffer"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyBuffer {
-            f(tw_first, map.get(src_buffer), map.get(dst_buffer), region_count, p_regions);
+            let t0 = tw_first;
+            let t1 = map.get(src_buffer);
+            let t2 = map.get(dst_buffer);
+            let t3 = region_count;
+            let t4 = p_regions;
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyBuffer"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -717,8 +1009,13 @@ pub unsafe extern "system" fn hook_vkCmdCopyBuffer2(command_buffer: CommandBuffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyBuffer2 {
-            f(tw_first, tr_VkCopyBufferInfo2(&map, &mut ar, p_copy_buffer_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCopyBufferInfo2(&map, &mut ar, p_copy_buffer_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyBuffer2"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -733,8 +1030,17 @@ pub unsafe extern "system" fn hook_vkCmdCopyBufferToImage(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((src_buffer.as_raw() == 0 || map.get(src_buffer).as_raw() != 0) && (dst_image.as_raw() == 0 || map.get(dst_image).as_raw() != 0)) { twin::note_skip("vkCmdCopyBufferToImage"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyBufferToImage {
-            f(tw_first, map.get(src_buffer), map.get(dst_image), dst_image_layout, region_count, p_regions);
+            let t0 = tw_first;
+            let t1 = map.get(src_buffer);
+            let t2 = map.get(dst_image);
+            let t3 = dst_image_layout;
+            let t4 = region_count;
+            let t5 = p_regions;
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyBufferToImage"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -749,8 +1055,13 @@ pub unsafe extern "system" fn hook_vkCmdCopyBufferToImage2(command_buffer: Comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyBufferToImage2 {
-            f(tw_first, tr_VkCopyBufferToImageInfo2(&map, &mut ar, p_copy_buffer_to_image_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCopyBufferToImageInfo2(&map, &mut ar, p_copy_buffer_to_image_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyBufferToImage2"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -765,8 +1076,18 @@ pub unsafe extern "system" fn hook_vkCmdCopyImage(command_buffer: CommandBuffer,
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((src_image.as_raw() == 0 || map.get(src_image).as_raw() != 0) && (dst_image.as_raw() == 0 || map.get(dst_image).as_raw() != 0)) { twin::note_skip("vkCmdCopyImage"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyImage {
-            f(tw_first, map.get(src_image), src_image_layout, map.get(dst_image), dst_image_layout, region_count, p_regions);
+            let t0 = tw_first;
+            let t1 = map.get(src_image);
+            let t2 = src_image_layout;
+            let t3 = map.get(dst_image);
+            let t4 = dst_image_layout;
+            let t5 = region_count;
+            let t6 = p_regions;
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyImage"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -781,8 +1102,13 @@ pub unsafe extern "system" fn hook_vkCmdCopyImage2(command_buffer: CommandBuffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyImage2 {
-            f(tw_first, tr_VkCopyImageInfo2(&map, &mut ar, p_copy_image_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCopyImageInfo2(&map, &mut ar, p_copy_image_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyImage2"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -797,8 +1123,17 @@ pub unsafe extern "system" fn hook_vkCmdCopyImageToBuffer(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((src_image.as_raw() == 0 || map.get(src_image).as_raw() != 0) && (dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdCopyImageToBuffer"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyImageToBuffer {
-            f(tw_first, map.get(src_image), src_image_layout, map.get(dst_buffer), region_count, p_regions);
+            let t0 = tw_first;
+            let t1 = map.get(src_image);
+            let t2 = src_image_layout;
+            let t3 = map.get(dst_buffer);
+            let t4 = region_count;
+            let t5 = p_regions;
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyImageToBuffer"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -813,8 +1148,13 @@ pub unsafe extern "system" fn hook_vkCmdCopyImageToBuffer2(command_buffer: Comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyImageToBuffer2 {
-            f(tw_first, tr_VkCopyImageToBufferInfo2(&map, &mut ar, p_copy_image_to_buffer_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCopyImageToBufferInfo2(&map, &mut ar, p_copy_image_to_buffer_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyImageToBuffer2"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -829,8 +1169,15 @@ pub unsafe extern "system" fn hook_vkCmdCopyMemoryIndirectNV(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyMemoryIndirectNV {
-            f(tw_first, copy_buffer_address, copy_count, stride);
+            let t0 = tw_first;
+            let t1 = copy_buffer_address;
+            let t2 = copy_count;
+            let t3 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyMemoryIndirectNV"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -845,8 +1192,13 @@ pub unsafe extern "system" fn hook_vkCmdCopyMemoryToAccelerationStructureKHR(com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyMemoryToAccelerationStructureKHR {
-            f(tw_first, tr_VkCopyMemoryToAccelerationStructureInfoKHR(&map, &mut ar, p_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCopyMemoryToAccelerationStructureInfoKHR(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyMemoryToAccelerationStructureKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -861,8 +1213,18 @@ pub unsafe extern "system" fn hook_vkCmdCopyMemoryToImageIndirectNV(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((dst_image.as_raw() == 0 || map.get(dst_image).as_raw() != 0)) { twin::note_skip("vkCmdCopyMemoryToImageIndirectNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyMemoryToImageIndirectNV {
-            f(tw_first, copy_buffer_address, copy_count, stride, map.get(dst_image), dst_image_layout, p_image_subresources);
+            let t0 = tw_first;
+            let t1 = copy_buffer_address;
+            let t2 = copy_count;
+            let t3 = stride;
+            let t4 = map.get(dst_image);
+            let t5 = dst_image_layout;
+            let t6 = p_image_subresources;
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyMemoryToImageIndirectNV"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -877,8 +1239,13 @@ pub unsafe extern "system" fn hook_vkCmdCopyMemoryToMicromapEXT(command_buffer: 
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyMemoryToMicromapEXT {
-            f(tw_first, tr_VkCopyMemoryToMicromapInfoEXT(&map, &mut ar, p_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCopyMemoryToMicromapInfoEXT(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyMemoryToMicromapEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -893,8 +1260,13 @@ pub unsafe extern "system" fn hook_vkCmdCopyMicromapEXT(command_buffer: CommandB
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyMicromapEXT {
-            f(tw_first, tr_VkCopyMicromapInfoEXT(&map, &mut ar, p_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCopyMicromapInfoEXT(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyMicromapEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -909,8 +1281,13 @@ pub unsafe extern "system" fn hook_vkCmdCopyMicromapToMemoryEXT(command_buffer: 
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyMicromapToMemoryEXT {
-            f(tw_first, tr_VkCopyMicromapToMemoryInfoEXT(&map, &mut ar, p_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCopyMicromapToMemoryInfoEXT(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyMicromapToMemoryEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -925,8 +1302,19 @@ pub unsafe extern "system" fn hook_vkCmdCopyQueryPoolResults(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0) && (dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdCopyQueryPoolResults"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCopyQueryPoolResults {
-            f(tw_first, map.get(query_pool), first_query, query_count, map.get(dst_buffer), dst_offset, stride, flags);
+            let t0 = tw_first;
+            let t1 = map.get(query_pool);
+            let t2 = first_query;
+            let t3 = query_count;
+            let t4 = map.get(dst_buffer);
+            let t5 = dst_offset;
+            let t6 = stride;
+            let t7 = flags;
+            if map.missing() > 0 { twin::note_skip("vkCmdCopyQueryPoolResults"); } else { f(t0, t1, t2, t3, t4, t5, t6, t7); }
+        }
         }
         }
     }}
@@ -941,8 +1329,13 @@ pub unsafe extern "system" fn hook_vkCmdCuLaunchKernelNVX(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCuLaunchKernelNVX {
-            f(tw_first, tr_VkCuLaunchInfoNVX(&map, &mut ar, p_launch_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCuLaunchInfoNVX(&map, &mut ar, p_launch_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCuLaunchKernelNVX"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -957,8 +1350,13 @@ pub unsafe extern "system" fn hook_vkCmdCudaLaunchKernelNV(command_buffer: Comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdCudaLaunchKernelNV {
-            f(tw_first, tr_VkCudaLaunchInfoNV(&map, &mut ar, p_launch_info));
+            let t0 = tw_first;
+            let t1 = tr_VkCudaLaunchInfoNV(&map, &mut ar, p_launch_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdCudaLaunchKernelNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -973,8 +1371,13 @@ pub unsafe extern "system" fn hook_vkCmdDebugMarkerBeginEXT(command_buffer: Comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDebugMarkerBeginEXT {
-            f(tw_first, p_marker_info);
+            let t0 = tw_first;
+            let t1 = p_marker_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdDebugMarkerBeginEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -989,8 +1392,12 @@ pub unsafe extern "system" fn hook_vkCmdDebugMarkerEndEXT(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDebugMarkerEndEXT {
-            f(tw_first);
+            let t0 = tw_first;
+            if map.missing() > 0 { twin::note_skip("vkCmdDebugMarkerEndEXT"); } else { f(t0); }
+        }
         }
         }
     }}
@@ -1005,8 +1412,13 @@ pub unsafe extern "system" fn hook_vkCmdDebugMarkerInsertEXT(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDebugMarkerInsertEXT {
-            f(tw_first, p_marker_info);
+            let t0 = tw_first;
+            let t1 = p_marker_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdDebugMarkerInsertEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1021,8 +1433,13 @@ pub unsafe extern "system" fn hook_vkCmdDecodeVideoKHR(command_buffer: CommandBu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDecodeVideoKHR {
-            f(tw_first, tr_VkVideoDecodeInfoKHR(&map, &mut ar, p_decode_info));
+            let t0 = tw_first;
+            let t1 = tr_VkVideoDecodeInfoKHR(&map, &mut ar, p_decode_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdDecodeVideoKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1037,8 +1454,15 @@ pub unsafe extern "system" fn hook_vkCmdDecompressMemoryIndirectCountNV(command_
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDecompressMemoryIndirectCountNV {
-            f(tw_first, indirect_commands_address, indirect_commands_count_address, stride);
+            let t0 = tw_first;
+            let t1 = indirect_commands_address;
+            let t2 = indirect_commands_count_address;
+            let t3 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDecompressMemoryIndirectCountNV"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -1053,8 +1477,14 @@ pub unsafe extern "system" fn hook_vkCmdDecompressMemoryNV(command_buffer: Comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDecompressMemoryNV {
-            f(tw_first, decompress_region_count, p_decompress_memory_regions);
+            let t0 = tw_first;
+            let t1 = decompress_region_count;
+            let t2 = p_decompress_memory_regions;
+            if map.missing() > 0 { twin::note_skip("vkCmdDecompressMemoryNV"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -1069,8 +1499,15 @@ pub unsafe extern "system" fn hook_vkCmdDispatch(command_buffer: CommandBuffer, 
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDispatch {
-            f(tw_first, group_count_x, group_count_y, group_count_z);
+            let t0 = tw_first;
+            let t1 = group_count_x;
+            let t2 = group_count_y;
+            let t3 = group_count_z;
+            if map.missing() > 0 { twin::note_skip("vkCmdDispatch"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -1085,8 +1522,18 @@ pub unsafe extern "system" fn hook_vkCmdDispatchBase(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDispatchBase {
-            f(tw_first, base_group_x, base_group_y, base_group_z, group_count_x, group_count_y, group_count_z);
+            let t0 = tw_first;
+            let t1 = base_group_x;
+            let t2 = base_group_y;
+            let t3 = base_group_z;
+            let t4 = group_count_x;
+            let t5 = group_count_y;
+            let t6 = group_count_z;
+            if map.missing() > 0 { twin::note_skip("vkCmdDispatchBase"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -1101,8 +1548,14 @@ pub unsafe extern "system" fn hook_vkCmdDispatchIndirect(command_buffer: Command
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDispatchIndirect"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDispatchIndirect {
-            f(tw_first, map.get(buffer), offset);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            if map.missing() > 0 { twin::note_skip("vkCmdDispatchIndirect"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -1117,8 +1570,16 @@ pub unsafe extern "system" fn hook_vkCmdDraw(command_buffer: CommandBuffer, vert
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDraw {
-            f(tw_first, vertex_count, instance_count, first_vertex, first_instance);
+            let t0 = tw_first;
+            let t1 = vertex_count;
+            let t2 = instance_count;
+            let t3 = first_vertex;
+            let t4 = first_instance;
+            if map.missing() > 0 { twin::note_skip("vkCmdDraw"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -1133,8 +1594,15 @@ pub unsafe extern "system" fn hook_vkCmdDrawClusterHUAWEI(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawClusterHUAWEI {
-            f(tw_first, group_count_x, group_count_y, group_count_z);
+            let t0 = tw_first;
+            let t1 = group_count_x;
+            let t2 = group_count_y;
+            let t3 = group_count_z;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawClusterHUAWEI"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -1149,8 +1617,14 @@ pub unsafe extern "system" fn hook_vkCmdDrawClusterIndirectHUAWEI(command_buffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawClusterIndirectHUAWEI"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawClusterIndirectHUAWEI {
-            f(tw_first, map.get(buffer), offset);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawClusterIndirectHUAWEI"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -1165,8 +1639,17 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndexed(command_buffer: CommandBuffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawIndexed {
-            f(tw_first, index_count, instance_count, first_index, vertex_offset, first_instance);
+            let t0 = tw_first;
+            let t1 = index_count;
+            let t2 = instance_count;
+            let t3 = first_index;
+            let t4 = vertex_offset;
+            let t5 = first_instance;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawIndexed"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -1181,8 +1664,16 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndexedIndirect(command_buffer: Comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawIndexedIndirect"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawIndexedIndirect {
-            f(tw_first, map.get(buffer), offset, draw_count, stride);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            let t3 = draw_count;
+            let t4 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawIndexedIndirect"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -1197,8 +1688,18 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndexedIndirectCount(command_buffer:
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0) && (count_buffer.as_raw() == 0 || map.get(count_buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawIndexedIndirectCount"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawIndexedIndirectCount {
-            f(tw_first, map.get(buffer), offset, map.get(count_buffer), count_buffer_offset, max_draw_count, stride);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            let t3 = map.get(count_buffer);
+            let t4 = count_buffer_offset;
+            let t5 = max_draw_count;
+            let t6 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawIndexedIndirectCount"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -1213,8 +1714,16 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndirect(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawIndirect"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawIndirect {
-            f(tw_first, map.get(buffer), offset, draw_count, stride);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            let t3 = draw_count;
+            let t4 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawIndirect"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -1229,8 +1738,18 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndirectByteCountEXT(command_buffer:
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((counter_buffer.as_raw() == 0 || map.get(counter_buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawIndirectByteCountEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawIndirectByteCountEXT {
-            f(tw_first, instance_count, first_instance, map.get(counter_buffer), counter_buffer_offset, counter_offset, vertex_stride);
+            let t0 = tw_first;
+            let t1 = instance_count;
+            let t2 = first_instance;
+            let t3 = map.get(counter_buffer);
+            let t4 = counter_buffer_offset;
+            let t5 = counter_offset;
+            let t6 = vertex_stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawIndirectByteCountEXT"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -1245,8 +1764,18 @@ pub unsafe extern "system" fn hook_vkCmdDrawIndirectCount(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0) && (count_buffer.as_raw() == 0 || map.get(count_buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawIndirectCount"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawIndirectCount {
-            f(tw_first, map.get(buffer), offset, map.get(count_buffer), count_buffer_offset, max_draw_count, stride);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            let t3 = map.get(count_buffer);
+            let t4 = count_buffer_offset;
+            let t5 = max_draw_count;
+            let t6 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawIndirectCount"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -1261,8 +1790,15 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksEXT(command_buffer: Command
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawMeshTasksEXT {
-            f(tw_first, group_count_x, group_count_y, group_count_z);
+            let t0 = tw_first;
+            let t1 = group_count_x;
+            let t2 = group_count_y;
+            let t3 = group_count_z;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawMeshTasksEXT"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -1277,8 +1813,18 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectCountEXT(command_bu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0) && (count_buffer.as_raw() == 0 || map.get(count_buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawMeshTasksIndirectCountEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawMeshTasksIndirectCountEXT {
-            f(tw_first, map.get(buffer), offset, map.get(count_buffer), count_buffer_offset, max_draw_count, stride);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            let t3 = map.get(count_buffer);
+            let t4 = count_buffer_offset;
+            let t5 = max_draw_count;
+            let t6 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawMeshTasksIndirectCountEXT"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -1293,8 +1839,18 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectCountNV(command_buf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0) && (count_buffer.as_raw() == 0 || map.get(count_buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawMeshTasksIndirectCountNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawMeshTasksIndirectCountNV {
-            f(tw_first, map.get(buffer), offset, map.get(count_buffer), count_buffer_offset, max_draw_count, stride);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            let t3 = map.get(count_buffer);
+            let t4 = count_buffer_offset;
+            let t5 = max_draw_count;
+            let t6 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawMeshTasksIndirectCountNV"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -1309,8 +1865,16 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectEXT(command_buffer:
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawMeshTasksIndirectEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawMeshTasksIndirectEXT {
-            f(tw_first, map.get(buffer), offset, draw_count, stride);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            let t3 = draw_count;
+            let t4 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawMeshTasksIndirectEXT"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -1325,8 +1889,16 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksIndirectNV(command_buffer: 
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((buffer.as_raw() == 0 || map.get(buffer).as_raw() != 0)) { twin::note_skip("vkCmdDrawMeshTasksIndirectNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawMeshTasksIndirectNV {
-            f(tw_first, map.get(buffer), offset, draw_count, stride);
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = offset;
+            let t3 = draw_count;
+            let t4 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawMeshTasksIndirectNV"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -1341,8 +1913,14 @@ pub unsafe extern "system" fn hook_vkCmdDrawMeshTasksNV(command_buffer: CommandB
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawMeshTasksNV {
-            f(tw_first, task_count, first_task);
+            let t0 = tw_first;
+            let t1 = task_count;
+            let t2 = first_task;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawMeshTasksNV"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -1357,8 +1935,17 @@ pub unsafe extern "system" fn hook_vkCmdDrawMultiEXT(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawMultiEXT {
-            f(tw_first, draw_count, p_vertex_info, instance_count, first_instance, stride);
+            let t0 = tw_first;
+            let t1 = draw_count;
+            let t2 = p_vertex_info;
+            let t3 = instance_count;
+            let t4 = first_instance;
+            let t5 = stride;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawMultiEXT"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -1373,8 +1960,18 @@ pub unsafe extern "system" fn hook_vkCmdDrawMultiIndexedEXT(command_buffer: Comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdDrawMultiIndexedEXT {
-            f(tw_first, draw_count, p_index_info, instance_count, first_instance, stride, p_vertex_offset);
+            let t0 = tw_first;
+            let t1 = draw_count;
+            let t2 = p_index_info;
+            let t3 = instance_count;
+            let t4 = first_instance;
+            let t5 = stride;
+            let t6 = p_vertex_offset;
+            if map.missing() > 0 { twin::note_skip("vkCmdDrawMultiIndexedEXT"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -1389,8 +1986,13 @@ pub unsafe extern "system" fn hook_vkCmdEncodeVideoKHR(command_buffer: CommandBu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdEncodeVideoKHR {
-            f(tw_first, tr_VkVideoEncodeInfoKHR(&map, &mut ar, p_encode_info));
+            let t0 = tw_first;
+            let t1 = tr_VkVideoEncodeInfoKHR(&map, &mut ar, p_encode_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdEncodeVideoKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1405,8 +2007,12 @@ pub unsafe extern "system" fn hook_vkCmdEndConditionalRenderingEXT(command_buffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdEndConditionalRenderingEXT {
-            f(tw_first);
+            let t0 = tw_first;
+            if map.missing() > 0 { twin::note_skip("vkCmdEndConditionalRenderingEXT"); } else { f(t0); }
+        }
         }
         }
     }}
@@ -1421,8 +2027,12 @@ pub unsafe extern "system" fn hook_vkCmdEndDebugUtilsLabelEXT(command_buffer: Co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdEndDebugUtilsLabelEXT {
-            f(tw_first);
+            let t0 = tw_first;
+            if map.missing() > 0 { twin::note_skip("vkCmdEndDebugUtilsLabelEXT"); } else { f(t0); }
+        }
         }
         }
     }}
@@ -1437,8 +2047,14 @@ pub unsafe extern "system" fn hook_vkCmdEndQuery(command_buffer: CommandBuffer, 
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdEndQuery"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdEndQuery {
-            f(tw_first, map.get(query_pool), query);
+            let t0 = tw_first;
+            let t1 = map.get(query_pool);
+            let t2 = query;
+            if map.missing() > 0 { twin::note_skip("vkCmdEndQuery"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -1453,8 +2069,15 @@ pub unsafe extern "system" fn hook_vkCmdEndQueryIndexedEXT(command_buffer: Comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdEndQueryIndexedEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdEndQueryIndexedEXT {
-            f(tw_first, map.get(query_pool), query, index);
+            let t0 = tw_first;
+            let t1 = map.get(query_pool);
+            let t2 = query;
+            let t3 = index;
+            if map.missing() > 0 { twin::note_skip("vkCmdEndQueryIndexedEXT"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -1469,8 +2092,12 @@ pub unsafe extern "system" fn hook_vkCmdEndRenderPass(command_buffer: CommandBuf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdEndRenderPass {
-            f(tw_first);
+            let t0 = tw_first;
+            if map.missing() > 0 { twin::note_skip("vkCmdEndRenderPass"); } else { f(t0); }
+        }
         }
         }
     }}
@@ -1485,8 +2112,13 @@ pub unsafe extern "system" fn hook_vkCmdEndRenderPass2(command_buffer: CommandBu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdEndRenderPass2 {
-            f(tw_first, p_subpass_end_info);
+            let t0 = tw_first;
+            let t1 = p_subpass_end_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdEndRenderPass2"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1501,8 +2133,12 @@ pub unsafe extern "system" fn hook_vkCmdEndRendering(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdEndRendering {
-            f(tw_first);
+            let t0 = tw_first;
+            if map.missing() > 0 { twin::note_skip("vkCmdEndRendering"); } else { f(t0); }
+        }
         }
         }
     }}
@@ -1517,8 +2153,16 @@ pub unsafe extern "system" fn hook_vkCmdEndTransformFeedbackEXT(command_buffer: 
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdEndTransformFeedbackEXT {
-            f(tw_first, first_counter_buffer, counter_buffer_count, ar.map_handles(p_counter_buffers, (counter_buffer_count) as usize, &map), p_counter_buffer_offsets);
+            let t0 = tw_first;
+            let t1 = first_counter_buffer;
+            let t2 = counter_buffer_count;
+            let t3 = ar.map_handles(p_counter_buffers, (counter_buffer_count) as usize, &map);
+            let t4 = p_counter_buffer_offsets;
+            if map.missing() > 0 { twin::note_skip("vkCmdEndTransformFeedbackEXT"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -1533,8 +2177,13 @@ pub unsafe extern "system" fn hook_vkCmdEndVideoCodingKHR(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdEndVideoCodingKHR {
-            f(tw_first, p_end_coding_info);
+            let t0 = tw_first;
+            let t1 = p_end_coding_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdEndVideoCodingKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1549,8 +2198,14 @@ pub unsafe extern "system" fn hook_vkCmdExecuteGeneratedCommandsNV(command_buffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdExecuteGeneratedCommandsNV {
-            f(tw_first, is_preprocessed, tr_VkGeneratedCommandsInfoNV(&map, &mut ar, p_generated_commands_info));
+            let t0 = tw_first;
+            let t1 = is_preprocessed;
+            let t2 = tr_VkGeneratedCommandsInfoNV(&map, &mut ar, p_generated_commands_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdExecuteGeneratedCommandsNV"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -1565,8 +2220,16 @@ pub unsafe extern "system" fn hook_vkCmdFillBuffer(command_buffer: CommandBuffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdFillBuffer"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdFillBuffer {
-            f(tw_first, map.get(dst_buffer), dst_offset, size, data);
+            let t0 = tw_first;
+            let t1 = map.get(dst_buffer);
+            let t2 = dst_offset;
+            let t3 = size;
+            let t4 = data;
+            if map.missing() > 0 { twin::note_skip("vkCmdFillBuffer"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -1581,8 +2244,13 @@ pub unsafe extern "system" fn hook_vkCmdInsertDebugUtilsLabelEXT(command_buffer:
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdInsertDebugUtilsLabelEXT {
-            f(tw_first, p_label_info);
+            let t0 = tw_first;
+            let t1 = p_label_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdInsertDebugUtilsLabelEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1597,8 +2265,13 @@ pub unsafe extern "system" fn hook_vkCmdNextSubpass(command_buffer: CommandBuffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdNextSubpass {
-            f(tw_first, contents);
+            let t0 = tw_first;
+            let t1 = contents;
+            if map.missing() > 0 { twin::note_skip("vkCmdNextSubpass"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1613,8 +2286,14 @@ pub unsafe extern "system" fn hook_vkCmdNextSubpass2(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdNextSubpass2 {
-            f(tw_first, p_subpass_begin_info, p_subpass_end_info);
+            let t0 = tw_first;
+            let t1 = p_subpass_begin_info;
+            let t2 = p_subpass_end_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdNextSubpass2"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -1629,8 +2308,14 @@ pub unsafe extern "system" fn hook_vkCmdOpticalFlowExecuteNV(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((session.as_raw() == 0 || map.get(session).as_raw() != 0)) { twin::note_skip("vkCmdOpticalFlowExecuteNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdOpticalFlowExecuteNV {
-            f(tw_first, map.get(session), p_execute_info);
+            let t0 = tw_first;
+            let t1 = map.get(session);
+            let t2 = p_execute_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdOpticalFlowExecuteNV"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -1645,8 +2330,21 @@ pub unsafe extern "system" fn hook_vkCmdPipelineBarrier(command_buffer: CommandB
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdPipelineBarrier {
-            f(tw_first, src_stage_mask, dst_stage_mask, dependency_flags, memory_barrier_count, p_memory_barriers, buffer_memory_barrier_count, tr_slice_VkBufferMemoryBarrier(&map, &mut ar, p_buffer_memory_barriers, (buffer_memory_barrier_count) as usize), image_memory_barrier_count, tr_slice_VkImageMemoryBarrier(&map, &mut ar, p_image_memory_barriers, (image_memory_barrier_count) as usize));
+            let t0 = tw_first;
+            let t1 = src_stage_mask;
+            let t2 = dst_stage_mask;
+            let t3 = dependency_flags;
+            let t4 = memory_barrier_count;
+            let t5 = p_memory_barriers;
+            let t6 = buffer_memory_barrier_count;
+            let t7 = tr_slice_VkBufferMemoryBarrier(&map, &mut ar, p_buffer_memory_barriers, (buffer_memory_barrier_count) as usize);
+            let t8 = image_memory_barrier_count;
+            let t9 = tr_slice_VkImageMemoryBarrier(&map, &mut ar, p_image_memory_barriers, (image_memory_barrier_count) as usize);
+            if map.missing() > 0 { twin::note_skip("vkCmdPipelineBarrier"); } else { f(t0, t1, t2, t3, t4, t5, t6, t7, t8, t9); }
+        }
         }
         }
     }}
@@ -1661,8 +2359,13 @@ pub unsafe extern "system" fn hook_vkCmdPipelineBarrier2(command_buffer: Command
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdPipelineBarrier2 {
-            f(tw_first, tr_VkDependencyInfo(&map, &mut ar, p_dependency_info));
+            let t0 = tw_first;
+            let t1 = tr_VkDependencyInfo(&map, &mut ar, p_dependency_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdPipelineBarrier2"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1677,8 +2380,13 @@ pub unsafe extern "system" fn hook_vkCmdPreprocessGeneratedCommandsNV(command_bu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdPreprocessGeneratedCommandsNV {
-            f(tw_first, tr_VkGeneratedCommandsInfoNV(&map, &mut ar, p_generated_commands_info));
+            let t0 = tw_first;
+            let t1 = tr_VkGeneratedCommandsInfoNV(&map, &mut ar, p_generated_commands_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdPreprocessGeneratedCommandsNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1693,8 +2401,17 @@ pub unsafe extern "system" fn hook_vkCmdPushConstants(command_buffer: CommandBuf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdPushConstants"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdPushConstants {
-            f(tw_first, map.get(layout), stage_flags, offset, size, p_values);
+            let t0 = tw_first;
+            let t1 = map.get(layout);
+            let t2 = stage_flags;
+            let t3 = offset;
+            let t4 = size;
+            let t5 = p_values;
+            if map.missing() > 0 { twin::note_skip("vkCmdPushConstants"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -1709,8 +2426,13 @@ pub unsafe extern "system" fn hook_vkCmdPushConstants2KHR(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdPushConstants2KHR {
-            f(tw_first, p_push_constants_info);
+            let t0 = tw_first;
+            let t1 = tr_VkPushConstantsInfo(&map, &mut ar, p_push_constants_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdPushConstants2KHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1725,8 +2447,13 @@ pub unsafe extern "system" fn hook_vkCmdPushDescriptorSet2KHR(command_buffer: Co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdPushDescriptorSet2KHR {
-            f(tw_first, p_push_descriptor_set_info);
+            let t0 = tw_first;
+            let t1 = tr_VkPushDescriptorSetInfo(&map, &mut ar, p_push_descriptor_set_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdPushDescriptorSet2KHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1741,8 +2468,17 @@ pub unsafe extern "system" fn hook_vkCmdPushDescriptorSetKHR(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdPushDescriptorSetKHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdPushDescriptorSetKHR {
-            f(tw_first, pipeline_bind_point, map.get(layout), set, descriptor_write_count, tr_slice_VkWriteDescriptorSet(&map, &mut ar, p_descriptor_writes, (descriptor_write_count) as usize));
+            let t0 = tw_first;
+            let t1 = pipeline_bind_point;
+            let t2 = map.get(layout);
+            let t3 = set;
+            let t4 = descriptor_write_count;
+            let t5 = tr_slice_VkWriteDescriptorSet(&map, &mut ar, p_descriptor_writes, (descriptor_write_count) as usize);
+            if map.missing() > 0 { twin::note_skip("vkCmdPushDescriptorSetKHR"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -1757,8 +2493,13 @@ pub unsafe extern "system" fn hook_vkCmdPushDescriptorSetWithTemplate2KHR(comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdPushDescriptorSetWithTemplate2KHR {
-            f(tw_first, p_push_descriptor_set_with_template_info);
+            let t0 = tw_first;
+            let t1 = tr_VkPushDescriptorSetWithTemplateInfo(&map, &mut ar, p_push_descriptor_set_with_template_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdPushDescriptorSetWithTemplate2KHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1773,8 +2514,16 @@ pub unsafe extern "system" fn hook_vkCmdPushDescriptorSetWithTemplateKHR(command
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((descriptor_update_template.as_raw() == 0 || map.get(descriptor_update_template).as_raw() != 0) && (layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdPushDescriptorSetWithTemplateKHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdPushDescriptorSetWithTemplateKHR {
-            f(tw_first, map.get(descriptor_update_template), map.get(layout), set, p_data);
+            let t0 = tw_first;
+            let t1 = map.get(descriptor_update_template);
+            let t2 = map.get(layout);
+            let t3 = set;
+            let t4 = p_data;
+            if map.missing() > 0 { twin::note_skip("vkCmdPushDescriptorSetWithTemplateKHR"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -1789,8 +2538,14 @@ pub unsafe extern "system" fn hook_vkCmdResetEvent(command_buffer: CommandBuffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((event.as_raw() == 0 || map.get(event).as_raw() != 0)) { twin::note_skip("vkCmdResetEvent"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdResetEvent {
-            f(tw_first, map.get(event), stage_mask);
+            let t0 = tw_first;
+            let t1 = map.get(event);
+            let t2 = stage_mask;
+            if map.missing() > 0 { twin::note_skip("vkCmdResetEvent"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -1805,8 +2560,14 @@ pub unsafe extern "system" fn hook_vkCmdResetEvent2(command_buffer: CommandBuffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((event.as_raw() == 0 || map.get(event).as_raw() != 0)) { twin::note_skip("vkCmdResetEvent2"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdResetEvent2 {
-            f(tw_first, map.get(event), stage_mask);
+            let t0 = tw_first;
+            let t1 = map.get(event);
+            let t2 = stage_mask;
+            if map.missing() > 0 { twin::note_skip("vkCmdResetEvent2"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -1821,8 +2582,15 @@ pub unsafe extern "system" fn hook_vkCmdResetQueryPool(command_buffer: CommandBu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdResetQueryPool"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdResetQueryPool {
-            f(tw_first, map.get(query_pool), first_query, query_count);
+            let t0 = tw_first;
+            let t1 = map.get(query_pool);
+            let t2 = first_query;
+            let t3 = query_count;
+            if map.missing() > 0 { twin::note_skip("vkCmdResetQueryPool"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -1837,8 +2605,18 @@ pub unsafe extern "system" fn hook_vkCmdResolveImage(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((src_image.as_raw() == 0 || map.get(src_image).as_raw() != 0) && (dst_image.as_raw() == 0 || map.get(dst_image).as_raw() != 0)) { twin::note_skip("vkCmdResolveImage"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdResolveImage {
-            f(tw_first, map.get(src_image), src_image_layout, map.get(dst_image), dst_image_layout, region_count, p_regions);
+            let t0 = tw_first;
+            let t1 = map.get(src_image);
+            let t2 = src_image_layout;
+            let t3 = map.get(dst_image);
+            let t4 = dst_image_layout;
+            let t5 = region_count;
+            let t6 = p_regions;
+            if map.missing() > 0 { twin::note_skip("vkCmdResolveImage"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -1853,8 +2631,13 @@ pub unsafe extern "system" fn hook_vkCmdResolveImage2(command_buffer: CommandBuf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdResolveImage2 {
-            f(tw_first, tr_VkResolveImageInfo2(&map, &mut ar, p_resolve_image_info));
+            let t0 = tw_first;
+            let t1 = tr_VkResolveImageInfo2(&map, &mut ar, p_resolve_image_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdResolveImage2"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1869,8 +2652,13 @@ pub unsafe extern "system" fn hook_vkCmdSetAlphaToCoverageEnableEXT(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetAlphaToCoverageEnableEXT {
-            f(tw_first, alpha_to_coverage_enable);
+            let t0 = tw_first;
+            let t1 = alpha_to_coverage_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetAlphaToCoverageEnableEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1885,8 +2673,13 @@ pub unsafe extern "system" fn hook_vkCmdSetAlphaToOneEnableEXT(command_buffer: C
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetAlphaToOneEnableEXT {
-            f(tw_first, alpha_to_one_enable);
+            let t0 = tw_first;
+            let t1 = alpha_to_one_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetAlphaToOneEnableEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1901,8 +2694,13 @@ pub unsafe extern "system" fn hook_vkCmdSetAttachmentFeedbackLoopEnableEXT(comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetAttachmentFeedbackLoopEnableEXT {
-            f(tw_first, aspect_mask);
+            let t0 = tw_first;
+            let t1 = aspect_mask;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetAttachmentFeedbackLoopEnableEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1917,8 +2715,13 @@ pub unsafe extern "system" fn hook_vkCmdSetBlendConstants(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetBlendConstants {
-            f(tw_first, blend_constants);
+            let t0 = tw_first;
+            let t1 = blend_constants;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetBlendConstants"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1933,8 +2736,13 @@ pub unsafe extern "system" fn hook_vkCmdSetCheckpointNV(command_buffer: CommandB
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetCheckpointNV {
-            f(tw_first, p_checkpoint_marker);
+            let t0 = tw_first;
+            let t1 = p_checkpoint_marker;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetCheckpointNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -1949,8 +2757,15 @@ pub unsafe extern "system" fn hook_vkCmdSetCoarseSampleOrderNV(command_buffer: C
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetCoarseSampleOrderNV {
-            f(tw_first, sample_order_type, custom_sample_order_count, p_custom_sample_orders);
+            let t0 = tw_first;
+            let t1 = sample_order_type;
+            let t2 = custom_sample_order_count;
+            let t3 = p_custom_sample_orders;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetCoarseSampleOrderNV"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -1965,8 +2780,15 @@ pub unsafe extern "system" fn hook_vkCmdSetColorBlendAdvancedEXT(command_buffer:
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetColorBlendAdvancedEXT {
-            f(tw_first, first_attachment, attachment_count, p_color_blend_advanced);
+            let t0 = tw_first;
+            let t1 = first_attachment;
+            let t2 = attachment_count;
+            let t3 = p_color_blend_advanced;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetColorBlendAdvancedEXT"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -1981,8 +2803,15 @@ pub unsafe extern "system" fn hook_vkCmdSetColorBlendEnableEXT(command_buffer: C
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetColorBlendEnableEXT {
-            f(tw_first, first_attachment, attachment_count, p_color_blend_enables);
+            let t0 = tw_first;
+            let t1 = first_attachment;
+            let t2 = attachment_count;
+            let t3 = p_color_blend_enables;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetColorBlendEnableEXT"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -1997,8 +2826,15 @@ pub unsafe extern "system" fn hook_vkCmdSetColorBlendEquationEXT(command_buffer:
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetColorBlendEquationEXT {
-            f(tw_first, first_attachment, attachment_count, p_color_blend_equations);
+            let t0 = tw_first;
+            let t1 = first_attachment;
+            let t2 = attachment_count;
+            let t3 = p_color_blend_equations;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetColorBlendEquationEXT"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -2013,8 +2849,14 @@ pub unsafe extern "system" fn hook_vkCmdSetColorWriteEnableEXT(command_buffer: C
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetColorWriteEnableEXT {
-            f(tw_first, attachment_count, p_color_write_enables);
+            let t0 = tw_first;
+            let t1 = attachment_count;
+            let t2 = p_color_write_enables;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetColorWriteEnableEXT"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -2029,8 +2871,15 @@ pub unsafe extern "system" fn hook_vkCmdSetColorWriteMaskEXT(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetColorWriteMaskEXT {
-            f(tw_first, first_attachment, attachment_count, p_color_write_masks);
+            let t0 = tw_first;
+            let t1 = first_attachment;
+            let t2 = attachment_count;
+            let t3 = p_color_write_masks;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetColorWriteMaskEXT"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -2045,8 +2894,13 @@ pub unsafe extern "system" fn hook_vkCmdSetConservativeRasterizationModeEXT(comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetConservativeRasterizationModeEXT {
-            f(tw_first, conservative_rasterization_mode);
+            let t0 = tw_first;
+            let t1 = conservative_rasterization_mode;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetConservativeRasterizationModeEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2061,8 +2915,13 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageModulationModeNV(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetCoverageModulationModeNV {
-            f(tw_first, coverage_modulation_mode);
+            let t0 = tw_first;
+            let t1 = coverage_modulation_mode;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetCoverageModulationModeNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2077,8 +2936,13 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageModulationTableEnableNV(comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetCoverageModulationTableEnableNV {
-            f(tw_first, coverage_modulation_table_enable);
+            let t0 = tw_first;
+            let t1 = coverage_modulation_table_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetCoverageModulationTableEnableNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2093,8 +2957,14 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageModulationTableNV(command_buf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetCoverageModulationTableNV {
-            f(tw_first, coverage_modulation_table_count, p_coverage_modulation_table);
+            let t0 = tw_first;
+            let t1 = coverage_modulation_table_count;
+            let t2 = p_coverage_modulation_table;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetCoverageModulationTableNV"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -2109,8 +2979,13 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageReductionModeNV(command_buffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetCoverageReductionModeNV {
-            f(tw_first, coverage_reduction_mode);
+            let t0 = tw_first;
+            let t1 = coverage_reduction_mode;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetCoverageReductionModeNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2125,8 +3000,13 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageToColorEnableNV(command_buffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetCoverageToColorEnableNV {
-            f(tw_first, coverage_to_color_enable);
+            let t0 = tw_first;
+            let t1 = coverage_to_color_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetCoverageToColorEnableNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2141,8 +3021,13 @@ pub unsafe extern "system" fn hook_vkCmdSetCoverageToColorLocationNV(command_buf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetCoverageToColorLocationNV {
-            f(tw_first, coverage_to_color_location);
+            let t0 = tw_first;
+            let t1 = coverage_to_color_location;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetCoverageToColorLocationNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2157,8 +3042,13 @@ pub unsafe extern "system" fn hook_vkCmdSetCullMode(command_buffer: CommandBuffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetCullMode {
-            f(tw_first, cull_mode);
+            let t0 = tw_first;
+            let t1 = cull_mode;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetCullMode"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2173,8 +3063,15 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthBias(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthBias {
-            f(tw_first, depth_bias_constant_factor, depth_bias_clamp, depth_bias_slope_factor);
+            let t0 = tw_first;
+            let t1 = depth_bias_constant_factor;
+            let t2 = depth_bias_clamp;
+            let t3 = depth_bias_slope_factor;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthBias"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -2189,8 +3086,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthBias2EXT(command_buffer: Command
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthBias2EXT {
-            f(tw_first, p_depth_bias_info);
+            let t0 = tw_first;
+            let t1 = p_depth_bias_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthBias2EXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2205,8 +3107,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthBiasEnable(command_buffer: Comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthBiasEnable {
-            f(tw_first, depth_bias_enable);
+            let t0 = tw_first;
+            let t1 = depth_bias_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthBiasEnable"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2221,8 +3128,14 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthBounds(command_buffer: CommandBu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthBounds {
-            f(tw_first, min_depth_bounds, max_depth_bounds);
+            let t0 = tw_first;
+            let t1 = min_depth_bounds;
+            let t2 = max_depth_bounds;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthBounds"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -2237,8 +3150,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthBoundsTestEnable(command_buffer:
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthBoundsTestEnable {
-            f(tw_first, depth_bounds_test_enable);
+            let t0 = tw_first;
+            let t1 = depth_bounds_test_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthBoundsTestEnable"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2253,8 +3171,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthClampEnableEXT(command_buffer: C
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthClampEnableEXT {
-            f(tw_first, depth_clamp_enable);
+            let t0 = tw_first;
+            let t1 = depth_clamp_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthClampEnableEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2269,8 +3192,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthClipEnableEXT(command_buffer: Co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthClipEnableEXT {
-            f(tw_first, depth_clip_enable);
+            let t0 = tw_first;
+            let t1 = depth_clip_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthClipEnableEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2285,8 +3213,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthClipNegativeOneToOneEXT(command_
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthClipNegativeOneToOneEXT {
-            f(tw_first, negative_one_to_one);
+            let t0 = tw_first;
+            let t1 = negative_one_to_one;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthClipNegativeOneToOneEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2301,8 +3234,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthCompareOp(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthCompareOp {
-            f(tw_first, depth_compare_op);
+            let t0 = tw_first;
+            let t1 = depth_compare_op;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthCompareOp"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2317,8 +3255,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthTestEnable(command_buffer: Comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthTestEnable {
-            f(tw_first, depth_test_enable);
+            let t0 = tw_first;
+            let t1 = depth_test_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthTestEnable"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2333,8 +3276,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDepthWriteEnable(command_buffer: Comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDepthWriteEnable {
-            f(tw_first, depth_write_enable);
+            let t0 = tw_first;
+            let t1 = depth_write_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDepthWriteEnable"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2349,8 +3297,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDescriptorBufferOffsets2EXT(command_b
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDescriptorBufferOffsets2EXT {
-            f(tw_first, tr_VkSetDescriptorBufferOffsetsInfoEXT(&map, &mut ar, p_set_descriptor_buffer_offsets_info));
+            let t0 = tw_first;
+            let t1 = tr_VkSetDescriptorBufferOffsetsInfoEXT(&map, &mut ar, p_set_descriptor_buffer_offsets_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDescriptorBufferOffsets2EXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2365,8 +3318,18 @@ pub unsafe extern "system" fn hook_vkCmdSetDescriptorBufferOffsetsEXT(command_bu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((layout.as_raw() == 0 || map.get(layout).as_raw() != 0)) { twin::note_skip("vkCmdSetDescriptorBufferOffsetsEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDescriptorBufferOffsetsEXT {
-            f(tw_first, pipeline_bind_point, map.get(layout), first_set, set_count, p_buffer_indices, p_offsets);
+            let t0 = tw_first;
+            let t1 = pipeline_bind_point;
+            let t2 = map.get(layout);
+            let t3 = first_set;
+            let t4 = set_count;
+            let t5 = p_buffer_indices;
+            let t6 = p_offsets;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDescriptorBufferOffsetsEXT"); } else { f(t0, t1, t2, t3, t4, t5, t6); }
+        }
         }
         }
     }}
@@ -2381,8 +3344,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDeviceMask(command_buffer: CommandBuf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDeviceMask {
-            f(tw_first, device_mask);
+            let t0 = tw_first;
+            let t1 = device_mask;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDeviceMask"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2397,8 +3365,15 @@ pub unsafe extern "system" fn hook_vkCmdSetDiscardRectangleEXT(command_buffer: C
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDiscardRectangleEXT {
-            f(tw_first, first_discard_rectangle, discard_rectangle_count, p_discard_rectangles);
+            let t0 = tw_first;
+            let t1 = first_discard_rectangle;
+            let t2 = discard_rectangle_count;
+            let t3 = p_discard_rectangles;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDiscardRectangleEXT"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -2413,8 +3388,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDiscardRectangleEnableEXT(command_buf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDiscardRectangleEnableEXT {
-            f(tw_first, discard_rectangle_enable);
+            let t0 = tw_first;
+            let t1 = discard_rectangle_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDiscardRectangleEnableEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2429,8 +3409,13 @@ pub unsafe extern "system" fn hook_vkCmdSetDiscardRectangleModeEXT(command_buffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetDiscardRectangleModeEXT {
-            f(tw_first, discard_rectangle_mode);
+            let t0 = tw_first;
+            let t1 = discard_rectangle_mode;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetDiscardRectangleModeEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2445,8 +3430,14 @@ pub unsafe extern "system" fn hook_vkCmdSetEvent(command_buffer: CommandBuffer, 
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((event.as_raw() == 0 || map.get(event).as_raw() != 0)) { twin::note_skip("vkCmdSetEvent"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetEvent {
-            f(tw_first, map.get(event), stage_mask);
+            let t0 = tw_first;
+            let t1 = map.get(event);
+            let t2 = stage_mask;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetEvent"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -2461,8 +3452,14 @@ pub unsafe extern "system" fn hook_vkCmdSetEvent2(command_buffer: CommandBuffer,
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((event.as_raw() == 0 || map.get(event).as_raw() != 0)) { twin::note_skip("vkCmdSetEvent2"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetEvent2 {
-            f(tw_first, map.get(event), tr_VkDependencyInfo(&map, &mut ar, p_dependency_info));
+            let t0 = tw_first;
+            let t1 = map.get(event);
+            let t2 = tr_VkDependencyInfo(&map, &mut ar, p_dependency_info);
+            if map.missing() > 0 { twin::note_skip("vkCmdSetEvent2"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -2477,8 +3474,15 @@ pub unsafe extern "system" fn hook_vkCmdSetExclusiveScissorEnableNV(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetExclusiveScissorEnableNV {
-            f(tw_first, first_exclusive_scissor, exclusive_scissor_count, p_exclusive_scissor_enables);
+            let t0 = tw_first;
+            let t1 = first_exclusive_scissor;
+            let t2 = exclusive_scissor_count;
+            let t3 = p_exclusive_scissor_enables;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetExclusiveScissorEnableNV"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -2493,8 +3497,15 @@ pub unsafe extern "system" fn hook_vkCmdSetExclusiveScissorNV(command_buffer: Co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetExclusiveScissorNV {
-            f(tw_first, first_exclusive_scissor, exclusive_scissor_count, p_exclusive_scissors);
+            let t0 = tw_first;
+            let t1 = first_exclusive_scissor;
+            let t2 = exclusive_scissor_count;
+            let t3 = p_exclusive_scissors;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetExclusiveScissorNV"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -2509,8 +3520,13 @@ pub unsafe extern "system" fn hook_vkCmdSetExtraPrimitiveOverestimationSizeEXT(c
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetExtraPrimitiveOverestimationSizeEXT {
-            f(tw_first, extra_primitive_overestimation_size);
+            let t0 = tw_first;
+            let t1 = extra_primitive_overestimation_size;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetExtraPrimitiveOverestimationSizeEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2525,8 +3541,14 @@ pub unsafe extern "system" fn hook_vkCmdSetFragmentShadingRateEnumNV(command_buf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetFragmentShadingRateEnumNV {
-            f(tw_first, shading_rate, combiner_ops);
+            let t0 = tw_first;
+            let t1 = shading_rate;
+            let t2 = combiner_ops;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetFragmentShadingRateEnumNV"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -2541,8 +3563,14 @@ pub unsafe extern "system" fn hook_vkCmdSetFragmentShadingRateKHR(command_buffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetFragmentShadingRateKHR {
-            f(tw_first, p_fragment_size, combiner_ops);
+            let t0 = tw_first;
+            let t1 = p_fragment_size;
+            let t2 = combiner_ops;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetFragmentShadingRateKHR"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -2557,8 +3585,13 @@ pub unsafe extern "system" fn hook_vkCmdSetFrontFace(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetFrontFace {
-            f(tw_first, front_face);
+            let t0 = tw_first;
+            let t1 = front_face;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetFrontFace"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2573,8 +3606,13 @@ pub unsafe extern "system" fn hook_vkCmdSetLineRasterizationModeEXT(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetLineRasterizationModeEXT {
-            f(tw_first, line_rasterization_mode);
+            let t0 = tw_first;
+            let t1 = line_rasterization_mode;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetLineRasterizationModeEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2589,8 +3627,13 @@ pub unsafe extern "system" fn hook_vkCmdSetLineStippleEnableEXT(command_buffer: 
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetLineStippleEnableEXT {
-            f(tw_first, stippled_line_enable);
+            let t0 = tw_first;
+            let t1 = stippled_line_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetLineStippleEnableEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2605,8 +3648,14 @@ pub unsafe extern "system" fn hook_vkCmdSetLineStippleKHR(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetLineStippleKHR {
-            f(tw_first, line_stipple_factor, line_stipple_pattern);
+            let t0 = tw_first;
+            let t1 = line_stipple_factor;
+            let t2 = line_stipple_pattern;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetLineStippleKHR"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -2621,8 +3670,13 @@ pub unsafe extern "system" fn hook_vkCmdSetLineWidth(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetLineWidth {
-            f(tw_first, line_width);
+            let t0 = tw_first;
+            let t1 = line_width;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetLineWidth"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2637,8 +3691,13 @@ pub unsafe extern "system" fn hook_vkCmdSetLogicOpEXT(command_buffer: CommandBuf
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetLogicOpEXT {
-            f(tw_first, logic_op);
+            let t0 = tw_first;
+            let t1 = logic_op;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetLogicOpEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2653,8 +3712,13 @@ pub unsafe extern "system" fn hook_vkCmdSetLogicOpEnableEXT(command_buffer: Comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetLogicOpEnableEXT {
-            f(tw_first, logic_op_enable);
+            let t0 = tw_first;
+            let t1 = logic_op_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetLogicOpEnableEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2669,8 +3733,13 @@ pub unsafe extern "system" fn hook_vkCmdSetPatchControlPointsEXT(command_buffer:
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetPatchControlPointsEXT {
-            f(tw_first, patch_control_points);
+            let t0 = tw_first;
+            let t1 = patch_control_points;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetPatchControlPointsEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2685,9 +3754,13 @@ pub unsafe extern "system" fn hook_vkCmdSetPerformanceMarkerINTEL(command_buffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetPerformanceMarkerINTEL {
-            let rb = f(tw_first, p_marker_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCmdSetPerformanceMarkerINTEL", rb); }
+            let t0 = tw_first;
+            let t1 = p_marker_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetPerformanceMarkerINTEL"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCmdSetPerformanceMarkerINTEL", rb); } }
+        }
         }
         }
     }}
@@ -2702,9 +3775,13 @@ pub unsafe extern "system" fn hook_vkCmdSetPerformanceOverrideINTEL(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetPerformanceOverrideINTEL {
-            let rb = f(tw_first, p_override_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCmdSetPerformanceOverrideINTEL", rb); }
+            let t0 = tw_first;
+            let t1 = p_override_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetPerformanceOverrideINTEL"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCmdSetPerformanceOverrideINTEL", rb); } }
+        }
         }
         }
     }}
@@ -2719,9 +3796,13 @@ pub unsafe extern "system" fn hook_vkCmdSetPerformanceStreamMarkerINTEL(command_
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetPerformanceStreamMarkerINTEL {
-            let rb = f(tw_first, p_marker_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCmdSetPerformanceStreamMarkerINTEL", rb); }
+            let t0 = tw_first;
+            let t1 = p_marker_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetPerformanceStreamMarkerINTEL"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCmdSetPerformanceStreamMarkerINTEL", rb); } }
+        }
         }
         }
     }}
@@ -2736,8 +3817,13 @@ pub unsafe extern "system" fn hook_vkCmdSetPolygonModeEXT(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetPolygonModeEXT {
-            f(tw_first, polygon_mode);
+            let t0 = tw_first;
+            let t1 = polygon_mode;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetPolygonModeEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2752,8 +3838,13 @@ pub unsafe extern "system" fn hook_vkCmdSetPrimitiveRestartEnable(command_buffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetPrimitiveRestartEnable {
-            f(tw_first, primitive_restart_enable);
+            let t0 = tw_first;
+            let t1 = primitive_restart_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetPrimitiveRestartEnable"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2768,8 +3859,13 @@ pub unsafe extern "system" fn hook_vkCmdSetPrimitiveTopology(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetPrimitiveTopology {
-            f(tw_first, primitive_topology);
+            let t0 = tw_first;
+            let t1 = primitive_topology;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetPrimitiveTopology"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2784,8 +3880,13 @@ pub unsafe extern "system" fn hook_vkCmdSetProvokingVertexModeEXT(command_buffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetProvokingVertexModeEXT {
-            f(tw_first, provoking_vertex_mode);
+            let t0 = tw_first;
+            let t1 = provoking_vertex_mode;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetProvokingVertexModeEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2800,8 +3901,13 @@ pub unsafe extern "system" fn hook_vkCmdSetRasterizationSamplesEXT(command_buffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetRasterizationSamplesEXT {
-            f(tw_first, rasterization_samples);
+            let t0 = tw_first;
+            let t1 = rasterization_samples;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetRasterizationSamplesEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2816,8 +3922,13 @@ pub unsafe extern "system" fn hook_vkCmdSetRasterizationStreamEXT(command_buffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetRasterizationStreamEXT {
-            f(tw_first, rasterization_stream);
+            let t0 = tw_first;
+            let t1 = rasterization_stream;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetRasterizationStreamEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2832,8 +3943,13 @@ pub unsafe extern "system" fn hook_vkCmdSetRasterizerDiscardEnable(command_buffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetRasterizerDiscardEnable {
-            f(tw_first, rasterizer_discard_enable);
+            let t0 = tw_first;
+            let t1 = rasterizer_discard_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetRasterizerDiscardEnable"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2848,8 +3964,13 @@ pub unsafe extern "system" fn hook_vkCmdSetRayTracingPipelineStackSizeKHR(comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetRayTracingPipelineStackSizeKHR {
-            f(tw_first, pipeline_stack_size);
+            let t0 = tw_first;
+            let t1 = pipeline_stack_size;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetRayTracingPipelineStackSizeKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2864,8 +3985,13 @@ pub unsafe extern "system" fn hook_vkCmdSetRenderingAttachmentLocationsKHR(comma
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetRenderingAttachmentLocationsKHR {
-            f(tw_first, p_location_info);
+            let t0 = tw_first;
+            let t1 = p_location_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetRenderingAttachmentLocationsKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2880,8 +4006,13 @@ pub unsafe extern "system" fn hook_vkCmdSetRenderingInputAttachmentIndicesKHR(co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetRenderingInputAttachmentIndicesKHR {
-            f(tw_first, p_location_info);
+            let t0 = tw_first;
+            let t1 = p_location_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetRenderingInputAttachmentIndicesKHR"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2896,8 +4027,13 @@ pub unsafe extern "system" fn hook_vkCmdSetRepresentativeFragmentTestEnableNV(co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetRepresentativeFragmentTestEnableNV {
-            f(tw_first, representative_fragment_test_enable);
+            let t0 = tw_first;
+            let t1 = representative_fragment_test_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetRepresentativeFragmentTestEnableNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2912,8 +4048,13 @@ pub unsafe extern "system" fn hook_vkCmdSetSampleLocationsEXT(command_buffer: Co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetSampleLocationsEXT {
-            f(tw_first, p_sample_locations_info);
+            let t0 = tw_first;
+            let t1 = p_sample_locations_info;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetSampleLocationsEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2928,8 +4069,13 @@ pub unsafe extern "system" fn hook_vkCmdSetSampleLocationsEnableEXT(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetSampleLocationsEnableEXT {
-            f(tw_first, sample_locations_enable);
+            let t0 = tw_first;
+            let t1 = sample_locations_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetSampleLocationsEnableEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -2944,8 +4090,14 @@ pub unsafe extern "system" fn hook_vkCmdSetSampleMaskEXT(command_buffer: Command
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetSampleMaskEXT {
-            f(tw_first, samples, p_sample_mask);
+            let t0 = tw_first;
+            let t1 = samples;
+            let t2 = p_sample_mask;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetSampleMaskEXT"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -2960,8 +4112,15 @@ pub unsafe extern "system" fn hook_vkCmdSetScissor(command_buffer: CommandBuffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetScissor {
-            f(tw_first, first_scissor, scissor_count, p_scissors);
+            let t0 = tw_first;
+            let t1 = first_scissor;
+            let t2 = scissor_count;
+            let t3 = p_scissors;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetScissor"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -2976,8 +4135,14 @@ pub unsafe extern "system" fn hook_vkCmdSetScissorWithCount(command_buffer: Comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetScissorWithCount {
-            f(tw_first, scissor_count, p_scissors);
+            let t0 = tw_first;
+            let t1 = scissor_count;
+            let t2 = p_scissors;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetScissorWithCount"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -2992,8 +4157,13 @@ pub unsafe extern "system" fn hook_vkCmdSetShadingRateImageEnableNV(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetShadingRateImageEnableNV {
-            f(tw_first, shading_rate_image_enable);
+            let t0 = tw_first;
+            let t1 = shading_rate_image_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetShadingRateImageEnableNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -3008,8 +4178,14 @@ pub unsafe extern "system" fn hook_vkCmdSetStencilCompareMask(command_buffer: Co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetStencilCompareMask {
-            f(tw_first, face_mask, compare_mask);
+            let t0 = tw_first;
+            let t1 = face_mask;
+            let t2 = compare_mask;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetStencilCompareMask"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -3024,8 +4200,17 @@ pub unsafe extern "system" fn hook_vkCmdSetStencilOp(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetStencilOp {
-            f(tw_first, face_mask, fail_op, pass_op, depth_fail_op, compare_op);
+            let t0 = tw_first;
+            let t1 = face_mask;
+            let t2 = fail_op;
+            let t3 = pass_op;
+            let t4 = depth_fail_op;
+            let t5 = compare_op;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetStencilOp"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -3040,8 +4225,14 @@ pub unsafe extern "system" fn hook_vkCmdSetStencilReference(command_buffer: Comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetStencilReference {
-            f(tw_first, face_mask, reference);
+            let t0 = tw_first;
+            let t1 = face_mask;
+            let t2 = reference;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetStencilReference"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -3056,8 +4247,13 @@ pub unsafe extern "system" fn hook_vkCmdSetStencilTestEnable(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetStencilTestEnable {
-            f(tw_first, stencil_test_enable);
+            let t0 = tw_first;
+            let t1 = stencil_test_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetStencilTestEnable"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -3072,8 +4268,14 @@ pub unsafe extern "system" fn hook_vkCmdSetStencilWriteMask(command_buffer: Comm
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetStencilWriteMask {
-            f(tw_first, face_mask, write_mask);
+            let t0 = tw_first;
+            let t1 = face_mask;
+            let t2 = write_mask;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetStencilWriteMask"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -3088,8 +4290,13 @@ pub unsafe extern "system" fn hook_vkCmdSetTessellationDomainOriginEXT(command_b
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetTessellationDomainOriginEXT {
-            f(tw_first, domain_origin);
+            let t0 = tw_first;
+            let t1 = domain_origin;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetTessellationDomainOriginEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -3104,8 +4311,16 @@ pub unsafe extern "system" fn hook_vkCmdSetVertexInputEXT(command_buffer: Comman
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetVertexInputEXT {
-            f(tw_first, vertex_binding_description_count, p_vertex_binding_descriptions, vertex_attribute_description_count, p_vertex_attribute_descriptions);
+            let t0 = tw_first;
+            let t1 = vertex_binding_description_count;
+            let t2 = p_vertex_binding_descriptions;
+            let t3 = vertex_attribute_description_count;
+            let t4 = p_vertex_attribute_descriptions;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetVertexInputEXT"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -3120,8 +4335,15 @@ pub unsafe extern "system" fn hook_vkCmdSetViewport(command_buffer: CommandBuffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetViewport {
-            f(tw_first, first_viewport, viewport_count, p_viewports);
+            let t0 = tw_first;
+            let t1 = first_viewport;
+            let t2 = viewport_count;
+            let t3 = p_viewports;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetViewport"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -3136,8 +4358,15 @@ pub unsafe extern "system" fn hook_vkCmdSetViewportShadingRatePaletteNV(command_
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetViewportShadingRatePaletteNV {
-            f(tw_first, first_viewport, viewport_count, p_shading_rate_palettes);
+            let t0 = tw_first;
+            let t1 = first_viewport;
+            let t2 = viewport_count;
+            let t3 = p_shading_rate_palettes;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetViewportShadingRatePaletteNV"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -3152,8 +4381,15 @@ pub unsafe extern "system" fn hook_vkCmdSetViewportSwizzleNV(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetViewportSwizzleNV {
-            f(tw_first, first_viewport, viewport_count, p_viewport_swizzles);
+            let t0 = tw_first;
+            let t1 = first_viewport;
+            let t2 = viewport_count;
+            let t3 = p_viewport_swizzles;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetViewportSwizzleNV"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -3168,8 +4404,13 @@ pub unsafe extern "system" fn hook_vkCmdSetViewportWScalingEnableNV(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetViewportWScalingEnableNV {
-            f(tw_first, viewport_w_scaling_enable);
+            let t0 = tw_first;
+            let t1 = viewport_w_scaling_enable;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetViewportWScalingEnableNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -3184,8 +4425,15 @@ pub unsafe extern "system" fn hook_vkCmdSetViewportWScalingNV(command_buffer: Co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetViewportWScalingNV {
-            f(tw_first, first_viewport, viewport_count, p_viewport_w_scalings);
+            let t0 = tw_first;
+            let t1 = first_viewport;
+            let t2 = viewport_count;
+            let t3 = p_viewport_w_scalings;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetViewportWScalingNV"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -3200,8 +4448,14 @@ pub unsafe extern "system" fn hook_vkCmdSetViewportWithCount(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSetViewportWithCount {
-            f(tw_first, viewport_count, p_viewports);
+            let t0 = tw_first;
+            let t1 = viewport_count;
+            let t2 = p_viewports;
+            if map.missing() > 0 { twin::note_skip("vkCmdSetViewportWithCount"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -3216,8 +4470,12 @@ pub unsafe extern "system" fn hook_vkCmdSubpassShadingHUAWEI(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdSubpassShadingHUAWEI {
-            f(tw_first);
+            let t0 = tw_first;
+            if map.missing() > 0 { twin::note_skip("vkCmdSubpassShadingHUAWEI"); } else { f(t0); }
+        }
         }
         }
     }}
@@ -3232,8 +4490,26 @@ pub unsafe extern "system" fn hook_vkCmdTraceRaysNV(command_buffer: CommandBuffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((raygen_shader_binding_table_buffer.as_raw() == 0 || map.get(raygen_shader_binding_table_buffer).as_raw() != 0) && (miss_shader_binding_table_buffer.as_raw() == 0 || map.get(miss_shader_binding_table_buffer).as_raw() != 0) && (hit_shader_binding_table_buffer.as_raw() == 0 || map.get(hit_shader_binding_table_buffer).as_raw() != 0) && (callable_shader_binding_table_buffer.as_raw() == 0 || map.get(callable_shader_binding_table_buffer).as_raw() != 0)) { twin::note_skip("vkCmdTraceRaysNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdTraceRaysNV {
-            f(tw_first, map.get(raygen_shader_binding_table_buffer), raygen_shader_binding_offset, map.get(miss_shader_binding_table_buffer), miss_shader_binding_offset, miss_shader_binding_stride, map.get(hit_shader_binding_table_buffer), hit_shader_binding_offset, hit_shader_binding_stride, map.get(callable_shader_binding_table_buffer), callable_shader_binding_offset, callable_shader_binding_stride, width, height, depth);
+            let t0 = tw_first;
+            let t1 = map.get(raygen_shader_binding_table_buffer);
+            let t2 = raygen_shader_binding_offset;
+            let t3 = map.get(miss_shader_binding_table_buffer);
+            let t4 = miss_shader_binding_offset;
+            let t5 = miss_shader_binding_stride;
+            let t6 = map.get(hit_shader_binding_table_buffer);
+            let t7 = hit_shader_binding_offset;
+            let t8 = hit_shader_binding_stride;
+            let t9 = map.get(callable_shader_binding_table_buffer);
+            let t10 = callable_shader_binding_offset;
+            let t11 = callable_shader_binding_stride;
+            let t12 = width;
+            let t13 = height;
+            let t14 = depth;
+            if map.missing() > 0 { twin::note_skip("vkCmdTraceRaysNV"); } else { f(t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14); }
+        }
         }
         }
     }}
@@ -3248,8 +4524,16 @@ pub unsafe extern "system" fn hook_vkCmdUpdateBuffer(command_buffer: CommandBuff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdUpdateBuffer"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdUpdateBuffer {
-            f(tw_first, map.get(dst_buffer), dst_offset, data_size, p_data);
+            let t0 = tw_first;
+            let t1 = map.get(dst_buffer);
+            let t2 = dst_offset;
+            let t3 = data_size;
+            let t4 = p_data;
+            if map.missing() > 0 { twin::note_skip("vkCmdUpdateBuffer"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -3264,8 +4548,14 @@ pub unsafe extern "system" fn hook_vkCmdUpdatePipelineIndirectBufferNV(command_b
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((pipeline.as_raw() == 0 || map.get(pipeline).as_raw() != 0)) { twin::note_skip("vkCmdUpdatePipelineIndirectBufferNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdUpdatePipelineIndirectBufferNV {
-            f(tw_first, pipeline_bind_point, map.get(pipeline));
+            let t0 = tw_first;
+            let t1 = pipeline_bind_point;
+            let t2 = map.get(pipeline);
+            if map.missing() > 0 { twin::note_skip("vkCmdUpdatePipelineIndirectBufferNV"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -3280,8 +4570,22 @@ pub unsafe extern "system" fn hook_vkCmdWaitEvents(command_buffer: CommandBuffer
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdWaitEvents {
-            f(tw_first, event_count, ar.map_handles(p_events, (event_count) as usize, &map), src_stage_mask, dst_stage_mask, memory_barrier_count, p_memory_barriers, buffer_memory_barrier_count, tr_slice_VkBufferMemoryBarrier(&map, &mut ar, p_buffer_memory_barriers, (buffer_memory_barrier_count) as usize), image_memory_barrier_count, tr_slice_VkImageMemoryBarrier(&map, &mut ar, p_image_memory_barriers, (image_memory_barrier_count) as usize));
+            let t0 = tw_first;
+            let t1 = event_count;
+            let t2 = ar.map_handles(p_events, (event_count) as usize, &map);
+            let t3 = src_stage_mask;
+            let t4 = dst_stage_mask;
+            let t5 = memory_barrier_count;
+            let t6 = p_memory_barriers;
+            let t7 = buffer_memory_barrier_count;
+            let t8 = tr_slice_VkBufferMemoryBarrier(&map, &mut ar, p_buffer_memory_barriers, (buffer_memory_barrier_count) as usize);
+            let t9 = image_memory_barrier_count;
+            let t10 = tr_slice_VkImageMemoryBarrier(&map, &mut ar, p_image_memory_barriers, (image_memory_barrier_count) as usize);
+            if map.missing() > 0 { twin::note_skip("vkCmdWaitEvents"); } else { f(t0, t1, t2, t3, t4, t5, t6, t7, t8, t9, t10); }
+        }
         }
         }
     }}
@@ -3296,8 +4600,15 @@ pub unsafe extern "system" fn hook_vkCmdWaitEvents2(command_buffer: CommandBuffe
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdWaitEvents2 {
-            f(tw_first, event_count, ar.map_handles(p_events, (event_count) as usize, &map), tr_slice_VkDependencyInfo(&map, &mut ar, p_dependency_infos, (event_count) as usize));
+            let t0 = tw_first;
+            let t1 = event_count;
+            let t2 = ar.map_handles(p_events, (event_count) as usize, &map);
+            let t3 = tr_slice_VkDependencyInfo(&map, &mut ar, p_dependency_infos, (event_count) as usize);
+            if map.missing() > 0 { twin::note_skip("vkCmdWaitEvents2"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -3312,8 +4623,17 @@ pub unsafe extern "system" fn hook_vkCmdWriteAccelerationStructuresPropertiesKHR
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdWriteAccelerationStructuresPropertiesKHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdWriteAccelerationStructuresPropertiesKHR {
-            f(tw_first, acceleration_structure_count, ar.map_handles(p_acceleration_structures, (acceleration_structure_count) as usize, &map), query_type, map.get(query_pool), first_query);
+            let t0 = tw_first;
+            let t1 = acceleration_structure_count;
+            let t2 = ar.map_handles(p_acceleration_structures, (acceleration_structure_count) as usize, &map);
+            let t3 = query_type;
+            let t4 = map.get(query_pool);
+            let t5 = first_query;
+            if map.missing() > 0 { twin::note_skip("vkCmdWriteAccelerationStructuresPropertiesKHR"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -3328,8 +4648,17 @@ pub unsafe extern "system" fn hook_vkCmdWriteAccelerationStructuresPropertiesNV(
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdWriteAccelerationStructuresPropertiesNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdWriteAccelerationStructuresPropertiesNV {
-            f(tw_first, acceleration_structure_count, ar.map_handles(p_acceleration_structures, (acceleration_structure_count) as usize, &map), query_type, map.get(query_pool), first_query);
+            let t0 = tw_first;
+            let t1 = acceleration_structure_count;
+            let t2 = ar.map_handles(p_acceleration_structures, (acceleration_structure_count) as usize, &map);
+            let t3 = query_type;
+            let t4 = map.get(query_pool);
+            let t5 = first_query;
+            if map.missing() > 0 { twin::note_skip("vkCmdWriteAccelerationStructuresPropertiesNV"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -3344,8 +4673,16 @@ pub unsafe extern "system" fn hook_vkCmdWriteBufferMarker2AMD(command_buffer: Co
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdWriteBufferMarker2AMD"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdWriteBufferMarker2AMD {
-            f(tw_first, stage, map.get(dst_buffer), dst_offset, marker);
+            let t0 = tw_first;
+            let t1 = stage;
+            let t2 = map.get(dst_buffer);
+            let t3 = dst_offset;
+            let t4 = marker;
+            if map.missing() > 0 { twin::note_skip("vkCmdWriteBufferMarker2AMD"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -3360,8 +4697,16 @@ pub unsafe extern "system" fn hook_vkCmdWriteBufferMarkerAMD(command_buffer: Com
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((dst_buffer.as_raw() == 0 || map.get(dst_buffer).as_raw() != 0)) { twin::note_skip("vkCmdWriteBufferMarkerAMD"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdWriteBufferMarkerAMD {
-            f(tw_first, pipeline_stage, map.get(dst_buffer), dst_offset, marker);
+            let t0 = tw_first;
+            let t1 = pipeline_stage;
+            let t2 = map.get(dst_buffer);
+            let t3 = dst_offset;
+            let t4 = marker;
+            if map.missing() > 0 { twin::note_skip("vkCmdWriteBufferMarkerAMD"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -3376,8 +4721,17 @@ pub unsafe extern "system" fn hook_vkCmdWriteMicromapsPropertiesEXT(command_buff
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdWriteMicromapsPropertiesEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdWriteMicromapsPropertiesEXT {
-            f(tw_first, micromap_count, ar.map_handles(p_micromaps, (micromap_count) as usize, &map), query_type, map.get(query_pool), first_query);
+            let t0 = tw_first;
+            let t1 = micromap_count;
+            let t2 = ar.map_handles(p_micromaps, (micromap_count) as usize, &map);
+            let t3 = query_type;
+            let t4 = map.get(query_pool);
+            let t5 = first_query;
+            if map.missing() > 0 { twin::note_skip("vkCmdWriteMicromapsPropertiesEXT"); } else { f(t0, t1, t2, t3, t4, t5); }
+        }
         }
         }
     }}
@@ -3392,8 +4746,15 @@ pub unsafe extern "system" fn hook_vkCmdWriteTimestamp(command_buffer: CommandBu
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdWriteTimestamp"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdWriteTimestamp {
-            f(tw_first, pipeline_stage, map.get(query_pool), query);
+            let t0 = tw_first;
+            let t1 = pipeline_stage;
+            let t2 = map.get(query_pool);
+            let t3 = query;
+            if map.missing() > 0 { twin::note_skip("vkCmdWriteTimestamp"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -3408,8 +4769,15 @@ pub unsafe extern "system" fn hook_vkCmdWriteTimestamp2(command_buffer: CommandB
         let mut ar = Arena::default();
         if map.get_dispatch(command_buffer.as_raw()) != 0 {
         let tw_first = vk::CommandBuffer::from_raw(map.get_dispatch(command_buffer.as_raw()));
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkCmdWriteTimestamp2"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCmdWriteTimestamp2 {
-            f(tw_first, stage, map.get(query_pool), query);
+            let t0 = tw_first;
+            let t1 = stage;
+            let t2 = map.get(query_pool);
+            let t3 = query;
+            if map.missing() > 0 { twin::note_skip("vkCmdWriteTimestamp2"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -3424,9 +4792,14 @@ pub unsafe extern "system" fn hook_vkCompileDeferredNV(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((pipeline.as_raw() == 0 || map.get(pipeline).as_raw() != 0)) { twin::note_skip("vkCompileDeferredNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCompileDeferredNV {
-            let rb = f(tw_first, map.get(pipeline), shader);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCompileDeferredNV", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(pipeline);
+            let t2 = shader;
+            if map.missing() > 0 { twin::note_skip("vkCompileDeferredNV"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCompileDeferredNV", rb); } }
+        }
         }
         }
     }}
@@ -3441,9 +4814,14 @@ pub unsafe extern "system" fn hook_vkCopyAccelerationStructureKHR(device: crate:
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((deferred_operation.as_raw() == 0 || map.get(deferred_operation).as_raw() != 0)) { twin::note_skip("vkCopyAccelerationStructureKHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCopyAccelerationStructureKHR {
-            let rb = f(tw_first, map.get(deferred_operation), tr_VkCopyAccelerationStructureInfoKHR(&map, &mut ar, p_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyAccelerationStructureKHR", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(deferred_operation);
+            let t2 = tr_VkCopyAccelerationStructureInfoKHR(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCopyAccelerationStructureKHR"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyAccelerationStructureKHR", rb); } }
+        }
         }
         }
     }}
@@ -3458,9 +4836,14 @@ pub unsafe extern "system" fn hook_vkCopyAccelerationStructureToMemoryKHR(device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((deferred_operation.as_raw() == 0 || map.get(deferred_operation).as_raw() != 0)) { twin::note_skip("vkCopyAccelerationStructureToMemoryKHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCopyAccelerationStructureToMemoryKHR {
-            let rb = f(tw_first, map.get(deferred_operation), tr_VkCopyAccelerationStructureToMemoryInfoKHR(&map, &mut ar, p_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyAccelerationStructureToMemoryKHR", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(deferred_operation);
+            let t2 = tr_VkCopyAccelerationStructureToMemoryInfoKHR(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCopyAccelerationStructureToMemoryKHR"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyAccelerationStructureToMemoryKHR", rb); } }
+        }
         }
         }
     }}
@@ -3475,9 +4858,13 @@ pub unsafe extern "system" fn hook_vkCopyImageToImageEXT(device: crate::vk::Devi
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCopyImageToImageEXT {
-            let rb = f(tw_first, p_copy_image_to_image_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyImageToImageEXT", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkCopyImageToImageInfo(&map, &mut ar, p_copy_image_to_image_info);
+            if map.missing() > 0 { twin::note_skip("vkCopyImageToImageEXT"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyImageToImageEXT", rb); } }
+        }
         }
         }
     }}
@@ -3492,9 +4879,13 @@ pub unsafe extern "system" fn hook_vkCopyImageToMemoryEXT(device: crate::vk::Dev
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCopyImageToMemoryEXT {
-            let rb = f(tw_first, p_copy_image_to_memory_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyImageToMemoryEXT", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkCopyImageToMemoryInfo(&map, &mut ar, p_copy_image_to_memory_info);
+            if map.missing() > 0 { twin::note_skip("vkCopyImageToMemoryEXT"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyImageToMemoryEXT", rb); } }
+        }
         }
         }
     }}
@@ -3509,9 +4900,14 @@ pub unsafe extern "system" fn hook_vkCopyMemoryToAccelerationStructureKHR(device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((deferred_operation.as_raw() == 0 || map.get(deferred_operation).as_raw() != 0)) { twin::note_skip("vkCopyMemoryToAccelerationStructureKHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCopyMemoryToAccelerationStructureKHR {
-            let rb = f(tw_first, map.get(deferred_operation), tr_VkCopyMemoryToAccelerationStructureInfoKHR(&map, &mut ar, p_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyMemoryToAccelerationStructureKHR", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(deferred_operation);
+            let t2 = tr_VkCopyMemoryToAccelerationStructureInfoKHR(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCopyMemoryToAccelerationStructureKHR"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyMemoryToAccelerationStructureKHR", rb); } }
+        }
         }
         }
     }}
@@ -3526,9 +4922,13 @@ pub unsafe extern "system" fn hook_vkCopyMemoryToImageEXT(device: crate::vk::Dev
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCopyMemoryToImageEXT {
-            let rb = f(tw_first, p_copy_memory_to_image_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyMemoryToImageEXT", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkCopyMemoryToImageInfo(&map, &mut ar, p_copy_memory_to_image_info);
+            if map.missing() > 0 { twin::note_skip("vkCopyMemoryToImageEXT"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyMemoryToImageEXT", rb); } }
+        }
         }
         }
     }}
@@ -3543,9 +4943,14 @@ pub unsafe extern "system" fn hook_vkCopyMemoryToMicromapEXT(device: crate::vk::
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((deferred_operation.as_raw() == 0 || map.get(deferred_operation).as_raw() != 0)) { twin::note_skip("vkCopyMemoryToMicromapEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCopyMemoryToMicromapEXT {
-            let rb = f(tw_first, map.get(deferred_operation), tr_VkCopyMemoryToMicromapInfoEXT(&map, &mut ar, p_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyMemoryToMicromapEXT", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(deferred_operation);
+            let t2 = tr_VkCopyMemoryToMicromapInfoEXT(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCopyMemoryToMicromapEXT"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyMemoryToMicromapEXT", rb); } }
+        }
         }
         }
     }}
@@ -3560,9 +4965,14 @@ pub unsafe extern "system" fn hook_vkCopyMicromapEXT(device: crate::vk::Device, 
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((deferred_operation.as_raw() == 0 || map.get(deferred_operation).as_raw() != 0)) { twin::note_skip("vkCopyMicromapEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCopyMicromapEXT {
-            let rb = f(tw_first, map.get(deferred_operation), tr_VkCopyMicromapInfoEXT(&map, &mut ar, p_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyMicromapEXT", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(deferred_operation);
+            let t2 = tr_VkCopyMicromapInfoEXT(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCopyMicromapEXT"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyMicromapEXT", rb); } }
+        }
         }
         }
     }}
@@ -3577,9 +4987,14 @@ pub unsafe extern "system" fn hook_vkCopyMicromapToMemoryEXT(device: crate::vk::
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((deferred_operation.as_raw() == 0 || map.get(deferred_operation).as_raw() != 0)) { twin::note_skip("vkCopyMicromapToMemoryEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkCopyMicromapToMemoryEXT {
-            let rb = f(tw_first, map.get(deferred_operation), tr_VkCopyMicromapToMemoryInfoEXT(&map, &mut ar, p_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyMicromapToMemoryEXT", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(deferred_operation);
+            let t2 = tr_VkCopyMicromapToMemoryInfoEXT(&map, &mut ar, p_info);
+            if map.missing() > 0 { twin::note_skip("vkCopyMicromapToMemoryEXT"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCopyMicromapToMemoryEXT", rb); } }
+        }
         }
         }
     }}
@@ -3594,13 +5009,19 @@ pub unsafe extern "system" fn hook_vkCreateAccelerationStructureKHR(device: crat
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_acceleration_structure = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateAccelerationStructureKHR {
-            let rb = f(tw_first, tr_VkAccelerationStructureCreateInfoKHR(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_acceleration_structure.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateAccelerationStructureKHR", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkAccelerationStructureCreateInfoKHR(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_acceleration_structure.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateAccelerationStructureKHR"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateAccelerationStructureKHR", rb); } }
         }
         for i in 0..n_out { map.put((*p_acceleration_structure.add(i)).as_raw(), tw_out_p_acceleration_structure[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3614,13 +5035,19 @@ pub unsafe extern "system" fn hook_vkCreateAccelerationStructureNV(device: crate
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_acceleration_structure = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateAccelerationStructureNV {
-            let rb = f(tw_first, tr_VkAccelerationStructureCreateInfoNV(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_acceleration_structure.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateAccelerationStructureNV", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkAccelerationStructureCreateInfoNV(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_acceleration_structure.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateAccelerationStructureNV"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateAccelerationStructureNV", rb); } }
         }
         for i in 0..n_out { map.put((*p_acceleration_structure.add(i)).as_raw(), tw_out_p_acceleration_structure[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3634,13 +5061,19 @@ pub unsafe extern "system" fn hook_vkCreateBuffer(device: crate::vk::Device, p_c
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_buffer = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateBuffer {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_buffer.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateBuffer", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkBufferCreateInfo(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_buffer.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateBuffer"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateBuffer", rb); } }
         }
         for i in 0..n_out { map.put((*p_buffer.add(i)).as_raw(), tw_out_p_buffer[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3654,13 +5087,19 @@ pub unsafe extern "system" fn hook_vkCreateBufferCollectionFUCHSIA(device: crate
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_collection = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateBufferCollectionFUCHSIA {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_collection.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateBufferCollectionFUCHSIA", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_collection.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateBufferCollectionFUCHSIA"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateBufferCollectionFUCHSIA", rb); } }
         }
         for i in 0..n_out { map.put((*p_collection.add(i)).as_raw(), tw_out_p_collection[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3674,13 +5113,19 @@ pub unsafe extern "system" fn hook_vkCreateBufferView(device: crate::vk::Device,
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_view = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateBufferView {
-            let rb = f(tw_first, tr_VkBufferViewCreateInfo(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_view.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateBufferView", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkBufferViewCreateInfo(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_view.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateBufferView"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateBufferView", rb); } }
         }
         for i in 0..n_out { map.put((*p_view.add(i)).as_raw(), tw_out_p_view[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3694,13 +5139,47 @@ pub unsafe extern "system" fn hook_vkCreateCommandPool(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_command_pool = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateCommandPool {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_command_pool.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateCommandPool", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkCommandPoolCreateInfo(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_command_pool.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateCommandPool"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateCommandPool", rb); } }
         }
         for i in 0..n_out { map.put((*p_command_pool.add(i)).as_raw(), tw_out_p_command_pool[i].as_raw()); }
+        }
+        }
+    }}
+    r
+}
+
+pub unsafe extern "system" fn hook_vkCreateComputePipelines(device: crate::vk::Device, pipeline_cache: PipelineCache, create_info_count: u32, p_create_infos: *const ComputePipelineCreateInfo<'_>, p_allocator: *const AllocationCallbacks<'_>, p_pipelines: *mut Pipeline) -> Result {
+    let (a, tw) = twin::context(device);
+    let r = (a.vkCreateComputePipelines.unwrap())(device, pipeline_cache, create_info_count, p_create_infos, p_allocator, p_pipelines);
+    if let Some(tw) = tw { if r == vk::Result::SUCCESS {
+        let mut map = tw.map.lock().unwrap();
+        let mut ar = Arena::default();
+        {
+        let tw_first = tw.device;
+        if !((pipeline_cache.as_raw() == 0 || map.get(pipeline_cache).as_raw() != 0)) { twin::note_skip("vkCreateComputePipelines"); } else {
+        map.clear_missing();
+        let n_out = (create_info_count) as usize;
+        let mut tw_out_p_pipelines = vec![std::mem::zeroed(); n_out.max(1)];
+        if let Some(f) = tw.fns.vkCreateComputePipelines {
+            let t0 = tw_first;
+            let t1 = map.get(pipeline_cache);
+            let t2 = create_info_count;
+            let t3 = tr_slice_VkComputePipelineCreateInfo(&map, &mut ar, p_create_infos, (create_info_count) as usize);
+            let t4 = std::ptr::null();
+            let t5 = tw_out_p_pipelines.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateComputePipelines"); } else { let rb = f(t0, t1, t2, t3, t4, t5); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateComputePipelines", rb); } }
+        }
+        for i in 0..n_out { map.put((*p_pipelines.add(i)).as_raw(), tw_out_p_pipelines[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3714,13 +5193,19 @@ pub unsafe extern "system" fn hook_vkCreateCuFunctionNVX(device: crate::vk::Devi
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_function = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateCuFunctionNVX {
-            let rb = f(tw_first, tr_VkCuFunctionCreateInfoNVX(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_function.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateCuFunctionNVX", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkCuFunctionCreateInfoNVX(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_function.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateCuFunctionNVX"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateCuFunctionNVX", rb); } }
         }
         for i in 0..n_out { map.put((*p_function.add(i)).as_raw(), tw_out_p_function[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3734,13 +5219,19 @@ pub unsafe extern "system" fn hook_vkCreateCuModuleNVX(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_module = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateCuModuleNVX {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_module.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateCuModuleNVX", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_module.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateCuModuleNVX"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateCuModuleNVX", rb); } }
         }
         for i in 0..n_out { map.put((*p_module.add(i)).as_raw(), tw_out_p_module[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3754,13 +5245,19 @@ pub unsafe extern "system" fn hook_vkCreateCudaFunctionNV(device: crate::vk::Dev
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_function = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateCudaFunctionNV {
-            let rb = f(tw_first, tr_VkCudaFunctionCreateInfoNV(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_function.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateCudaFunctionNV", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkCudaFunctionCreateInfoNV(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_function.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateCudaFunctionNV"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateCudaFunctionNV", rb); } }
         }
         for i in 0..n_out { map.put((*p_function.add(i)).as_raw(), tw_out_p_function[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3774,13 +5271,19 @@ pub unsafe extern "system" fn hook_vkCreateCudaModuleNV(device: crate::vk::Devic
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_module = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateCudaModuleNV {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_module.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateCudaModuleNV", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_module.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateCudaModuleNV"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateCudaModuleNV", rb); } }
         }
         for i in 0..n_out { map.put((*p_module.add(i)).as_raw(), tw_out_p_module[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3794,13 +5297,18 @@ pub unsafe extern "system" fn hook_vkCreateDeferredOperationKHR(device: crate::v
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_deferred_operation = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateDeferredOperationKHR {
-            let rb = f(tw_first, std::ptr::null(), tw_out_p_deferred_operation.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateDeferredOperationKHR", rb); }
+            let t0 = tw_first;
+            let t1 = std::ptr::null();
+            let t2 = tw_out_p_deferred_operation.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateDeferredOperationKHR"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateDeferredOperationKHR", rb); } }
         }
         for i in 0..n_out { map.put((*p_deferred_operation.add(i)).as_raw(), tw_out_p_deferred_operation[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3814,13 +5322,19 @@ pub unsafe extern "system" fn hook_vkCreateDescriptorPool(device: crate::vk::Dev
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_descriptor_pool = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateDescriptorPool {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_descriptor_pool.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateDescriptorPool", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_descriptor_pool.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateDescriptorPool"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateDescriptorPool", rb); } }
         }
         for i in 0..n_out { map.put((*p_descriptor_pool.add(i)).as_raw(), tw_out_p_descriptor_pool[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3834,13 +5348,19 @@ pub unsafe extern "system" fn hook_vkCreateDescriptorSetLayout(device: crate::vk
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_set_layout = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateDescriptorSetLayout {
-            let rb = f(tw_first, tr_VkDescriptorSetLayoutCreateInfo(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_set_layout.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateDescriptorSetLayout", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkDescriptorSetLayoutCreateInfo(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_set_layout.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateDescriptorSetLayout"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateDescriptorSetLayout", rb); } }
         }
         for i in 0..n_out { map.put((*p_set_layout.add(i)).as_raw(), tw_out_p_set_layout[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3854,13 +5374,19 @@ pub unsafe extern "system" fn hook_vkCreateDescriptorUpdateTemplate(device: crat
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_descriptor_update_template = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateDescriptorUpdateTemplate {
-            let rb = f(tw_first, tr_VkDescriptorUpdateTemplateCreateInfo(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_descriptor_update_template.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateDescriptorUpdateTemplate", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkDescriptorUpdateTemplateCreateInfo(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_descriptor_update_template.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateDescriptorUpdateTemplate"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateDescriptorUpdateTemplate", rb); } }
         }
         for i in 0..n_out { map.put((*p_descriptor_update_template.add(i)).as_raw(), tw_out_p_descriptor_update_template[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3874,13 +5400,19 @@ pub unsafe extern "system" fn hook_vkCreateEvent(device: crate::vk::Device, p_cr
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_event = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateEvent {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_event.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateEvent", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_event.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateEvent"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateEvent", rb); } }
         }
         for i in 0..n_out { map.put((*p_event.add(i)).as_raw(), tw_out_p_event[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3894,13 +5426,21 @@ pub unsafe extern "system" fn hook_vkCreateExecutionGraphPipelinesAMDX(device: c
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((pipeline_cache.as_raw() == 0 || map.get(pipeline_cache).as_raw() != 0)) { twin::note_skip("vkCreateExecutionGraphPipelinesAMDX"); } else {
+        map.clear_missing();
         let n_out = (create_info_count) as usize;
         let mut tw_out_p_pipelines = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateExecutionGraphPipelinesAMDX {
-            let rb = f(tw_first, map.get(pipeline_cache), create_info_count, tr_slice_VkExecutionGraphPipelineCreateInfoAMDX(&map, &mut ar, p_create_infos, (create_info_count) as usize), std::ptr::null(), tw_out_p_pipelines.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateExecutionGraphPipelinesAMDX", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(pipeline_cache);
+            let t2 = create_info_count;
+            let t3 = tr_slice_VkExecutionGraphPipelineCreateInfoAMDX(&map, &mut ar, p_create_infos, (create_info_count) as usize);
+            let t4 = std::ptr::null();
+            let t5 = tw_out_p_pipelines.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateExecutionGraphPipelinesAMDX"); } else { let rb = f(t0, t1, t2, t3, t4, t5); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateExecutionGraphPipelinesAMDX", rb); } }
         }
         for i in 0..n_out { map.put((*p_pipelines.add(i)).as_raw(), tw_out_p_pipelines[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3914,13 +5454,19 @@ pub unsafe extern "system" fn hook_vkCreateFence(device: crate::vk::Device, p_cr
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_fence = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateFence {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_fence.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateFence", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_fence.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateFence"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateFence", rb); } }
         }
         for i in 0..n_out { map.put((*p_fence.add(i)).as_raw(), tw_out_p_fence[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3934,13 +5480,47 @@ pub unsafe extern "system" fn hook_vkCreateFramebuffer(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_framebuffer = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateFramebuffer {
-            let rb = f(tw_first, tr_VkFramebufferCreateInfo(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_framebuffer.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateFramebuffer", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkFramebufferCreateInfo(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_framebuffer.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateFramebuffer"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateFramebuffer", rb); } }
         }
         for i in 0..n_out { map.put((*p_framebuffer.add(i)).as_raw(), tw_out_p_framebuffer[i].as_raw()); }
+        }
+        }
+    }}
+    r
+}
+
+pub unsafe extern "system" fn hook_vkCreateGraphicsPipelines(device: crate::vk::Device, pipeline_cache: PipelineCache, create_info_count: u32, p_create_infos: *const GraphicsPipelineCreateInfo<'_>, p_allocator: *const AllocationCallbacks<'_>, p_pipelines: *mut Pipeline) -> Result {
+    let (a, tw) = twin::context(device);
+    let r = (a.vkCreateGraphicsPipelines.unwrap())(device, pipeline_cache, create_info_count, p_create_infos, p_allocator, p_pipelines);
+    if let Some(tw) = tw { if r == vk::Result::SUCCESS {
+        let mut map = tw.map.lock().unwrap();
+        let mut ar = Arena::default();
+        {
+        let tw_first = tw.device;
+        if !((pipeline_cache.as_raw() == 0 || map.get(pipeline_cache).as_raw() != 0)) { twin::note_skip("vkCreateGraphicsPipelines"); } else {
+        map.clear_missing();
+        let n_out = (create_info_count) as usize;
+        let mut tw_out_p_pipelines = vec![std::mem::zeroed(); n_out.max(1)];
+        if let Some(f) = tw.fns.vkCreateGraphicsPipelines {
+            let t0 = tw_first;
+            let t1 = map.get(pipeline_cache);
+            let t2 = create_info_count;
+            let t3 = tr_slice_VkGraphicsPipelineCreateInfo(&map, &mut ar, p_create_infos, (create_info_count) as usize);
+            let t4 = std::ptr::null();
+            let t5 = tw_out_p_pipelines.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateGraphicsPipelines"); } else { let rb = f(t0, t1, t2, t3, t4, t5); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateGraphicsPipelines", rb); } }
+        }
+        for i in 0..n_out { map.put((*p_pipelines.add(i)).as_raw(), tw_out_p_pipelines[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3954,13 +5534,19 @@ pub unsafe extern "system" fn hook_vkCreateImage(device: crate::vk::Device, p_cr
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_image = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateImage {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_image.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateImage", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkImageCreateInfo(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_image.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateImage"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateImage", rb); } }
         }
         for i in 0..n_out { map.put((*p_image.add(i)).as_raw(), tw_out_p_image[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3974,13 +5560,19 @@ pub unsafe extern "system" fn hook_vkCreateImageView(device: crate::vk::Device, 
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_view = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateImageView {
-            let rb = f(tw_first, tr_VkImageViewCreateInfo(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_view.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateImageView", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkImageViewCreateInfo(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_view.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateImageView"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateImageView", rb); } }
         }
         for i in 0..n_out { map.put((*p_view.add(i)).as_raw(), tw_out_p_view[i].as_raw()); }
+        }
         }
     }}
     r
@@ -3994,13 +5586,19 @@ pub unsafe extern "system" fn hook_vkCreateIndirectCommandsLayoutNV(device: crat
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_indirect_commands_layout = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateIndirectCommandsLayoutNV {
-            let rb = f(tw_first, tr_VkIndirectCommandsLayoutCreateInfoNV(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_indirect_commands_layout.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateIndirectCommandsLayoutNV", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkIndirectCommandsLayoutCreateInfoNV(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_indirect_commands_layout.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateIndirectCommandsLayoutNV"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateIndirectCommandsLayoutNV", rb); } }
         }
         for i in 0..n_out { map.put((*p_indirect_commands_layout.add(i)).as_raw(), tw_out_p_indirect_commands_layout[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4014,13 +5612,19 @@ pub unsafe extern "system" fn hook_vkCreateMicromapEXT(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_micromap = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateMicromapEXT {
-            let rb = f(tw_first, tr_VkMicromapCreateInfoEXT(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_micromap.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateMicromapEXT", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkMicromapCreateInfoEXT(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_micromap.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateMicromapEXT"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateMicromapEXT", rb); } }
         }
         for i in 0..n_out { map.put((*p_micromap.add(i)).as_raw(), tw_out_p_micromap[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4034,13 +5638,45 @@ pub unsafe extern "system" fn hook_vkCreateOpticalFlowSessionNV(device: crate::v
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_session = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateOpticalFlowSessionNV {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_session.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateOpticalFlowSessionNV", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_session.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateOpticalFlowSessionNV"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateOpticalFlowSessionNV", rb); } }
         }
         for i in 0..n_out { map.put((*p_session.add(i)).as_raw(), tw_out_p_session[i].as_raw()); }
+        }
+        }
+    }}
+    r
+}
+
+pub unsafe extern "system" fn hook_vkCreatePipelineCache(device: crate::vk::Device, p_create_info: *const PipelineCacheCreateInfo<'_>, p_allocator: *const AllocationCallbacks<'_>, p_pipeline_cache: *mut PipelineCache) -> Result {
+    let (a, tw) = twin::context(device);
+    let r = (a.vkCreatePipelineCache.unwrap())(device, p_create_info, p_allocator, p_pipeline_cache);
+    if let Some(tw) = tw { if r == vk::Result::SUCCESS {
+        let mut map = tw.map.lock().unwrap();
+        let mut ar = Arena::default();
+        {
+        let tw_first = tw.device;
+        {
+        map.clear_missing();
+        let n_out = 1;
+        let mut tw_out_p_pipeline_cache = vec![std::mem::zeroed(); n_out.max(1)];
+        if let Some(f) = tw.fns.vkCreatePipelineCache {
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_pipeline_cache.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreatePipelineCache"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreatePipelineCache", rb); } }
+        }
+        for i in 0..n_out { map.put((*p_pipeline_cache.add(i)).as_raw(), tw_out_p_pipeline_cache[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4054,13 +5690,19 @@ pub unsafe extern "system" fn hook_vkCreatePipelineLayout(device: crate::vk::Dev
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_pipeline_layout = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreatePipelineLayout {
-            let rb = f(tw_first, tr_VkPipelineLayoutCreateInfo(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_pipeline_layout.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreatePipelineLayout", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkPipelineLayoutCreateInfo(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_pipeline_layout.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreatePipelineLayout"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreatePipelineLayout", rb); } }
         }
         for i in 0..n_out { map.put((*p_pipeline_layout.add(i)).as_raw(), tw_out_p_pipeline_layout[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4074,13 +5716,19 @@ pub unsafe extern "system" fn hook_vkCreatePrivateDataSlot(device: crate::vk::De
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_private_data_slot = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreatePrivateDataSlot {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_private_data_slot.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreatePrivateDataSlot", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_private_data_slot.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreatePrivateDataSlot"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreatePrivateDataSlot", rb); } }
         }
         for i in 0..n_out { map.put((*p_private_data_slot.add(i)).as_raw(), tw_out_p_private_data_slot[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4094,13 +5742,47 @@ pub unsafe extern "system" fn hook_vkCreateQueryPool(device: crate::vk::Device, 
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_query_pool = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateQueryPool {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_query_pool.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateQueryPool", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_query_pool.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateQueryPool"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateQueryPool", rb); } }
         }
         for i in 0..n_out { map.put((*p_query_pool.add(i)).as_raw(), tw_out_p_query_pool[i].as_raw()); }
+        }
+        }
+    }}
+    r
+}
+
+pub unsafe extern "system" fn hook_vkCreateRayTracingPipelinesNV(device: crate::vk::Device, pipeline_cache: PipelineCache, create_info_count: u32, p_create_infos: *const RayTracingPipelineCreateInfoNV<'_>, p_allocator: *const AllocationCallbacks<'_>, p_pipelines: *mut Pipeline) -> Result {
+    let (a, tw) = twin::context(device);
+    let r = (a.vkCreateRayTracingPipelinesNV.unwrap())(device, pipeline_cache, create_info_count, p_create_infos, p_allocator, p_pipelines);
+    if let Some(tw) = tw { if r == vk::Result::SUCCESS {
+        let mut map = tw.map.lock().unwrap();
+        let mut ar = Arena::default();
+        {
+        let tw_first = tw.device;
+        if !((pipeline_cache.as_raw() == 0 || map.get(pipeline_cache).as_raw() != 0)) { twin::note_skip("vkCreateRayTracingPipelinesNV"); } else {
+        map.clear_missing();
+        let n_out = (create_info_count) as usize;
+        let mut tw_out_p_pipelines = vec![std::mem::zeroed(); n_out.max(1)];
+        if let Some(f) = tw.fns.vkCreateRayTracingPipelinesNV {
+            let t0 = tw_first;
+            let t1 = map.get(pipeline_cache);
+            let t2 = create_info_count;
+            let t3 = tr_slice_VkRayTracingPipelineCreateInfoNV(&map, &mut ar, p_create_infos, (create_info_count) as usize);
+            let t4 = std::ptr::null();
+            let t5 = tw_out_p_pipelines.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateRayTracingPipelinesNV"); } else { let rb = f(t0, t1, t2, t3, t4, t5); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateRayTracingPipelinesNV", rb); } }
+        }
+        for i in 0..n_out { map.put((*p_pipelines.add(i)).as_raw(), tw_out_p_pipelines[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4114,13 +5796,19 @@ pub unsafe extern "system" fn hook_vkCreateRenderPass(device: crate::vk::Device,
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_render_pass = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateRenderPass {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_render_pass.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateRenderPass", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_render_pass.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateRenderPass"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateRenderPass", rb); } }
         }
         for i in 0..n_out { map.put((*p_render_pass.add(i)).as_raw(), tw_out_p_render_pass[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4134,13 +5822,19 @@ pub unsafe extern "system" fn hook_vkCreateRenderPass2(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_render_pass = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateRenderPass2 {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_render_pass.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateRenderPass2", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_render_pass.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateRenderPass2"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateRenderPass2", rb); } }
         }
         for i in 0..n_out { map.put((*p_render_pass.add(i)).as_raw(), tw_out_p_render_pass[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4154,13 +5848,19 @@ pub unsafe extern "system" fn hook_vkCreateSampler(device: crate::vk::Device, p_
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_sampler = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateSampler {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_sampler.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateSampler", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_sampler.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateSampler"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateSampler", rb); } }
         }
         for i in 0..n_out { map.put((*p_sampler.add(i)).as_raw(), tw_out_p_sampler[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4174,13 +5874,19 @@ pub unsafe extern "system" fn hook_vkCreateSamplerYcbcrConversion(device: crate:
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_ycbcr_conversion = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateSamplerYcbcrConversion {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_ycbcr_conversion.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateSamplerYcbcrConversion", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_ycbcr_conversion.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateSamplerYcbcrConversion"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateSamplerYcbcrConversion", rb); } }
         }
         for i in 0..n_out { map.put((*p_ycbcr_conversion.add(i)).as_raw(), tw_out_p_ycbcr_conversion[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4194,13 +5900,19 @@ pub unsafe extern "system" fn hook_vkCreateSemaphore(device: crate::vk::Device, 
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_semaphore = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateSemaphore {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_semaphore.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateSemaphore", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_semaphore.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateSemaphore"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateSemaphore", rb); } }
         }
         for i in 0..n_out { map.put((*p_semaphore.add(i)).as_raw(), tw_out_p_semaphore[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4214,13 +5926,19 @@ pub unsafe extern "system" fn hook_vkCreateShaderModule(device: crate::vk::Devic
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_shader_module = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateShaderModule {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_shader_module.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateShaderModule", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_shader_module.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateShaderModule"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateShaderModule", rb); } }
         }
         for i in 0..n_out { map.put((*p_shader_module.add(i)).as_raw(), tw_out_p_shader_module[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4234,13 +5952,20 @@ pub unsafe extern "system" fn hook_vkCreateShadersEXT(device: crate::vk::Device,
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = (create_info_count) as usize;
         let mut tw_out_p_shaders = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateShadersEXT {
-            let rb = f(tw_first, create_info_count, tr_slice_VkShaderCreateInfoEXT(&map, &mut ar, p_create_infos, (create_info_count) as usize), std::ptr::null(), tw_out_p_shaders.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateShadersEXT", rb); }
+            let t0 = tw_first;
+            let t1 = create_info_count;
+            let t2 = tr_slice_VkShaderCreateInfoEXT(&map, &mut ar, p_create_infos, (create_info_count) as usize);
+            let t3 = std::ptr::null();
+            let t4 = tw_out_p_shaders.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateShadersEXT"); } else { let rb = f(t0, t1, t2, t3, t4); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateShadersEXT", rb); } }
         }
         for i in 0..n_out { map.put((*p_shaders.add(i)).as_raw(), tw_out_p_shaders[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4254,13 +5979,19 @@ pub unsafe extern "system" fn hook_vkCreateValidationCacheEXT(device: crate::vk:
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_validation_cache = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateValidationCacheEXT {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_validation_cache.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateValidationCacheEXT", rb); }
+            let t0 = tw_first;
+            let t1 = p_create_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_validation_cache.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateValidationCacheEXT"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateValidationCacheEXT", rb); } }
         }
         for i in 0..n_out { map.put((*p_validation_cache.add(i)).as_raw(), tw_out_p_validation_cache[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4274,13 +6005,19 @@ pub unsafe extern "system" fn hook_vkCreateVideoSessionKHR(device: crate::vk::De
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_video_session = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateVideoSessionKHR {
-            let rb = f(tw_first, p_create_info, std::ptr::null(), tw_out_p_video_session.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateVideoSessionKHR", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkVideoSessionCreateInfoKHR(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_video_session.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateVideoSessionKHR"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateVideoSessionKHR", rb); } }
         }
         for i in 0..n_out { map.put((*p_video_session.add(i)).as_raw(), tw_out_p_video_session[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4294,13 +6031,19 @@ pub unsafe extern "system" fn hook_vkCreateVideoSessionParametersKHR(device: cra
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_video_session_parameters = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkCreateVideoSessionParametersKHR {
-            let rb = f(tw_first, tr_VkVideoSessionParametersCreateInfoKHR(&map, &mut ar, p_create_info), std::ptr::null(), tw_out_p_video_session_parameters.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateVideoSessionParametersKHR", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkVideoSessionParametersCreateInfoKHR(&map, &mut ar, p_create_info);
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_video_session_parameters.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkCreateVideoSessionParametersKHR"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkCreateVideoSessionParametersKHR", rb); } }
         }
         for i in 0..n_out { map.put((*p_video_session_parameters.add(i)).as_raw(), tw_out_p_video_session_parameters[i].as_raw()); }
+        }
         }
     }}
     r
@@ -4314,9 +6057,13 @@ pub unsafe extern "system" fn hook_vkDebugMarkerSetObjectNameEXT(device: crate::
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDebugMarkerSetObjectNameEXT {
-            let rb = f(tw_first, p_name_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkDebugMarkerSetObjectNameEXT", rb); }
+            let t0 = tw_first;
+            let t1 = p_name_info;
+            if map.missing() > 0 { twin::note_skip("vkDebugMarkerSetObjectNameEXT"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkDebugMarkerSetObjectNameEXT", rb); } }
+        }
         }
         }
     }}
@@ -4331,9 +6078,13 @@ pub unsafe extern "system" fn hook_vkDebugMarkerSetObjectTagEXT(device: crate::v
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDebugMarkerSetObjectTagEXT {
-            let rb = f(tw_first, p_tag_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkDebugMarkerSetObjectTagEXT", rb); }
+            let t0 = tw_first;
+            let t1 = p_tag_info;
+            if map.missing() > 0 { twin::note_skip("vkDebugMarkerSetObjectTagEXT"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkDebugMarkerSetObjectTagEXT", rb); } }
+        }
         }
         }
     }}
@@ -4348,9 +6099,13 @@ pub unsafe extern "system" fn hook_vkDeferredOperationJoinKHR(device: crate::vk:
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((operation.as_raw() == 0 || map.get(operation).as_raw() != 0)) { twin::note_skip("vkDeferredOperationJoinKHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDeferredOperationJoinKHR {
-            let rb = f(tw_first, map.get(operation));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkDeferredOperationJoinKHR", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(operation);
+            if map.missing() > 0 { twin::note_skip("vkDeferredOperationJoinKHR"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkDeferredOperationJoinKHR", rb); } }
+        }
         }
         }
     }}
@@ -4365,10 +6120,16 @@ pub unsafe extern "system" fn hook_vkDestroyAccelerationStructureKHR(device: cra
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyAccelerationStructureKHR {
-            f(tw_first, map.get(acceleration_structure), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(acceleration_structure);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(acceleration_structure.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4382,10 +6143,16 @@ pub unsafe extern "system" fn hook_vkDestroyAccelerationStructureNV(device: crat
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyAccelerationStructureNV {
-            f(tw_first, map.get(acceleration_structure), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(acceleration_structure);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(acceleration_structure.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4399,10 +6166,16 @@ pub unsafe extern "system" fn hook_vkDestroyBuffer(device: crate::vk::Device, bu
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyBuffer {
-            f(tw_first, map.get(buffer), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(buffer);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(buffer.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4416,10 +6189,16 @@ pub unsafe extern "system" fn hook_vkDestroyBufferCollectionFUCHSIA(device: crat
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyBufferCollectionFUCHSIA {
-            f(tw_first, map.get(collection), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(collection);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(collection.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4433,10 +6212,16 @@ pub unsafe extern "system" fn hook_vkDestroyBufferView(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyBufferView {
-            f(tw_first, map.get(buffer_view), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(buffer_view);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(buffer_view.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4450,10 +6235,16 @@ pub unsafe extern "system" fn hook_vkDestroyCommandPool(device: crate::vk::Devic
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyCommandPool {
-            f(tw_first, map.get(command_pool), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(command_pool);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(command_pool.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4467,10 +6258,16 @@ pub unsafe extern "system" fn hook_vkDestroyCuFunctionNVX(device: crate::vk::Dev
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyCuFunctionNVX {
-            f(tw_first, map.get(function), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(function);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(function.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4484,10 +6281,16 @@ pub unsafe extern "system" fn hook_vkDestroyCuModuleNVX(device: crate::vk::Devic
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyCuModuleNVX {
-            f(tw_first, map.get(module), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(module);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(module.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4501,10 +6304,16 @@ pub unsafe extern "system" fn hook_vkDestroyCudaFunctionNV(device: crate::vk::De
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyCudaFunctionNV {
-            f(tw_first, map.get(function), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(function);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(function.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4518,10 +6327,16 @@ pub unsafe extern "system" fn hook_vkDestroyCudaModuleNV(device: crate::vk::Devi
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyCudaModuleNV {
-            f(tw_first, map.get(module), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(module);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(module.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4535,10 +6350,16 @@ pub unsafe extern "system" fn hook_vkDestroyDeferredOperationKHR(device: crate::
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyDeferredOperationKHR {
-            f(tw_first, map.get(operation), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(operation);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(operation.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4552,10 +6373,16 @@ pub unsafe extern "system" fn hook_vkDestroyDescriptorPool(device: crate::vk::De
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyDescriptorPool {
-            f(tw_first, map.get(descriptor_pool), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(descriptor_pool);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(descriptor_pool.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4569,10 +6396,16 @@ pub unsafe extern "system" fn hook_vkDestroyDescriptorSetLayout(device: crate::v
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyDescriptorSetLayout {
-            f(tw_first, map.get(descriptor_set_layout), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(descriptor_set_layout);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(descriptor_set_layout.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4586,10 +6419,16 @@ pub unsafe extern "system" fn hook_vkDestroyDescriptorUpdateTemplate(device: cra
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyDescriptorUpdateTemplate {
-            f(tw_first, map.get(descriptor_update_template), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(descriptor_update_template);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(descriptor_update_template.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4603,10 +6442,16 @@ pub unsafe extern "system" fn hook_vkDestroyEvent(device: crate::vk::Device, eve
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyEvent {
-            f(tw_first, map.get(event), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(event);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(event.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4620,10 +6465,16 @@ pub unsafe extern "system" fn hook_vkDestroyFence(device: crate::vk::Device, fen
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyFence {
-            f(tw_first, map.get(fence), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(fence);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(fence.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4637,10 +6488,16 @@ pub unsafe extern "system" fn hook_vkDestroyFramebuffer(device: crate::vk::Devic
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyFramebuffer {
-            f(tw_first, map.get(framebuffer), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(framebuffer);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(framebuffer.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4654,10 +6511,16 @@ pub unsafe extern "system" fn hook_vkDestroyImage(device: crate::vk::Device, ima
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyImage {
-            f(tw_first, map.get(image), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(image);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(image.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4671,10 +6534,16 @@ pub unsafe extern "system" fn hook_vkDestroyImageView(device: crate::vk::Device,
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyImageView {
-            f(tw_first, map.get(image_view), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(image_view);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(image_view.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4688,10 +6557,16 @@ pub unsafe extern "system" fn hook_vkDestroyIndirectCommandsLayoutNV(device: cra
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyIndirectCommandsLayoutNV {
-            f(tw_first, map.get(indirect_commands_layout), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(indirect_commands_layout);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(indirect_commands_layout.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4705,10 +6580,16 @@ pub unsafe extern "system" fn hook_vkDestroyMicromapEXT(device: crate::vk::Devic
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyMicromapEXT {
-            f(tw_first, map.get(micromap), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(micromap);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(micromap.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4722,10 +6603,16 @@ pub unsafe extern "system" fn hook_vkDestroyOpticalFlowSessionNV(device: crate::
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyOpticalFlowSessionNV {
-            f(tw_first, map.get(session), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(session);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(session.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4739,10 +6626,16 @@ pub unsafe extern "system" fn hook_vkDestroyPipeline(device: crate::vk::Device, 
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyPipeline {
-            f(tw_first, map.get(pipeline), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(pipeline);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(pipeline.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4756,10 +6649,16 @@ pub unsafe extern "system" fn hook_vkDestroyPipelineCache(device: crate::vk::Dev
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyPipelineCache {
-            f(tw_first, map.get(pipeline_cache), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(pipeline_cache);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(pipeline_cache.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4773,10 +6672,16 @@ pub unsafe extern "system" fn hook_vkDestroyPipelineLayout(device: crate::vk::De
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyPipelineLayout {
-            f(tw_first, map.get(pipeline_layout), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(pipeline_layout);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(pipeline_layout.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4790,10 +6695,16 @@ pub unsafe extern "system" fn hook_vkDestroyPrivateDataSlot(device: crate::vk::D
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyPrivateDataSlot {
-            f(tw_first, map.get(private_data_slot), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(private_data_slot);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(private_data_slot.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4807,10 +6718,16 @@ pub unsafe extern "system" fn hook_vkDestroyQueryPool(device: crate::vk::Device,
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyQueryPool {
-            f(tw_first, map.get(query_pool), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(query_pool);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(query_pool.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4824,10 +6741,16 @@ pub unsafe extern "system" fn hook_vkDestroyRenderPass(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyRenderPass {
-            f(tw_first, map.get(render_pass), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(render_pass);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(render_pass.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4841,10 +6764,16 @@ pub unsafe extern "system" fn hook_vkDestroySampler(device: crate::vk::Device, s
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroySampler {
-            f(tw_first, map.get(sampler), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(sampler);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(sampler.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4858,10 +6787,16 @@ pub unsafe extern "system" fn hook_vkDestroySamplerYcbcrConversion(device: crate
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroySamplerYcbcrConversion {
-            f(tw_first, map.get(ycbcr_conversion), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(ycbcr_conversion);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(ycbcr_conversion.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4875,10 +6810,16 @@ pub unsafe extern "system" fn hook_vkDestroySemaphore(device: crate::vk::Device,
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroySemaphore {
-            f(tw_first, map.get(semaphore), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(semaphore);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(semaphore.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4892,10 +6833,16 @@ pub unsafe extern "system" fn hook_vkDestroyShaderEXT(device: crate::vk::Device,
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyShaderEXT {
-            f(tw_first, map.get(shader), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(shader);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(shader.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4909,10 +6856,16 @@ pub unsafe extern "system" fn hook_vkDestroyShaderModule(device: crate::vk::Devi
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyShaderModule {
-            f(tw_first, map.get(shader_module), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(shader_module);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(shader_module.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4926,10 +6879,16 @@ pub unsafe extern "system" fn hook_vkDestroyValidationCacheEXT(device: crate::vk
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyValidationCacheEXT {
-            f(tw_first, map.get(validation_cache), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(validation_cache);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(validation_cache.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4943,10 +6902,16 @@ pub unsafe extern "system" fn hook_vkDestroyVideoSessionKHR(device: crate::vk::D
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyVideoSessionKHR {
-            f(tw_first, map.get(video_session), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(video_session);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(video_session.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4960,10 +6925,16 @@ pub unsafe extern "system" fn hook_vkDestroyVideoSessionParametersKHR(device: cr
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDestroyVideoSessionParametersKHR {
-            f(tw_first, map.get(video_session_parameters), std::ptr::null());
+            let t0 = tw_first;
+            let t1 = map.get(video_session_parameters);
+            let t2 = std::ptr::null();
+            { f(t0, t1, t2); }
         }
         map.remove(video_session_parameters.as_raw());
+        }
         }
     }}
     let _ = r;
@@ -4977,9 +6948,14 @@ pub unsafe extern "system" fn hook_vkDisplayPowerControlEXT(device: crate::vk::D
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((display.as_raw() == 0 || map.get(display).as_raw() != 0)) { twin::note_skip("vkDisplayPowerControlEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkDisplayPowerControlEXT {
-            let rb = f(tw_first, map.get(display), p_display_power_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkDisplayPowerControlEXT", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(display);
+            let t2 = p_display_power_info;
+            if map.missing() > 0 { twin::note_skip("vkDisplayPowerControlEXT"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkDisplayPowerControlEXT", rb); } }
+        }
         }
         }
     }}
@@ -4994,8 +6970,13 @@ pub unsafe extern "system" fn hook_vkExportMetalObjectsEXT(device: crate::vk::De
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkExportMetalObjectsEXT {
-            f(tw_first, p_metal_objects_info);
+            let t0 = tw_first;
+            let t1 = p_metal_objects_info;
+            if map.missing() > 0 { twin::note_skip("vkExportMetalObjectsEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -5010,11 +6991,17 @@ pub unsafe extern "system" fn hook_vkFreeDescriptorSets(device: crate::vk::Devic
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkFreeDescriptorSets {
-            let rb = f(tw_first, map.get(descriptor_pool), descriptor_set_count, ar.map_handles(p_descriptor_sets, (descriptor_set_count) as usize, &map));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkFreeDescriptorSets", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(descriptor_pool);
+            let t2 = descriptor_set_count;
+            let t3 = ar.map_handles(p_descriptor_sets, (descriptor_set_count) as usize, &map);
+            { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkFreeDescriptorSets", rb); } }
         }
-        map.remove(descriptor_pool.as_raw());
+        for i in 0..(descriptor_set_count) as usize { map.remove((*p_descriptor_sets.add(i)).as_raw()); }
+        }
         }
     }}
     r
@@ -5028,9 +7015,13 @@ pub unsafe extern "system" fn hook_vkImportFenceFdKHR(device: crate::vk::Device,
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkImportFenceFdKHR {
-            let rb = f(tw_first, tr_VkImportFenceFdInfoKHR(&map, &mut ar, p_import_fence_fd_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkImportFenceFdKHR", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkImportFenceFdInfoKHR(&map, &mut ar, p_import_fence_fd_info);
+            if map.missing() > 0 { twin::note_skip("vkImportFenceFdKHR"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkImportFenceFdKHR", rb); } }
+        }
         }
         }
     }}
@@ -5045,9 +7036,13 @@ pub unsafe extern "system" fn hook_vkImportFenceWin32HandleKHR(device: crate::vk
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkImportFenceWin32HandleKHR {
-            let rb = f(tw_first, tr_VkImportFenceWin32HandleInfoKHR(&map, &mut ar, p_import_fence_win32_handle_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkImportFenceWin32HandleKHR", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkImportFenceWin32HandleInfoKHR(&map, &mut ar, p_import_fence_win32_handle_info);
+            if map.missing() > 0 { twin::note_skip("vkImportFenceWin32HandleKHR"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkImportFenceWin32HandleKHR", rb); } }
+        }
         }
         }
     }}
@@ -5062,9 +7057,13 @@ pub unsafe extern "system" fn hook_vkImportSemaphoreFdKHR(device: crate::vk::Dev
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkImportSemaphoreFdKHR {
-            let rb = f(tw_first, tr_VkImportSemaphoreFdInfoKHR(&map, &mut ar, p_import_semaphore_fd_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkImportSemaphoreFdKHR", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkImportSemaphoreFdInfoKHR(&map, &mut ar, p_import_semaphore_fd_info);
+            if map.missing() > 0 { twin::note_skip("vkImportSemaphoreFdKHR"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkImportSemaphoreFdKHR", rb); } }
+        }
         }
         }
     }}
@@ -5079,9 +7078,13 @@ pub unsafe extern "system" fn hook_vkImportSemaphoreWin32HandleKHR(device: crate
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkImportSemaphoreWin32HandleKHR {
-            let rb = f(tw_first, tr_VkImportSemaphoreWin32HandleInfoKHR(&map, &mut ar, p_import_semaphore_win32_handle_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkImportSemaphoreWin32HandleKHR", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkImportSemaphoreWin32HandleInfoKHR(&map, &mut ar, p_import_semaphore_win32_handle_info);
+            if map.missing() > 0 { twin::note_skip("vkImportSemaphoreWin32HandleKHR"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkImportSemaphoreWin32HandleKHR", rb); } }
+        }
         }
         }
     }}
@@ -5096,9 +7099,13 @@ pub unsafe extern "system" fn hook_vkImportSemaphoreZirconHandleFUCHSIA(device: 
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkImportSemaphoreZirconHandleFUCHSIA {
-            let rb = f(tw_first, tr_VkImportSemaphoreZirconHandleInfoFUCHSIA(&map, &mut ar, p_import_semaphore_zircon_handle_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkImportSemaphoreZirconHandleFUCHSIA", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkImportSemaphoreZirconHandleInfoFUCHSIA(&map, &mut ar, p_import_semaphore_zircon_handle_info);
+            if map.missing() > 0 { twin::note_skip("vkImportSemaphoreZirconHandleFUCHSIA"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkImportSemaphoreZirconHandleFUCHSIA", rb); } }
+        }
         }
         }
     }}
@@ -5113,9 +7120,13 @@ pub unsafe extern "system" fn hook_vkInitializePerformanceApiINTEL(device: crate
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkInitializePerformanceApiINTEL {
-            let rb = f(tw_first, p_initialize_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkInitializePerformanceApiINTEL", rb); }
+            let t0 = tw_first;
+            let t1 = p_initialize_info;
+            if map.missing() > 0 { twin::note_skip("vkInitializePerformanceApiINTEL"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkInitializePerformanceApiINTEL", rb); } }
+        }
         }
         }
     }}
@@ -5130,9 +7141,14 @@ pub unsafe extern "system" fn hook_vkLatencySleepNV(device: crate::vk::Device, s
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((swapchain.as_raw() == 0 || map.get(swapchain).as_raw() != 0)) { twin::note_skip("vkLatencySleepNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkLatencySleepNV {
-            let rb = f(tw_first, map.get(swapchain), tr_VkLatencySleepInfoNV(&map, &mut ar, p_sleep_info));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkLatencySleepNV", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(swapchain);
+            let t2 = tr_VkLatencySleepInfoNV(&map, &mut ar, p_sleep_info);
+            if map.missing() > 0 { twin::note_skip("vkLatencySleepNV"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkLatencySleepNV", rb); } }
+        }
         }
         }
     }}
@@ -5147,9 +7163,15 @@ pub unsafe extern "system" fn hook_vkMergePipelineCaches(device: crate::vk::Devi
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((dst_cache.as_raw() == 0 || map.get(dst_cache).as_raw() != 0)) { twin::note_skip("vkMergePipelineCaches"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkMergePipelineCaches {
-            let rb = f(tw_first, map.get(dst_cache), src_cache_count, ar.map_handles(p_src_caches, (src_cache_count) as usize, &map));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkMergePipelineCaches", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(dst_cache);
+            let t2 = src_cache_count;
+            let t3 = ar.map_handles(p_src_caches, (src_cache_count) as usize, &map);
+            if map.missing() > 0 { twin::note_skip("vkMergePipelineCaches"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkMergePipelineCaches", rb); } }
+        }
         }
         }
     }}
@@ -5164,9 +7186,15 @@ pub unsafe extern "system" fn hook_vkMergeValidationCachesEXT(device: crate::vk:
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((dst_cache.as_raw() == 0 || map.get(dst_cache).as_raw() != 0)) { twin::note_skip("vkMergeValidationCachesEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkMergeValidationCachesEXT {
-            let rb = f(tw_first, map.get(dst_cache), src_cache_count, ar.map_handles(p_src_caches, (src_cache_count) as usize, &map));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkMergeValidationCachesEXT", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(dst_cache);
+            let t2 = src_cache_count;
+            let t3 = ar.map_handles(p_src_caches, (src_cache_count) as usize, &map);
+            if map.missing() > 0 { twin::note_skip("vkMergeValidationCachesEXT"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkMergeValidationCachesEXT", rb); } }
+        }
         }
         }
     }}
@@ -5181,8 +7209,13 @@ pub unsafe extern "system" fn hook_vkQueueBeginDebugUtilsLabelEXT(queue: Queue, 
         let mut ar = Arena::default();
         {
         let tw_first = tw.queue(map.get_dispatch(queue.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkQueueBeginDebugUtilsLabelEXT {
-            f(tw_first, p_label_info);
+            let t0 = tw_first;
+            let t1 = p_label_info;
+            if map.missing() > 0 { twin::note_skip("vkQueueBeginDebugUtilsLabelEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -5197,8 +7230,12 @@ pub unsafe extern "system" fn hook_vkQueueEndDebugUtilsLabelEXT(queue: Queue) {
         let mut ar = Arena::default();
         {
         let tw_first = tw.queue(map.get_dispatch(queue.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkQueueEndDebugUtilsLabelEXT {
-            f(tw_first);
+            let t0 = tw_first;
+            if map.missing() > 0 { twin::note_skip("vkQueueEndDebugUtilsLabelEXT"); } else { f(t0); }
+        }
         }
         }
     }}
@@ -5213,8 +7250,13 @@ pub unsafe extern "system" fn hook_vkQueueInsertDebugUtilsLabelEXT(queue: Queue,
         let mut ar = Arena::default();
         {
         let tw_first = tw.queue(map.get_dispatch(queue.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkQueueInsertDebugUtilsLabelEXT {
-            f(tw_first, p_label_info);
+            let t0 = tw_first;
+            let t1 = p_label_info;
+            if map.missing() > 0 { twin::note_skip("vkQueueInsertDebugUtilsLabelEXT"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -5229,8 +7271,13 @@ pub unsafe extern "system" fn hook_vkQueueNotifyOutOfBandNV(queue: Queue, p_queu
         let mut ar = Arena::default();
         {
         let tw_first = tw.queue(map.get_dispatch(queue.as_raw()));
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkQueueNotifyOutOfBandNV {
-            f(tw_first, p_queue_type_info);
+            let t0 = tw_first;
+            let t1 = p_queue_type_info;
+            if map.missing() > 0 { twin::note_skip("vkQueueNotifyOutOfBandNV"); } else { f(t0, t1); }
+        }
         }
         }
     }}
@@ -5245,9 +7292,13 @@ pub unsafe extern "system" fn hook_vkQueueSetPerformanceConfigurationINTEL(queue
         let mut ar = Arena::default();
         {
         let tw_first = tw.queue(map.get_dispatch(queue.as_raw()));
+        if !((configuration.as_raw() == 0 || map.get(configuration).as_raw() != 0)) { twin::note_skip("vkQueueSetPerformanceConfigurationINTEL"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkQueueSetPerformanceConfigurationINTEL {
-            let rb = f(tw_first, map.get(configuration));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkQueueSetPerformanceConfigurationINTEL", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(configuration);
+            if map.missing() > 0 { twin::note_skip("vkQueueSetPerformanceConfigurationINTEL"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkQueueSetPerformanceConfigurationINTEL", rb); } }
+        }
         }
         }
     }}
@@ -5262,9 +7313,16 @@ pub unsafe extern "system" fn hook_vkQueueSignalReleaseImageANDROID(queue: Queue
         let mut ar = Arena::default();
         {
         let tw_first = tw.queue(map.get_dispatch(queue.as_raw()));
+        if !((image.as_raw() == 0 || map.get(image).as_raw() != 0)) { twin::note_skip("vkQueueSignalReleaseImageANDROID"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkQueueSignalReleaseImageANDROID {
-            let rb = f(tw_first, wait_semaphore_count, ar.map_handles(p_wait_semaphores, (wait_semaphore_count) as usize, &map), map.get(image), p_native_fence_fd);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkQueueSignalReleaseImageANDROID", rb); }
+            let t0 = tw_first;
+            let t1 = wait_semaphore_count;
+            let t2 = ar.map_handles(p_wait_semaphores, (wait_semaphore_count) as usize, &map);
+            let t3 = map.get(image);
+            let t4 = p_native_fence_fd;
+            if map.missing() > 0 { twin::note_skip("vkQueueSignalReleaseImageANDROID"); } else { let rb = f(t0, t1, t2, t3, t4); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkQueueSignalReleaseImageANDROID", rb); } }
+        }
         }
         }
     }}
@@ -5279,13 +7337,19 @@ pub unsafe extern "system" fn hook_vkRegisterDeviceEventEXT(device: crate::vk::D
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_fence = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkRegisterDeviceEventEXT {
-            let rb = f(tw_first, p_device_event_info, std::ptr::null(), tw_out_p_fence.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkRegisterDeviceEventEXT", rb); }
+            let t0 = tw_first;
+            let t1 = p_device_event_info;
+            let t2 = std::ptr::null();
+            let t3 = tw_out_p_fence.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkRegisterDeviceEventEXT"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkRegisterDeviceEventEXT", rb); } }
         }
         for i in 0..n_out { map.put((*p_fence.add(i)).as_raw(), tw_out_p_fence[i].as_raw()); }
+        }
         }
     }}
     r
@@ -5299,13 +7363,20 @@ pub unsafe extern "system" fn hook_vkRegisterDisplayEventEXT(device: crate::vk::
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((display.as_raw() == 0 || map.get(display).as_raw() != 0)) { twin::note_skip("vkRegisterDisplayEventEXT"); } else {
+        map.clear_missing();
         let n_out = 1;
         let mut tw_out_p_fence = vec![std::mem::zeroed(); n_out.max(1)];
         if let Some(f) = tw.fns.vkRegisterDisplayEventEXT {
-            let rb = f(tw_first, map.get(display), p_display_event_info, std::ptr::null(), tw_out_p_fence.as_mut_ptr());
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkRegisterDisplayEventEXT", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(display);
+            let t2 = p_display_event_info;
+            let t3 = std::ptr::null();
+            let t4 = tw_out_p_fence.as_mut_ptr();
+            if map.missing() > 0 { twin::note_skip("vkRegisterDisplayEventEXT"); } else { let rb = f(t0, t1, t2, t3, t4); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkRegisterDisplayEventEXT", rb); } }
         }
         for i in 0..n_out { map.put((*p_fence.add(i)).as_raw(), tw_out_p_fence[i].as_raw()); }
+        }
         }
     }}
     r
@@ -5319,9 +7390,13 @@ pub unsafe extern "system" fn hook_vkReleaseFullScreenExclusiveModeEXT(device: c
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((swapchain.as_raw() == 0 || map.get(swapchain).as_raw() != 0)) { twin::note_skip("vkReleaseFullScreenExclusiveModeEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkReleaseFullScreenExclusiveModeEXT {
-            let rb = f(tw_first, map.get(swapchain));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkReleaseFullScreenExclusiveModeEXT", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(swapchain);
+            if map.missing() > 0 { twin::note_skip("vkReleaseFullScreenExclusiveModeEXT"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkReleaseFullScreenExclusiveModeEXT", rb); } }
+        }
         }
         }
     }}
@@ -5336,9 +7411,13 @@ pub unsafe extern "system" fn hook_vkReleasePerformanceConfigurationINTEL(device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((configuration.as_raw() == 0 || map.get(configuration).as_raw() != 0)) { twin::note_skip("vkReleasePerformanceConfigurationINTEL"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkReleasePerformanceConfigurationINTEL {
-            let rb = f(tw_first, map.get(configuration));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkReleasePerformanceConfigurationINTEL", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(configuration);
+            if map.missing() > 0 { twin::note_skip("vkReleasePerformanceConfigurationINTEL"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkReleasePerformanceConfigurationINTEL", rb); } }
+        }
         }
         }
     }}
@@ -5353,8 +7432,12 @@ pub unsafe extern "system" fn hook_vkReleaseProfilingLockKHR(device: crate::vk::
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkReleaseProfilingLockKHR {
-            f(tw_first);
+            let t0 = tw_first;
+            if map.missing() > 0 { twin::note_skip("vkReleaseProfilingLockKHR"); } else { f(t0); }
+        }
         }
         }
     }}
@@ -5369,9 +7452,13 @@ pub unsafe extern "system" fn hook_vkReleaseSwapchainImagesEXT(device: crate::vk
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkReleaseSwapchainImagesEXT {
-            let rb = f(tw_first, p_release_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkReleaseSwapchainImagesEXT", rb); }
+            let t0 = tw_first;
+            let t1 = tr_VkReleaseSwapchainImagesInfoKHR(&map, &mut ar, p_release_info);
+            if map.missing() > 0 { twin::note_skip("vkReleaseSwapchainImagesEXT"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkReleaseSwapchainImagesEXT", rb); } }
+        }
         }
         }
     }}
@@ -5386,9 +7473,14 @@ pub unsafe extern "system" fn hook_vkResetCommandPool(device: crate::vk::Device,
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((command_pool.as_raw() == 0 || map.get(command_pool).as_raw() != 0)) { twin::note_skip("vkResetCommandPool"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkResetCommandPool {
-            let rb = f(tw_first, map.get(command_pool), flags);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkResetCommandPool", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(command_pool);
+            let t2 = flags;
+            if map.missing() > 0 { twin::note_skip("vkResetCommandPool"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkResetCommandPool", rb); } }
+        }
         }
         }
     }}
@@ -5403,9 +7495,14 @@ pub unsafe extern "system" fn hook_vkResetDescriptorPool(device: crate::vk::Devi
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((descriptor_pool.as_raw() == 0 || map.get(descriptor_pool).as_raw() != 0)) { twin::note_skip("vkResetDescriptorPool"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkResetDescriptorPool {
-            let rb = f(tw_first, map.get(descriptor_pool), flags);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkResetDescriptorPool", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(descriptor_pool);
+            let t2 = flags;
+            if map.missing() > 0 { twin::note_skip("vkResetDescriptorPool"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkResetDescriptorPool", rb); } }
+        }
         }
         }
     }}
@@ -5420,9 +7517,13 @@ pub unsafe extern "system" fn hook_vkResetEvent(device: crate::vk::Device, event
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((event.as_raw() == 0 || map.get(event).as_raw() != 0)) { twin::note_skip("vkResetEvent"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkResetEvent {
-            let rb = f(tw_first, map.get(event));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkResetEvent", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(event);
+            if map.missing() > 0 { twin::note_skip("vkResetEvent"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkResetEvent", rb); } }
+        }
         }
         }
     }}
@@ -5437,8 +7538,15 @@ pub unsafe extern "system" fn hook_vkResetQueryPool(device: crate::vk::Device, q
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((query_pool.as_raw() == 0 || map.get(query_pool).as_raw() != 0)) { twin::note_skip("vkResetQueryPool"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkResetQueryPool {
-            f(tw_first, map.get(query_pool), first_query, query_count);
+            let t0 = tw_first;
+            let t1 = map.get(query_pool);
+            let t2 = first_query;
+            let t3 = query_count;
+            if map.missing() > 0 { twin::note_skip("vkResetQueryPool"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -5453,9 +7561,14 @@ pub unsafe extern "system" fn hook_vkSetBufferCollectionBufferConstraintsFUCHSIA
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((collection.as_raw() == 0 || map.get(collection).as_raw() != 0)) { twin::note_skip("vkSetBufferCollectionBufferConstraintsFUCHSIA"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetBufferCollectionBufferConstraintsFUCHSIA {
-            let rb = f(tw_first, map.get(collection), p_buffer_constraints_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetBufferCollectionBufferConstraintsFUCHSIA", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(collection);
+            let t2 = tr_VkBufferConstraintsInfoFUCHSIA(&map, &mut ar, p_buffer_constraints_info);
+            if map.missing() > 0 { twin::note_skip("vkSetBufferCollectionBufferConstraintsFUCHSIA"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetBufferCollectionBufferConstraintsFUCHSIA", rb); } }
+        }
         }
         }
     }}
@@ -5470,9 +7583,14 @@ pub unsafe extern "system" fn hook_vkSetBufferCollectionImageConstraintsFUCHSIA(
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((collection.as_raw() == 0 || map.get(collection).as_raw() != 0)) { twin::note_skip("vkSetBufferCollectionImageConstraintsFUCHSIA"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetBufferCollectionImageConstraintsFUCHSIA {
-            let rb = f(tw_first, map.get(collection), p_image_constraints_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetBufferCollectionImageConstraintsFUCHSIA", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(collection);
+            let t2 = tr_VkImageConstraintsInfoFUCHSIA(&map, &mut ar, p_image_constraints_info);
+            if map.missing() > 0 { twin::note_skip("vkSetBufferCollectionImageConstraintsFUCHSIA"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetBufferCollectionImageConstraintsFUCHSIA", rb); } }
+        }
         }
         }
     }}
@@ -5487,9 +7605,13 @@ pub unsafe extern "system" fn hook_vkSetDebugUtilsObjectNameEXT(device: crate::v
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetDebugUtilsObjectNameEXT {
-            let rb = f(tw_first, p_name_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetDebugUtilsObjectNameEXT", rb); }
+            let t0 = tw_first;
+            let t1 = p_name_info;
+            if map.missing() > 0 { twin::note_skip("vkSetDebugUtilsObjectNameEXT"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetDebugUtilsObjectNameEXT", rb); } }
+        }
         }
         }
     }}
@@ -5504,9 +7626,13 @@ pub unsafe extern "system" fn hook_vkSetDebugUtilsObjectTagEXT(device: crate::vk
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetDebugUtilsObjectTagEXT {
-            let rb = f(tw_first, p_tag_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetDebugUtilsObjectTagEXT", rb); }
+            let t0 = tw_first;
+            let t1 = p_tag_info;
+            if map.missing() > 0 { twin::note_skip("vkSetDebugUtilsObjectTagEXT"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetDebugUtilsObjectTagEXT", rb); } }
+        }
         }
         }
     }}
@@ -5521,8 +7647,14 @@ pub unsafe extern "system" fn hook_vkSetDeviceMemoryPriorityEXT(device: crate::v
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((memory.as_raw() == 0 || map.get(memory).as_raw() != 0)) { twin::note_skip("vkSetDeviceMemoryPriorityEXT"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetDeviceMemoryPriorityEXT {
-            f(tw_first, map.get(memory), priority);
+            let t0 = tw_first;
+            let t1 = map.get(memory);
+            let t2 = priority;
+            if map.missing() > 0 { twin::note_skip("vkSetDeviceMemoryPriorityEXT"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -5537,9 +7669,13 @@ pub unsafe extern "system" fn hook_vkSetEvent(device: crate::vk::Device, event: 
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((event.as_raw() == 0 || map.get(event).as_raw() != 0)) { twin::note_skip("vkSetEvent"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetEvent {
-            let rb = f(tw_first, map.get(event));
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetEvent", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(event);
+            if map.missing() > 0 { twin::note_skip("vkSetEvent"); } else { let rb = f(t0, t1); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetEvent", rb); } }
+        }
         }
         }
     }}
@@ -5554,8 +7690,15 @@ pub unsafe extern "system" fn hook_vkSetHdrMetadataEXT(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetHdrMetadataEXT {
-            f(tw_first, swapchain_count, ar.map_handles(p_swapchains, (swapchain_count) as usize, &map), p_metadata);
+            let t0 = tw_first;
+            let t1 = swapchain_count;
+            let t2 = ar.map_handles(p_swapchains, (swapchain_count) as usize, &map);
+            let t3 = p_metadata;
+            if map.missing() > 0 { twin::note_skip("vkSetHdrMetadataEXT"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -5570,8 +7713,14 @@ pub unsafe extern "system" fn hook_vkSetLatencyMarkerNV(device: crate::vk::Devic
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((swapchain.as_raw() == 0 || map.get(swapchain).as_raw() != 0)) { twin::note_skip("vkSetLatencyMarkerNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetLatencyMarkerNV {
-            f(tw_first, map.get(swapchain), p_latency_marker_info);
+            let t0 = tw_first;
+            let t1 = map.get(swapchain);
+            let t2 = p_latency_marker_info;
+            if map.missing() > 0 { twin::note_skip("vkSetLatencyMarkerNV"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -5586,9 +7735,14 @@ pub unsafe extern "system" fn hook_vkSetLatencySleepModeNV(device: crate::vk::De
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((swapchain.as_raw() == 0 || map.get(swapchain).as_raw() != 0)) { twin::note_skip("vkSetLatencySleepModeNV"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetLatencySleepModeNV {
-            let rb = f(tw_first, map.get(swapchain), p_sleep_mode_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetLatencySleepModeNV", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(swapchain);
+            let t2 = p_sleep_mode_info;
+            if map.missing() > 0 { twin::note_skip("vkSetLatencySleepModeNV"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetLatencySleepModeNV", rb); } }
+        }
         }
         }
     }}
@@ -5603,8 +7757,14 @@ pub unsafe extern "system" fn hook_vkSetLocalDimmingAMD(device: crate::vk::Devic
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((swap_chain.as_raw() == 0 || map.get(swap_chain).as_raw() != 0)) { twin::note_skip("vkSetLocalDimmingAMD"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetLocalDimmingAMD {
-            f(tw_first, map.get(swap_chain), local_dimming_enable);
+            let t0 = tw_first;
+            let t1 = map.get(swap_chain);
+            let t2 = local_dimming_enable;
+            if map.missing() > 0 { twin::note_skip("vkSetLocalDimmingAMD"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -5619,9 +7779,16 @@ pub unsafe extern "system" fn hook_vkSetPrivateData(device: crate::vk::Device, o
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((private_data_slot.as_raw() == 0 || map.get(private_data_slot).as_raw() != 0)) { twin::note_skip("vkSetPrivateData"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkSetPrivateData {
-            let rb = f(tw_first, object_type, object_handle, map.get(private_data_slot), data);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetPrivateData", rb); }
+            let t0 = tw_first;
+            let t1 = object_type;
+            let t2 = object_handle;
+            let t3 = map.get(private_data_slot);
+            let t4 = data;
+            if map.missing() > 0 { twin::note_skip("vkSetPrivateData"); } else { let rb = f(t0, t1, t2, t3, t4); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkSetPrivateData", rb); } }
+        }
         }
         }
     }}
@@ -5636,9 +7803,14 @@ pub unsafe extern "system" fn hook_vkTransitionImageLayoutEXT(device: crate::vk:
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkTransitionImageLayoutEXT {
-            let rb = f(tw_first, transition_count, p_transitions);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkTransitionImageLayoutEXT", rb); }
+            let t0 = tw_first;
+            let t1 = transition_count;
+            let t2 = tr_slice_VkHostImageLayoutTransitionInfo(&map, &mut ar, p_transitions, (transition_count) as usize);
+            if map.missing() > 0 { twin::note_skip("vkTransitionImageLayoutEXT"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkTransitionImageLayoutEXT", rb); } }
+        }
         }
         }
     }}
@@ -5653,8 +7825,14 @@ pub unsafe extern "system" fn hook_vkTrimCommandPool(device: crate::vk::Device, 
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((command_pool.as_raw() == 0 || map.get(command_pool).as_raw() != 0)) { twin::note_skip("vkTrimCommandPool"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkTrimCommandPool {
-            f(tw_first, map.get(command_pool), flags);
+            let t0 = tw_first;
+            let t1 = map.get(command_pool);
+            let t2 = flags;
+            if map.missing() > 0 { twin::note_skip("vkTrimCommandPool"); } else { f(t0, t1, t2); }
+        }
         }
         }
     }}
@@ -5669,8 +7847,12 @@ pub unsafe extern "system" fn hook_vkUninitializePerformanceApiINTEL(device: cra
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkUninitializePerformanceApiINTEL {
-            f(tw_first);
+            let t0 = tw_first;
+            if map.missing() > 0 { twin::note_skip("vkUninitializePerformanceApiINTEL"); } else { f(t0); }
+        }
         }
         }
     }}
@@ -5685,8 +7867,15 @@ pub unsafe extern "system" fn hook_vkUpdateDescriptorSetWithTemplate(device: cra
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((descriptor_set.as_raw() == 0 || map.get(descriptor_set).as_raw() != 0) && (descriptor_update_template.as_raw() == 0 || map.get(descriptor_update_template).as_raw() != 0)) { twin::note_skip("vkUpdateDescriptorSetWithTemplate"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkUpdateDescriptorSetWithTemplate {
-            f(tw_first, map.get(descriptor_set), map.get(descriptor_update_template), p_data);
+            let t0 = tw_first;
+            let t1 = map.get(descriptor_set);
+            let t2 = map.get(descriptor_update_template);
+            let t3 = p_data;
+            if map.missing() > 0 { twin::note_skip("vkUpdateDescriptorSetWithTemplate"); } else { f(t0, t1, t2, t3); }
+        }
         }
         }
     }}
@@ -5701,8 +7890,16 @@ pub unsafe extern "system" fn hook_vkUpdateDescriptorSets(device: crate::vk::Dev
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkUpdateDescriptorSets {
-            f(tw_first, descriptor_write_count, tr_slice_VkWriteDescriptorSet(&map, &mut ar, p_descriptor_writes, (descriptor_write_count) as usize), descriptor_copy_count, tr_slice_VkCopyDescriptorSet(&map, &mut ar, p_descriptor_copies, (descriptor_copy_count) as usize));
+            let t0 = tw_first;
+            let t1 = descriptor_write_count;
+            let t2 = tr_slice_VkWriteDescriptorSet(&map, &mut ar, p_descriptor_writes, (descriptor_write_count) as usize);
+            let t3 = descriptor_copy_count;
+            let t4 = tr_slice_VkCopyDescriptorSet(&map, &mut ar, p_descriptor_copies, (descriptor_copy_count) as usize);
+            if map.missing() > 0 { twin::note_skip("vkUpdateDescriptorSets"); } else { f(t0, t1, t2, t3, t4); }
+        }
         }
         }
     }}
@@ -5717,9 +7914,14 @@ pub unsafe extern "system" fn hook_vkUpdateVideoSessionParametersKHR(device: cra
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((video_session_parameters.as_raw() == 0 || map.get(video_session_parameters).as_raw() != 0)) { twin::note_skip("vkUpdateVideoSessionParametersKHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkUpdateVideoSessionParametersKHR {
-            let rb = f(tw_first, map.get(video_session_parameters), p_update_info);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkUpdateVideoSessionParametersKHR", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(video_session_parameters);
+            let t2 = p_update_info;
+            if map.missing() > 0 { twin::note_skip("vkUpdateVideoSessionParametersKHR"); } else { let rb = f(t0, t1, t2); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkUpdateVideoSessionParametersKHR", rb); } }
+        }
         }
         }
     }}
@@ -5734,9 +7936,15 @@ pub unsafe extern "system" fn hook_vkWaitForPresentKHR(device: crate::vk::Device
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        if !((swapchain.as_raw() == 0 || map.get(swapchain).as_raw() != 0)) { twin::note_skip("vkWaitForPresentKHR"); } else {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkWaitForPresentKHR {
-            let rb = f(tw_first, map.get(swapchain), present_id, timeout);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkWaitForPresentKHR", rb); }
+            let t0 = tw_first;
+            let t1 = map.get(swapchain);
+            let t2 = present_id;
+            let t3 = timeout;
+            if map.missing() > 0 { twin::note_skip("vkWaitForPresentKHR"); } else { let rb = f(t0, t1, t2, t3); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkWaitForPresentKHR", rb); } }
+        }
         }
         }
     }}
@@ -5751,9 +7959,18 @@ pub unsafe extern "system" fn hook_vkWriteAccelerationStructuresPropertiesKHR(de
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkWriteAccelerationStructuresPropertiesKHR {
-            let rb = f(tw_first, acceleration_structure_count, ar.map_handles(p_acceleration_structures, (acceleration_structure_count) as usize, &map), query_type, data_size, p_data, stride);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkWriteAccelerationStructuresPropertiesKHR", rb); }
+            let t0 = tw_first;
+            let t1 = acceleration_structure_count;
+            let t2 = ar.map_handles(p_acceleration_structures, (acceleration_structure_count) as usize, &map);
+            let t3 = query_type;
+            let t4 = data_size;
+            let t5 = p_data;
+            let t6 = stride;
+            if map.missing() > 0 { twin::note_skip("vkWriteAccelerationStructuresPropertiesKHR"); } else { let rb = f(t0, t1, t2, t3, t4, t5, t6); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkWriteAccelerationStructuresPropertiesKHR", rb); } }
+        }
         }
         }
     }}
@@ -5768,9 +7985,18 @@ pub unsafe extern "system" fn hook_vkWriteMicromapsPropertiesEXT(device: crate::
         let mut ar = Arena::default();
         {
         let tw_first = tw.device;
+        {
+        map.clear_missing();
         if let Some(f) = tw.fns.vkWriteMicromapsPropertiesEXT {
-            let rb = f(tw_first, micromap_count, ar.map_handles(p_micromaps, (micromap_count) as usize, &map), query_type, data_size, p_data, stride);
-            if rb != vk::Result::SUCCESS { twin::note_mismatch("vkWriteMicromapsPropertiesEXT", rb); }
+            let t0 = tw_first;
+            let t1 = micromap_count;
+            let t2 = ar.map_handles(p_micromaps, (micromap_count) as usize, &map);
+            let t3 = query_type;
+            let t4 = data_size;
+            let t5 = p_data;
+            let t6 = stride;
+            if map.missing() > 0 { twin::note_skip("vkWriteMicromapsPropertiesEXT"); } else { let rb = f(t0, t1, t2, t3, t4, t5, t6); if rb != vk::Result::SUCCESS { twin::note_mismatch("vkWriteMicromapsPropertiesEXT", rb); } }
+        }
         }
         }
     }}
@@ -5794,8 +8020,8 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdBeginQuery" => hook_vkCmdBeginQuery as *const (),
             b"vkCmdBeginQueryIndexedEXT" => hook_vkCmdBeginQueryIndexedEXT as *const (),
             b"vkCmdBeginRenderPass" => hook_vkCmdBeginRenderPass as *const (),
-            b"vkCmdBeginRenderPass2" => hook_vkCmdBeginRenderPass2 as *const (),
-            b"vkCmdBeginRendering" => hook_vkCmdBeginRendering as *const (),
+            b"vkCmdBeginRenderPass2" | b"vkCmdBeginRenderPass2KHR" => hook_vkCmdBeginRenderPass2 as *const (),
+            b"vkCmdBeginRendering" | b"vkCmdBeginRenderingKHR" => hook_vkCmdBeginRendering as *const (),
             b"vkCmdBeginTransformFeedbackEXT" => hook_vkCmdBeginTransformFeedbackEXT as *const (),
             b"vkCmdBeginVideoCodingKHR" => hook_vkCmdBeginVideoCodingKHR as *const (),
             b"vkCmdBindDescriptorBufferEmbeddedSamplersEXT" => hook_vkCmdBindDescriptorBufferEmbeddedSamplersEXT as *const (),
@@ -5811,9 +8037,9 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdBindShadingRateImageNV" => hook_vkCmdBindShadingRateImageNV as *const (),
             b"vkCmdBindTransformFeedbackBuffersEXT" => hook_vkCmdBindTransformFeedbackBuffersEXT as *const (),
             b"vkCmdBindVertexBuffers" => hook_vkCmdBindVertexBuffers as *const (),
-            b"vkCmdBindVertexBuffers2" => hook_vkCmdBindVertexBuffers2 as *const (),
+            b"vkCmdBindVertexBuffers2" | b"vkCmdBindVertexBuffers2EXT" => hook_vkCmdBindVertexBuffers2 as *const (),
             b"vkCmdBlitImage" => hook_vkCmdBlitImage as *const (),
-            b"vkCmdBlitImage2" => hook_vkCmdBlitImage2 as *const (),
+            b"vkCmdBlitImage2" | b"vkCmdBlitImage2KHR" => hook_vkCmdBlitImage2 as *const (),
             b"vkCmdBuildAccelerationStructureNV" => hook_vkCmdBuildAccelerationStructureNV as *const (),
             b"vkCmdBuildMicromapsEXT" => hook_vkCmdBuildMicromapsEXT as *const (),
             b"vkCmdClearAttachments" => hook_vkCmdClearAttachments as *const (),
@@ -5824,13 +8050,13 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdCopyAccelerationStructureNV" => hook_vkCmdCopyAccelerationStructureNV as *const (),
             b"vkCmdCopyAccelerationStructureToMemoryKHR" => hook_vkCmdCopyAccelerationStructureToMemoryKHR as *const (),
             b"vkCmdCopyBuffer" => hook_vkCmdCopyBuffer as *const (),
-            b"vkCmdCopyBuffer2" => hook_vkCmdCopyBuffer2 as *const (),
+            b"vkCmdCopyBuffer2" | b"vkCmdCopyBuffer2KHR" => hook_vkCmdCopyBuffer2 as *const (),
             b"vkCmdCopyBufferToImage" => hook_vkCmdCopyBufferToImage as *const (),
-            b"vkCmdCopyBufferToImage2" => hook_vkCmdCopyBufferToImage2 as *const (),
+            b"vkCmdCopyBufferToImage2" | b"vkCmdCopyBufferToImage2KHR" => hook_vkCmdCopyBufferToImage2 as *const (),
             b"vkCmdCopyImage" => hook_vkCmdCopyImage as *const (),
-            b"vkCmdCopyImage2" => hook_vkCmdCopyImage2 as *const (),
+            b"vkCmdCopyImage2" | b"vkCmdCopyImage2KHR" => hook_vkCmdCopyImage2 as *const (),
             b"vkCmdCopyImageToBuffer" => hook_vkCmdCopyImageToBuffer as *const (),
-            b"vkCmdCopyImageToBuffer2" => hook_vkCmdCopyImageToBuffer2 as *const (),
+            b"vkCmdCopyImageToBuffer2" | b"vkCmdCopyImageToBuffer2KHR" => hook_vkCmdCopyImageToBuffer2 as *const (),
             b"vkCmdCopyMemoryIndirectNV" => hook_vkCmdCopyMemoryIndirectNV as *const (),
             b"vkCmdCopyMemoryToAccelerationStructureKHR" => hook_vkCmdCopyMemoryToAccelerationStructureKHR as *const (),
             b"vkCmdCopyMemoryToImageIndirectNV" => hook_vkCmdCopyMemoryToImageIndirectNV as *const (),
@@ -5847,17 +8073,17 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdDecompressMemoryIndirectCountNV" => hook_vkCmdDecompressMemoryIndirectCountNV as *const (),
             b"vkCmdDecompressMemoryNV" => hook_vkCmdDecompressMemoryNV as *const (),
             b"vkCmdDispatch" => hook_vkCmdDispatch as *const (),
-            b"vkCmdDispatchBase" => hook_vkCmdDispatchBase as *const (),
+            b"vkCmdDispatchBase" | b"vkCmdDispatchBaseKHR" => hook_vkCmdDispatchBase as *const (),
             b"vkCmdDispatchIndirect" => hook_vkCmdDispatchIndirect as *const (),
             b"vkCmdDraw" => hook_vkCmdDraw as *const (),
             b"vkCmdDrawClusterHUAWEI" => hook_vkCmdDrawClusterHUAWEI as *const (),
             b"vkCmdDrawClusterIndirectHUAWEI" => hook_vkCmdDrawClusterIndirectHUAWEI as *const (),
             b"vkCmdDrawIndexed" => hook_vkCmdDrawIndexed as *const (),
             b"vkCmdDrawIndexedIndirect" => hook_vkCmdDrawIndexedIndirect as *const (),
-            b"vkCmdDrawIndexedIndirectCount" => hook_vkCmdDrawIndexedIndirectCount as *const (),
+            b"vkCmdDrawIndexedIndirectCount" | b"vkCmdDrawIndexedIndirectCountAMD" | b"vkCmdDrawIndexedIndirectCountKHR" => hook_vkCmdDrawIndexedIndirectCount as *const (),
             b"vkCmdDrawIndirect" => hook_vkCmdDrawIndirect as *const (),
             b"vkCmdDrawIndirectByteCountEXT" => hook_vkCmdDrawIndirectByteCountEXT as *const (),
-            b"vkCmdDrawIndirectCount" => hook_vkCmdDrawIndirectCount as *const (),
+            b"vkCmdDrawIndirectCount" | b"vkCmdDrawIndirectCountAMD" | b"vkCmdDrawIndirectCountKHR" => hook_vkCmdDrawIndirectCount as *const (),
             b"vkCmdDrawMeshTasksEXT" => hook_vkCmdDrawMeshTasksEXT as *const (),
             b"vkCmdDrawMeshTasksIndirectCountEXT" => hook_vkCmdDrawMeshTasksIndirectCountEXT as *const (),
             b"vkCmdDrawMeshTasksIndirectCountNV" => hook_vkCmdDrawMeshTasksIndirectCountNV as *const (),
@@ -5872,18 +8098,18 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdEndQuery" => hook_vkCmdEndQuery as *const (),
             b"vkCmdEndQueryIndexedEXT" => hook_vkCmdEndQueryIndexedEXT as *const (),
             b"vkCmdEndRenderPass" => hook_vkCmdEndRenderPass as *const (),
-            b"vkCmdEndRenderPass2" => hook_vkCmdEndRenderPass2 as *const (),
-            b"vkCmdEndRendering" => hook_vkCmdEndRendering as *const (),
+            b"vkCmdEndRenderPass2" | b"vkCmdEndRenderPass2KHR" => hook_vkCmdEndRenderPass2 as *const (),
+            b"vkCmdEndRendering" | b"vkCmdEndRenderingKHR" => hook_vkCmdEndRendering as *const (),
             b"vkCmdEndTransformFeedbackEXT" => hook_vkCmdEndTransformFeedbackEXT as *const (),
             b"vkCmdEndVideoCodingKHR" => hook_vkCmdEndVideoCodingKHR as *const (),
             b"vkCmdExecuteGeneratedCommandsNV" => hook_vkCmdExecuteGeneratedCommandsNV as *const (),
             b"vkCmdFillBuffer" => hook_vkCmdFillBuffer as *const (),
             b"vkCmdInsertDebugUtilsLabelEXT" => hook_vkCmdInsertDebugUtilsLabelEXT as *const (),
             b"vkCmdNextSubpass" => hook_vkCmdNextSubpass as *const (),
-            b"vkCmdNextSubpass2" => hook_vkCmdNextSubpass2 as *const (),
+            b"vkCmdNextSubpass2" | b"vkCmdNextSubpass2KHR" => hook_vkCmdNextSubpass2 as *const (),
             b"vkCmdOpticalFlowExecuteNV" => hook_vkCmdOpticalFlowExecuteNV as *const (),
             b"vkCmdPipelineBarrier" => hook_vkCmdPipelineBarrier as *const (),
-            b"vkCmdPipelineBarrier2" => hook_vkCmdPipelineBarrier2 as *const (),
+            b"vkCmdPipelineBarrier2" | b"vkCmdPipelineBarrier2KHR" => hook_vkCmdPipelineBarrier2 as *const (),
             b"vkCmdPreprocessGeneratedCommandsNV" => hook_vkCmdPreprocessGeneratedCommandsNV as *const (),
             b"vkCmdPushConstants" => hook_vkCmdPushConstants as *const (),
             b"vkCmdPushConstants2KHR" => hook_vkCmdPushConstants2KHR as *const (),
@@ -5892,10 +8118,10 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdPushDescriptorSetWithTemplate2KHR" => hook_vkCmdPushDescriptorSetWithTemplate2KHR as *const (),
             b"vkCmdPushDescriptorSetWithTemplateKHR" => hook_vkCmdPushDescriptorSetWithTemplateKHR as *const (),
             b"vkCmdResetEvent" => hook_vkCmdResetEvent as *const (),
-            b"vkCmdResetEvent2" => hook_vkCmdResetEvent2 as *const (),
+            b"vkCmdResetEvent2" | b"vkCmdResetEvent2KHR" => hook_vkCmdResetEvent2 as *const (),
             b"vkCmdResetQueryPool" => hook_vkCmdResetQueryPool as *const (),
             b"vkCmdResolveImage" => hook_vkCmdResolveImage as *const (),
-            b"vkCmdResolveImage2" => hook_vkCmdResolveImage2 as *const (),
+            b"vkCmdResolveImage2" | b"vkCmdResolveImage2KHR" => hook_vkCmdResolveImage2 as *const (),
             b"vkCmdSetAlphaToCoverageEnableEXT" => hook_vkCmdSetAlphaToCoverageEnableEXT as *const (),
             b"vkCmdSetAlphaToOneEnableEXT" => hook_vkCmdSetAlphaToOneEnableEXT as *const (),
             b"vkCmdSetAttachmentFeedbackLoopEnableEXT" => hook_vkCmdSetAttachmentFeedbackLoopEnableEXT as *const (),
@@ -5914,32 +8140,32 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdSetCoverageReductionModeNV" => hook_vkCmdSetCoverageReductionModeNV as *const (),
             b"vkCmdSetCoverageToColorEnableNV" => hook_vkCmdSetCoverageToColorEnableNV as *const (),
             b"vkCmdSetCoverageToColorLocationNV" => hook_vkCmdSetCoverageToColorLocationNV as *const (),
-            b"vkCmdSetCullMode" => hook_vkCmdSetCullMode as *const (),
+            b"vkCmdSetCullMode" | b"vkCmdSetCullModeEXT" => hook_vkCmdSetCullMode as *const (),
             b"vkCmdSetDepthBias" => hook_vkCmdSetDepthBias as *const (),
             b"vkCmdSetDepthBias2EXT" => hook_vkCmdSetDepthBias2EXT as *const (),
-            b"vkCmdSetDepthBiasEnable" => hook_vkCmdSetDepthBiasEnable as *const (),
+            b"vkCmdSetDepthBiasEnable" | b"vkCmdSetDepthBiasEnableEXT" => hook_vkCmdSetDepthBiasEnable as *const (),
             b"vkCmdSetDepthBounds" => hook_vkCmdSetDepthBounds as *const (),
-            b"vkCmdSetDepthBoundsTestEnable" => hook_vkCmdSetDepthBoundsTestEnable as *const (),
+            b"vkCmdSetDepthBoundsTestEnable" | b"vkCmdSetDepthBoundsTestEnableEXT" => hook_vkCmdSetDepthBoundsTestEnable as *const (),
             b"vkCmdSetDepthClampEnableEXT" => hook_vkCmdSetDepthClampEnableEXT as *const (),
             b"vkCmdSetDepthClipEnableEXT" => hook_vkCmdSetDepthClipEnableEXT as *const (),
             b"vkCmdSetDepthClipNegativeOneToOneEXT" => hook_vkCmdSetDepthClipNegativeOneToOneEXT as *const (),
-            b"vkCmdSetDepthCompareOp" => hook_vkCmdSetDepthCompareOp as *const (),
-            b"vkCmdSetDepthTestEnable" => hook_vkCmdSetDepthTestEnable as *const (),
-            b"vkCmdSetDepthWriteEnable" => hook_vkCmdSetDepthWriteEnable as *const (),
+            b"vkCmdSetDepthCompareOp" | b"vkCmdSetDepthCompareOpEXT" => hook_vkCmdSetDepthCompareOp as *const (),
+            b"vkCmdSetDepthTestEnable" | b"vkCmdSetDepthTestEnableEXT" => hook_vkCmdSetDepthTestEnable as *const (),
+            b"vkCmdSetDepthWriteEnable" | b"vkCmdSetDepthWriteEnableEXT" => hook_vkCmdSetDepthWriteEnable as *const (),
             b"vkCmdSetDescriptorBufferOffsets2EXT" => hook_vkCmdSetDescriptorBufferOffsets2EXT as *const (),
             b"vkCmdSetDescriptorBufferOffsetsEXT" => hook_vkCmdSetDescriptorBufferOffsetsEXT as *const (),
-            b"vkCmdSetDeviceMask" => hook_vkCmdSetDeviceMask as *const (),
+            b"vkCmdSetDeviceMask" | b"vkCmdSetDeviceMaskKHR" => hook_vkCmdSetDeviceMask as *const (),
             b"vkCmdSetDiscardRectangleEXT" => hook_vkCmdSetDiscardRectangleEXT as *const (),
             b"vkCmdSetDiscardRectangleEnableEXT" => hook_vkCmdSetDiscardRectangleEnableEXT as *const (),
             b"vkCmdSetDiscardRectangleModeEXT" => hook_vkCmdSetDiscardRectangleModeEXT as *const (),
             b"vkCmdSetEvent" => hook_vkCmdSetEvent as *const (),
-            b"vkCmdSetEvent2" => hook_vkCmdSetEvent2 as *const (),
+            b"vkCmdSetEvent2" | b"vkCmdSetEvent2KHR" => hook_vkCmdSetEvent2 as *const (),
             b"vkCmdSetExclusiveScissorEnableNV" => hook_vkCmdSetExclusiveScissorEnableNV as *const (),
             b"vkCmdSetExclusiveScissorNV" => hook_vkCmdSetExclusiveScissorNV as *const (),
             b"vkCmdSetExtraPrimitiveOverestimationSizeEXT" => hook_vkCmdSetExtraPrimitiveOverestimationSizeEXT as *const (),
             b"vkCmdSetFragmentShadingRateEnumNV" => hook_vkCmdSetFragmentShadingRateEnumNV as *const (),
             b"vkCmdSetFragmentShadingRateKHR" => hook_vkCmdSetFragmentShadingRateKHR as *const (),
-            b"vkCmdSetFrontFace" => hook_vkCmdSetFrontFace as *const (),
+            b"vkCmdSetFrontFace" | b"vkCmdSetFrontFaceEXT" => hook_vkCmdSetFrontFace as *const (),
             b"vkCmdSetLineRasterizationModeEXT" => hook_vkCmdSetLineRasterizationModeEXT as *const (),
             b"vkCmdSetLineStippleEnableEXT" => hook_vkCmdSetLineStippleEnableEXT as *const (),
             b"vkCmdSetLineStippleKHR" => hook_vkCmdSetLineStippleKHR as *const (),
@@ -5951,12 +8177,12 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdSetPerformanceOverrideINTEL" => hook_vkCmdSetPerformanceOverrideINTEL as *const (),
             b"vkCmdSetPerformanceStreamMarkerINTEL" => hook_vkCmdSetPerformanceStreamMarkerINTEL as *const (),
             b"vkCmdSetPolygonModeEXT" => hook_vkCmdSetPolygonModeEXT as *const (),
-            b"vkCmdSetPrimitiveRestartEnable" => hook_vkCmdSetPrimitiveRestartEnable as *const (),
-            b"vkCmdSetPrimitiveTopology" => hook_vkCmdSetPrimitiveTopology as *const (),
+            b"vkCmdSetPrimitiveRestartEnable" | b"vkCmdSetPrimitiveRestartEnableEXT" => hook_vkCmdSetPrimitiveRestartEnable as *const (),
+            b"vkCmdSetPrimitiveTopology" | b"vkCmdSetPrimitiveTopologyEXT" => hook_vkCmdSetPrimitiveTopology as *const (),
             b"vkCmdSetProvokingVertexModeEXT" => hook_vkCmdSetProvokingVertexModeEXT as *const (),
             b"vkCmdSetRasterizationSamplesEXT" => hook_vkCmdSetRasterizationSamplesEXT as *const (),
             b"vkCmdSetRasterizationStreamEXT" => hook_vkCmdSetRasterizationStreamEXT as *const (),
-            b"vkCmdSetRasterizerDiscardEnable" => hook_vkCmdSetRasterizerDiscardEnable as *const (),
+            b"vkCmdSetRasterizerDiscardEnable" | b"vkCmdSetRasterizerDiscardEnableEXT" => hook_vkCmdSetRasterizerDiscardEnable as *const (),
             b"vkCmdSetRayTracingPipelineStackSizeKHR" => hook_vkCmdSetRayTracingPipelineStackSizeKHR as *const (),
             b"vkCmdSetRenderingAttachmentLocationsKHR" => hook_vkCmdSetRenderingAttachmentLocationsKHR as *const (),
             b"vkCmdSetRenderingInputAttachmentIndicesKHR" => hook_vkCmdSetRenderingInputAttachmentIndicesKHR as *const (),
@@ -5965,12 +8191,12 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdSetSampleLocationsEnableEXT" => hook_vkCmdSetSampleLocationsEnableEXT as *const (),
             b"vkCmdSetSampleMaskEXT" => hook_vkCmdSetSampleMaskEXT as *const (),
             b"vkCmdSetScissor" => hook_vkCmdSetScissor as *const (),
-            b"vkCmdSetScissorWithCount" => hook_vkCmdSetScissorWithCount as *const (),
+            b"vkCmdSetScissorWithCount" | b"vkCmdSetScissorWithCountEXT" => hook_vkCmdSetScissorWithCount as *const (),
             b"vkCmdSetShadingRateImageEnableNV" => hook_vkCmdSetShadingRateImageEnableNV as *const (),
             b"vkCmdSetStencilCompareMask" => hook_vkCmdSetStencilCompareMask as *const (),
-            b"vkCmdSetStencilOp" => hook_vkCmdSetStencilOp as *const (),
+            b"vkCmdSetStencilOp" | b"vkCmdSetStencilOpEXT" => hook_vkCmdSetStencilOp as *const (),
             b"vkCmdSetStencilReference" => hook_vkCmdSetStencilReference as *const (),
-            b"vkCmdSetStencilTestEnable" => hook_vkCmdSetStencilTestEnable as *const (),
+            b"vkCmdSetStencilTestEnable" | b"vkCmdSetStencilTestEnableEXT" => hook_vkCmdSetStencilTestEnable as *const (),
             b"vkCmdSetStencilWriteMask" => hook_vkCmdSetStencilWriteMask as *const (),
             b"vkCmdSetTessellationDomainOriginEXT" => hook_vkCmdSetTessellationDomainOriginEXT as *const (),
             b"vkCmdSetVertexInputEXT" => hook_vkCmdSetVertexInputEXT as *const (),
@@ -5979,20 +8205,20 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdSetViewportSwizzleNV" => hook_vkCmdSetViewportSwizzleNV as *const (),
             b"vkCmdSetViewportWScalingEnableNV" => hook_vkCmdSetViewportWScalingEnableNV as *const (),
             b"vkCmdSetViewportWScalingNV" => hook_vkCmdSetViewportWScalingNV as *const (),
-            b"vkCmdSetViewportWithCount" => hook_vkCmdSetViewportWithCount as *const (),
+            b"vkCmdSetViewportWithCount" | b"vkCmdSetViewportWithCountEXT" => hook_vkCmdSetViewportWithCount as *const (),
             b"vkCmdSubpassShadingHUAWEI" => hook_vkCmdSubpassShadingHUAWEI as *const (),
             b"vkCmdTraceRaysNV" => hook_vkCmdTraceRaysNV as *const (),
             b"vkCmdUpdateBuffer" => hook_vkCmdUpdateBuffer as *const (),
             b"vkCmdUpdatePipelineIndirectBufferNV" => hook_vkCmdUpdatePipelineIndirectBufferNV as *const (),
             b"vkCmdWaitEvents" => hook_vkCmdWaitEvents as *const (),
-            b"vkCmdWaitEvents2" => hook_vkCmdWaitEvents2 as *const (),
+            b"vkCmdWaitEvents2" | b"vkCmdWaitEvents2KHR" => hook_vkCmdWaitEvents2 as *const (),
             b"vkCmdWriteAccelerationStructuresPropertiesKHR" => hook_vkCmdWriteAccelerationStructuresPropertiesKHR as *const (),
             b"vkCmdWriteAccelerationStructuresPropertiesNV" => hook_vkCmdWriteAccelerationStructuresPropertiesNV as *const (),
             b"vkCmdWriteBufferMarker2AMD" => hook_vkCmdWriteBufferMarker2AMD as *const (),
             b"vkCmdWriteBufferMarkerAMD" => hook_vkCmdWriteBufferMarkerAMD as *const (),
             b"vkCmdWriteMicromapsPropertiesEXT" => hook_vkCmdWriteMicromapsPropertiesEXT as *const (),
             b"vkCmdWriteTimestamp" => hook_vkCmdWriteTimestamp as *const (),
-            b"vkCmdWriteTimestamp2" => hook_vkCmdWriteTimestamp2 as *const (),
+            b"vkCmdWriteTimestamp2" | b"vkCmdWriteTimestamp2KHR" => hook_vkCmdWriteTimestamp2 as *const (),
             b"vkCompileDeferredNV" => hook_vkCompileDeferredNV as *const (),
             b"vkCopyAccelerationStructureKHR" => hook_vkCopyAccelerationStructureKHR as *const (),
             b"vkCopyAccelerationStructureToMemoryKHR" => hook_vkCopyAccelerationStructureToMemoryKHR as *const (),
@@ -6009,6 +8235,7 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCreateBufferCollectionFUCHSIA" => hook_vkCreateBufferCollectionFUCHSIA as *const (),
             b"vkCreateBufferView" => hook_vkCreateBufferView as *const (),
             b"vkCreateCommandPool" => hook_vkCreateCommandPool as *const (),
+            b"vkCreateComputePipelines" => hook_vkCreateComputePipelines as *const (),
             b"vkCreateCuFunctionNVX" => hook_vkCreateCuFunctionNVX as *const (),
             b"vkCreateCuModuleNVX" => hook_vkCreateCuModuleNVX as *const (),
             b"vkCreateCudaFunctionNV" => hook_vkCreateCudaFunctionNV as *const (),
@@ -6016,23 +8243,26 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCreateDeferredOperationKHR" => hook_vkCreateDeferredOperationKHR as *const (),
             b"vkCreateDescriptorPool" => hook_vkCreateDescriptorPool as *const (),
             b"vkCreateDescriptorSetLayout" => hook_vkCreateDescriptorSetLayout as *const (),
-            b"vkCreateDescriptorUpdateTemplate" => hook_vkCreateDescriptorUpdateTemplate as *const (),
+            b"vkCreateDescriptorUpdateTemplate" | b"vkCreateDescriptorUpdateTemplateKHR" => hook_vkCreateDescriptorUpdateTemplate as *const (),
             b"vkCreateEvent" => hook_vkCreateEvent as *const (),
             b"vkCreateExecutionGraphPipelinesAMDX" => hook_vkCreateExecutionGraphPipelinesAMDX as *const (),
             b"vkCreateFence" => hook_vkCreateFence as *const (),
             b"vkCreateFramebuffer" => hook_vkCreateFramebuffer as *const (),
+            b"vkCreateGraphicsPipelines" => hook_vkCreateGraphicsPipelines as *const (),
             b"vkCreateImage" => hook_vkCreateImage as *const (),
             b"vkCreateImageView" => hook_vkCreateImageView as *const (),
             b"vkCreateIndirectCommandsLayoutNV" => hook_vkCreateIndirectCommandsLayoutNV as *const (),
             b"vkCreateMicromapEXT" => hook_vkCreateMicromapEXT as *const (),
             b"vkCreateOpticalFlowSessionNV" => hook_vkCreateOpticalFlowSessionNV as *const (),
+            b"vkCreatePipelineCache" => hook_vkCreatePipelineCache as *const (),
             b"vkCreatePipelineLayout" => hook_vkCreatePipelineLayout as *const (),
-            b"vkCreatePrivateDataSlot" => hook_vkCreatePrivateDataSlot as *const (),
+            b"vkCreatePrivateDataSlot" | b"vkCreatePrivateDataSlotEXT" => hook_vkCreatePrivateDataSlot as *const (),
             b"vkCreateQueryPool" => hook_vkCreateQueryPool as *const (),
+            b"vkCreateRayTracingPipelinesNV" => hook_vkCreateRayTracingPipelinesNV as *const (),
             b"vkCreateRenderPass" => hook_vkCreateRenderPass as *const (),
-            b"vkCreateRenderPass2" => hook_vkCreateRenderPass2 as *const (),
+            b"vkCreateRenderPass2" | b"vkCreateRenderPass2KHR" => hook_vkCreateRenderPass2 as *const (),
             b"vkCreateSampler" => hook_vkCreateSampler as *const (),
-            b"vkCreateSamplerYcbcrConversion" => hook_vkCreateSamplerYcbcrConversion as *const (),
+            b"vkCreateSamplerYcbcrConversion" | b"vkCreateSamplerYcbcrConversionKHR" => hook_vkCreateSamplerYcbcrConversion as *const (),
             b"vkCreateSemaphore" => hook_vkCreateSemaphore as *const (),
             b"vkCreateShaderModule" => hook_vkCreateShaderModule as *const (),
             b"vkCreateShadersEXT" => hook_vkCreateShadersEXT as *const (),
@@ -6055,7 +8285,7 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkDestroyDeferredOperationKHR" => hook_vkDestroyDeferredOperationKHR as *const (),
             b"vkDestroyDescriptorPool" => hook_vkDestroyDescriptorPool as *const (),
             b"vkDestroyDescriptorSetLayout" => hook_vkDestroyDescriptorSetLayout as *const (),
-            b"vkDestroyDescriptorUpdateTemplate" => hook_vkDestroyDescriptorUpdateTemplate as *const (),
+            b"vkDestroyDescriptorUpdateTemplate" | b"vkDestroyDescriptorUpdateTemplateKHR" => hook_vkDestroyDescriptorUpdateTemplate as *const (),
             b"vkDestroyEvent" => hook_vkDestroyEvent as *const (),
             b"vkDestroyFence" => hook_vkDestroyFence as *const (),
             b"vkDestroyFramebuffer" => hook_vkDestroyFramebuffer as *const (),
@@ -6067,11 +8297,11 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkDestroyPipeline" => hook_vkDestroyPipeline as *const (),
             b"vkDestroyPipelineCache" => hook_vkDestroyPipelineCache as *const (),
             b"vkDestroyPipelineLayout" => hook_vkDestroyPipelineLayout as *const (),
-            b"vkDestroyPrivateDataSlot" => hook_vkDestroyPrivateDataSlot as *const (),
+            b"vkDestroyPrivateDataSlot" | b"vkDestroyPrivateDataSlotEXT" => hook_vkDestroyPrivateDataSlot as *const (),
             b"vkDestroyQueryPool" => hook_vkDestroyQueryPool as *const (),
             b"vkDestroyRenderPass" => hook_vkDestroyRenderPass as *const (),
             b"vkDestroySampler" => hook_vkDestroySampler as *const (),
-            b"vkDestroySamplerYcbcrConversion" => hook_vkDestroySamplerYcbcrConversion as *const (),
+            b"vkDestroySamplerYcbcrConversion" | b"vkDestroySamplerYcbcrConversionKHR" => hook_vkDestroySamplerYcbcrConversion as *const (),
             b"vkDestroySemaphore" => hook_vkDestroySemaphore as *const (),
             b"vkDestroyShaderEXT" => hook_vkDestroyShaderEXT as *const (),
             b"vkDestroyShaderModule" => hook_vkDestroyShaderModule as *const (),
@@ -6105,7 +8335,7 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkResetCommandPool" => hook_vkResetCommandPool as *const (),
             b"vkResetDescriptorPool" => hook_vkResetDescriptorPool as *const (),
             b"vkResetEvent" => hook_vkResetEvent as *const (),
-            b"vkResetQueryPool" => hook_vkResetQueryPool as *const (),
+            b"vkResetQueryPool" | b"vkResetQueryPoolEXT" => hook_vkResetQueryPool as *const (),
             b"vkSetBufferCollectionBufferConstraintsFUCHSIA" => hook_vkSetBufferCollectionBufferConstraintsFUCHSIA as *const (),
             b"vkSetBufferCollectionImageConstraintsFUCHSIA" => hook_vkSetBufferCollectionImageConstraintsFUCHSIA as *const (),
             b"vkSetDebugUtilsObjectNameEXT" => hook_vkSetDebugUtilsObjectNameEXT as *const (),
@@ -6116,11 +8346,11 @@ pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkSetLatencyMarkerNV" => hook_vkSetLatencyMarkerNV as *const (),
             b"vkSetLatencySleepModeNV" => hook_vkSetLatencySleepModeNV as *const (),
             b"vkSetLocalDimmingAMD" => hook_vkSetLocalDimmingAMD as *const (),
-            b"vkSetPrivateData" => hook_vkSetPrivateData as *const (),
+            b"vkSetPrivateData" | b"vkSetPrivateDataEXT" => hook_vkSetPrivateData as *const (),
             b"vkTransitionImageLayoutEXT" => hook_vkTransitionImageLayoutEXT as *const (),
-            b"vkTrimCommandPool" => hook_vkTrimCommandPool as *const (),
+            b"vkTrimCommandPool" | b"vkTrimCommandPoolKHR" => hook_vkTrimCommandPool as *const (),
             b"vkUninitializePerformanceApiINTEL" => hook_vkUninitializePerformanceApiINTEL as *const (),
-            b"vkUpdateDescriptorSetWithTemplate" => hook_vkUpdateDescriptorSetWithTemplate as *const (),
+            b"vkUpdateDescriptorSetWithTemplate" | b"vkUpdateDescriptorSetWithTemplateKHR" => hook_vkUpdateDescriptorSetWithTemplate as *const (),
             b"vkUpdateDescriptorSets" => hook_vkUpdateDescriptorSets as *const (),
             b"vkUpdateVideoSessionParametersKHR" => hook_vkUpdateVideoSessionParametersKHR as *const (),
             b"vkWaitForPresentKHR" => hook_vkWaitForPresentKHR as *const (),
