@@ -239,3 +239,18 @@ scene pass's attachments to tell G-buffer from lighting passes.
   not visibly active in that run (see above), so inconclusive.
 - Bench: slow loads can leave the game on "PRESS ANY KEY" while commands per
   frame are already high; check for the loading screen before READY.
+- SOLVED (2026-12-17 05:18): Metro quad view renders a correct 2x inner view
+  on the iGPU (target/live/quad-metro.png), 100 % of scene binds zoomed, no
+  device loss. Two root causes:
+  1. The patch READ BACK the position output (OpLoad of an Output variable
+     written component by component by DXVK) - the AMD driver faults on that
+     (READ_INVALID 0xbeefdead...). Fix: scale the value at each STORE to the
+     position (x, y components by k; whole-vector stores fully).
+  2. Tessellated pipelines (Metro tessellates characters) write the final
+     position in the tessellation evaluation stage: patch the LAST geometry
+     stage (GS, else TES, else VS).
+  Also needed: keep DXVK's pipeline libraries (quad_keep_gpl), zoom the
+  pre-rasterization libraries and re-link, zoom only scene passes (853 wide
+  in Metro: quad_only_w) so the 2D overlay/upscale stay unzoomed.
+- Pass-index bisect results above were partly wrong (counter issue); the
+  store-time patch made them moot.

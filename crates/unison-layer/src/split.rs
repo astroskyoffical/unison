@@ -311,6 +311,7 @@ fn write_stats(tw: &Twin, s: &mut Split, lv: &crate::Live) {
             "readback_mb": twin::READBACK_BYTES.swap(0, Ordering::Relaxed) as f64 / 1e6 / s.stats.frames as f64,
             "mapped": mapped,
             "quad": crate::quad::status(),
+            "quad_coverage": crate::quad::coverage(),
             "settings": format!("{lv:?}"),
         });
         let tmp = path.with_extension("tmp");
@@ -355,8 +356,7 @@ pub unsafe fn before_present(tw: &Twin, game: &crate::gen::fns::DeviceFns, q: vk
     crate::quad::ON.store(lv.quad_on, Ordering::Relaxed);
     crate::quad::ONLY_W.store(lv.quad_only_w as u64, Ordering::Relaxed);
     crate::quad::MAX_PASS.store(lv.quad_max_pass as u64, Ordering::Relaxed);
-    // Pass numbering restarts each frame; log one frame's passes on request.
-    crate::quad::PASS_IDX.store(0, Ordering::Relaxed);
+    // Pass numbering restarts with each frame's recording (see quad.rs).
     {
         static LOGGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
         let on = crate::quad::LOG_PASSES.swap(false, Ordering::Relaxed);
@@ -612,6 +612,11 @@ pub fn is_scene_pass(w: u32, h: u32) -> bool {
     }
     let aspect = f.width as f64 / f.height as f64;
     ((w as f64 / h as f64) - aspect).abs() <= aspect * 0.01 && w * 2 >= f.width
+}
+
+/// A pass the size of the output frame.
+pub fn is_full_frame(w: u32, h: u32) -> bool {
+    frame().lock().unwrap().is_some_and(|f| f.width == w && f.height == h)
 }
 
 /// Clip rows of open passes, per game command buffer: (game, twin).

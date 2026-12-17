@@ -63,6 +63,13 @@ const SC_OUTPUT: u32 = 3;
 const SC_PUSH_CONSTANT: u32 = 9;
 const SC_STORAGE_BUFFER: u32 = 12;
 const EXEC_VERTEX: u32 = 0;
+const EXEC_TESS_EVAL: u32 = 2;
+const EXEC_GEOMETRY: u32 = 3;
+
+/// The stage that writes the final clip position.
+fn last_geometry_stage(model: u32) -> bool {
+    matches!(model, EXEC_VERTEX | EXEC_TESS_EVAL | EXEC_GEOMETRY)
+}
 
 fn insts(w: &[u32]) -> Vec<(usize, u32, usize)> {
     // (offset, opcode, word count)
@@ -86,7 +93,7 @@ pub fn is_3d_vertex(w: &[u32]) -> bool {
         return false;
     }
     let ins = insts(w);
-    let vertex = ins.iter().any(|&(o, op, _)| op == OP_ENTRY_POINT && w[o + 1] == EXEC_VERTEX);
+    let vertex = ins.iter().any(|&(o, op, _)| op == OP_ENTRY_POINT && last_geometry_stage(w[o + 1]));
     if !vertex {
         return false;
     }
@@ -102,8 +109,11 @@ pub fn is_3d_vertex(w: &[u32]) -> bool {
     })
 }
 
-/// The vertex shader with its final clip position zoomed:
-/// x' = k x + ox w, y' = k y + oy w, before every return of the entry point.
+/// The vertex shader with its clip position zoomed: x' = k x + ox w,
+/// y' = k y + oy w, applied where the position is STORED (never read back
+/// from the output: drivers can mishandle that). Component stores to x and
+/// y are scaled by k (a centred inner view needs no w); whole-vector stores
+/// get the full transform.
 pub fn zoom(w: &[u32], k: f32, ox: f32, oy: f32) -> Option<Vec<u32>> {
     if w.len() < 5 || w[0] != 0x0723_0203 {
         return None;
@@ -114,24 +124,25 @@ pub fn zoom(w: &[u32], k: f32, ox: f32, oy: f32) -> Option<Vec<u32>> {
         bound += 1;
         bound - 1
     };
-    let entry = ins.iter().find(|&&(o, op, _)| op == OP_ENTRY_POINT && w[o + 1] == EXEC_VERTEX).map(|&(o, _, _)| w[o + 2])?;
-
-    // Types and the position output.
+    if !ins.iter().any(|&(o, op, _)| op == OP_ENTRY_POINT && last_geometry_stage(w[o + 1])) {
+        return None;
+    }
     let mut float_t = None;
-    let mut int_t = None;
     let mut vec4_t = None;
-    let mut ptr_out_vec4 = None;
-    let mut pos_var = None; // a variable decorated BuiltIn Position
-    let mut pos_member: Option<(u32, u32)> = None; // (struct type, member)
-    let mut ptr_types: HashMap<u32, (u32, u32)> = HashMap::new(); // id -> (storage class, pointee)
-    let mut vars: Vec<(u32, u32, u32)> = Vec::new(); // (id, pointer type, storage class)
+    let mut pos_var = None;
+    let mut pos_member: Option<(u32, u32)> = None;
+    let mut ptr_types: HashMap<u32, (u32, u32)> = HashMap::new();
+    let mut vars: Vec<(u32, u32, u32)> = Vec::new();
+    let mut consts: HashMap<u32, u32> = HashMap::new();
     let mut first_fn = None;
     for &(o, op, n) in &ins {
         match op {
             OP_TYPE_FLOAT if w[o + 2] == 32 => float_t = float_t.or(Some(w[o + 1])),
-            OP_TYPE_INT if w[o + 2] == 32 => int_t = int_t.or(Some(w[o + 1])),
             OP_TYPE_POINTER => {
                 ptr_types.insert(w[o + 1], (w[o + 2], w[o + 3]));
+            }
+            OP_CONSTANT if n == 4 => {
+                consts.insert(w[o + 2], w[o + 3]);
             }
             OP_VARIABLE => vars.push((w[o + 2], w[o + 1], w[o + 3])),
             OP_DECORATE if n >= 4 && w[o + 2] == DEC_BUILTIN && w[o + 3] == BUILTIN_POSITION => pos_var = Some(w[o + 1]),
@@ -147,26 +158,45 @@ pub fn zoom(w: &[u32], k: f32, ox: f32, oy: f32) -> Option<Vec<u32>> {
         }
     }
     let vec4_t = vec4_t?;
-    for (&id, &(sc, pointee)) in &ptr_types {
-        if sc == SC_OUTPUT && pointee == vec4_t {
-            ptr_out_vec4 = Some(id);
+    let first_fn = first_fn?;
+    let _ = (OP_TYPE_INT, OP_TYPE_STRUCT, OP_FUNCTION_END, OP_RETURN, OP_LOAD, SC_OUTPUT);
+
+    // Pointers that address the position: the whole vec4, or component c.
+    let pos_var = pos_var.filter(|v| vars.iter().any(|x| x.0 == *v && x.2 == SC_OUTPUT));
+    let block = pos_member.and_then(|(st, m)| vars.iter().find(|x| x.2 == SC_OUTPUT && ptr_types.get(&x.1).map(|p| p.1) == Some(st)).map(|x| (x.0, m)));
+    if pos_var.is_none() && block.is_none() {
+        return None;
+    }
+    let mut whole: Vec<u32> = pos_var.into_iter().collect();
+    let mut comp: HashMap<u32, u32> = HashMap::new(); // pointer -> component
+    for &(o, op, n) in &ins {
+        if op != OP_ACCESS_CHAIN && op != OP_IN_BOUNDS_ACCESS_CHAIN {
+            continue;
+        }
+        let (res, base) = (w[o + 2], w[o + 3]);
+        let idx: Vec<Option<u32>> = (4..n).map(|i| consts.get(&w[o + i]).copied()).collect();
+        if Some(base) == pos_var {
+            if let [Some(c)] = idx[..] {
+                comp.insert(res, c);
+            }
+        } else if let Some((bv, m)) = block {
+            if base == bv {
+                match idx[..] {
+                    [Some(mm)] if mm == m => whole.push(res),
+                    [Some(mm), Some(c)] if mm == m => {
+                        comp.insert(res, c);
+                    }
+                    _ => {}
+                }
+            }
         }
     }
-    let first_fn = first_fn?;
 
-    // New global declarations (before the first function).
+    // Constants k, ox, oy.
     let mut decl: Vec<u32> = Vec::new();
     let push = |v: &mut Vec<u32>, op: u32, args: &[u32]| {
         v.push(((args.len() as u32 + 1) << 16) | op);
         v.extend_from_slice(args);
-    };
-    let ptr_out_vec4 = match ptr_out_vec4 {
-        Some(p) => p,
-        None => {
-            let p = fresh();
-            push(&mut decl, OP_TYPE_POINTER, &[p, SC_OUTPUT, vec4_t]);
-            p
-        }
     };
     let ck = fresh();
     push(&mut decl, OP_CONSTANT, &[float_t, ck, k.to_bits()]);
@@ -175,90 +205,54 @@ pub fn zoom(w: &[u32], k: f32, ox: f32, oy: f32) -> Option<Vec<u32>> {
     let cy = fresh();
     push(&mut decl, OP_CONSTANT, &[float_t, cy, oy.to_bits()]);
 
-    // How to reach the position: the decorated variable, or member m of an
-    // output block variable.
-    enum Pos {
-        Var(u32),
-        Member(u32, u32), // block variable, index constant id
-    }
-    let pos = if let Some(v) = pos_var.filter(|v| vars.iter().any(|x| x.0 == *v && x.2 == SC_OUTPUT)) {
-        Pos::Var(v)
-    } else if let Some((st, m)) = pos_member {
-        let block = vars.iter().find(|x| x.2 == SC_OUTPUT && ptr_types.get(&x.1).map(|p| p.1) == Some(st))?.0;
-        let it = match int_t {
-            Some(t) => t,
-            None => {
-                let t = fresh();
-                push(&mut decl, OP_TYPE_INT, &[t, 32, 0]);
-                t
-            }
-        };
-        let cm = fresh();
-        push(&mut decl, OP_CONSTANT, &[it, cm, m]);
-        Pos::Member(block, cm)
-    } else {
-        return None;
-    };
-    let _ = OP_TYPE_STRUCT;
-
-    // The entry point function's range.
-    let mut f0 = None;
-    let mut f1 = None;
-    for &(o, op, _) in &ins {
-        if op == OP_FUNCTION && w[o + 2] == entry {
-            f0 = Some(o);
-        }
-        if op == OP_FUNCTION_END && f0.is_some() && f1.is_none() && o > f0.unwrap() {
-            f1 = Some(o);
-        }
-    }
-    let (f0, f1) = (f0?, f1?);
-
     let mut out: Vec<u32> = Vec::with_capacity(w.len() + 64);
     out.extend_from_slice(&w[..first_fn]);
     out.extend_from_slice(&decl);
-    let mut last = first_fn;
     let mut patched = 0;
-    for &(o, op, _) in &ins {
-        if o < first_fn || op != OP_RETURN || o < f0 || o > f1 {
+    for &(o, op, n) in &ins {
+        if o < first_fn {
             continue;
         }
-        out.extend_from_slice(&w[last..o]);
-        let mut code = Vec::new();
-        let pp = match pos {
-            Pos::Var(v) => v,
-            Pos::Member(block, cm) => {
-                let p = fresh();
-                push(&mut code, OP_ACCESS_CHAIN, &[ptr_out_vec4, p, block, cm]);
-                p
+        if op == OP_STORE && n >= 3 {
+            let (ptr, val) = (w[o + 1], w[o + 2]);
+            if let Some(&c) = comp.get(&ptr) {
+                if c == 0 || c == 1 {
+                    let nv = fresh();
+                    push(&mut out, OP_FMUL, &[float_t, nv, val, ck]);
+                    let mut st = w[o..o + n].to_vec();
+                    st[2] = nv;
+                    out.extend_from_slice(&st);
+                    patched += 1;
+                    continue;
+                }
+            } else if whole.contains(&ptr) {
+                let (x, y, wv) = (fresh(), fresh(), fresh());
+                push(&mut out, OP_COMPOSITE_EXTRACT, &[float_t, x, val, 0]);
+                push(&mut out, OP_COMPOSITE_EXTRACT, &[float_t, y, val, 1]);
+                push(&mut out, OP_COMPOSITE_EXTRACT, &[float_t, wv, val, 3]);
+                let (xk, xo, nx) = (fresh(), fresh(), fresh());
+                push(&mut out, OP_FMUL, &[float_t, xk, x, ck]);
+                push(&mut out, OP_FMUL, &[float_t, xo, wv, cx]);
+                push(&mut out, OP_FADD, &[float_t, nx, xk, xo]);
+                let (yk, yo, ny) = (fresh(), fresh(), fresh());
+                push(&mut out, OP_FMUL, &[float_t, yk, y, ck]);
+                push(&mut out, OP_FMUL, &[float_t, yo, wv, cy]);
+                push(&mut out, OP_FADD, &[float_t, ny, yk, yo]);
+                let (p1, p2) = (fresh(), fresh());
+                push(&mut out, OP_COMPOSITE_INSERT, &[vec4_t, p1, nx, val, 0]);
+                push(&mut out, OP_COMPOSITE_INSERT, &[vec4_t, p2, ny, p1, 1]);
+                let mut st = w[o..o + n].to_vec();
+                st[2] = p2;
+                out.extend_from_slice(&st);
+                patched += 1;
+                continue;
             }
-        };
-        let p = fresh();
-        push(&mut code, OP_LOAD, &[vec4_t, p, pp]);
-        let (x, y, wv) = (fresh(), fresh(), fresh());
-        push(&mut code, OP_COMPOSITE_EXTRACT, &[float_t, x, p, 0]);
-        push(&mut code, OP_COMPOSITE_EXTRACT, &[float_t, y, p, 1]);
-        push(&mut code, OP_COMPOSITE_EXTRACT, &[float_t, wv, p, 3]);
-        let (xk, xo, nx) = (fresh(), fresh(), fresh());
-        push(&mut code, OP_FMUL, &[float_t, xk, x, ck]);
-        push(&mut code, OP_FMUL, &[float_t, xo, wv, cx]);
-        push(&mut code, OP_FADD, &[float_t, nx, xk, xo]);
-        let (yk, yo, ny) = (fresh(), fresh(), fresh());
-        push(&mut code, OP_FMUL, &[float_t, yk, y, ck]);
-        push(&mut code, OP_FMUL, &[float_t, yo, wv, cy]);
-        push(&mut code, OP_FADD, &[float_t, ny, yk, yo]);
-        let (p1, p2) = (fresh(), fresh());
-        push(&mut code, OP_COMPOSITE_INSERT, &[vec4_t, p1, nx, p, 0]);
-        push(&mut code, OP_COMPOSITE_INSERT, &[vec4_t, p2, ny, p1, 1]);
-        push(&mut code, OP_STORE, &[pp, p2]);
-        out.extend_from_slice(&code);
-        last = o;
-        patched += 1;
+        }
+        out.extend_from_slice(&w[o..o + n]);
     }
     if patched == 0 {
         return None;
     }
-    out.extend_from_slice(&w[last..]);
     out[3] = bound;
     Some(out)
 }
@@ -324,26 +318,35 @@ pub unsafe extern "system" fn create_graphics_pipelines(
         // Linked from libraries: re-link with the zoomed vertex library.
         if gi.stage_count == 0 {
             if has_library_chain(gi.p_next) {
-                link_variant(tw, gi, *out.add(i));
+                if !link_variant(tw, gi, *out.add(i)) {
+                    note_why(*out.add(i), "linked, no zoomed library among its libraries");
+                }
+            } else {
+                note_why(*out.add(i), "no stages and no libraries");
             }
             continue;
         }
         let stages = std::slice::from_raw_parts(gi.p_stages, gi.stage_count as usize);
         // Only plain vertex + fragment pipelines (no geometry/tessellation).
-        if stages.iter().any(|s| !matches!(s.stage, vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT)) {
-            SKIPPED.fetch_add(1, Ordering::Relaxed);
+        // The last stage before rasterisation writes the final position:
+        // geometry, else tessellation evaluation, else vertex.
+        let pick = |f: vk::ShaderStageFlags| stages.iter().position(|s| s.stage == f);
+        let Some(vi) = pick(vk::ShaderStageFlags::GEOMETRY).or_else(|| pick(vk::ShaderStageFlags::TESSELLATION_EVALUATION)).or_else(|| pick(vk::ShaderStageFlags::VERTEX)) else {
+            note_why(*out.add(i), "no vertex stage (fragment-only library)");
             continue;
-        }
-        let Some(vi) = stages.iter().position(|s| s.stage == vk::ShaderStageFlags::VERTEX) else { continue };
+        };
         let Some(code) = stage_code(&stages[vi]) else {
             SKIPPED.fetch_add(1, Ordering::Relaxed);
+            note_why(*out.add(i), "vertex code not found");
             continue;
         };
         if !is_3d_vertex(&code) {
+            note_why(*out.add(i), "vertex shader not 3D");
             continue;
         }
         let Some(zoomed) = zoom(&code, k, ox, oy) else {
             SKIPPED.fetch_add(1, Ordering::Relaxed);
+            note_why(*out.add(i), "zoom patch found no position store");
             continue;
         };
         dump(&zoomed);
@@ -424,6 +427,15 @@ unsafe fn rebind(tw: &Twin, cb: vk::CommandBuffer, st: &mut CbState) {
     }
     let want_zoom = ON.load(Ordering::Relaxed) && st.scene;
     let var = if want_zoom { variants().lock().unwrap().get(&st.pipeline).copied() } else { None };
+    if want_zoom {
+        if var.is_some() {
+            BIND_ZOOMED.fetch_add(1, Ordering::Relaxed);
+        } else {
+            BIND_PLAIN.fetch_add(1, Ordering::Relaxed);
+            let why = why_not().lock().unwrap().get(&st.pipeline).cloned().unwrap_or_else(|| "never seen at creation".into());
+            *MISS_REASONS.lock().unwrap().entry(why).or_insert(0) += 1;
+        }
+    }
     let Some(tb) = twin::twin_cb(tw, cb) else { return };
     let tp = match var {
         Some(v) => v,
@@ -453,6 +465,7 @@ pub unsafe extern "system" fn cmd_bind_pipeline(cb: vk::CommandBuffer, bp: vk::P
 
 /// Scene passes recorded since the last present (diagnostic numbering).
 pub static PASS_IDX: AtomicU64 = AtomicU64::new(0);
+static LAST_FULL: AtomicBool = AtomicBool::new(false);
 /// Diagnostic: zoom only scene passes with index < this (0 = all).
 pub static MAX_PASS: AtomicU64 = AtomicU64::new(0);
 /// Log one frame's scene passes when set.
@@ -465,6 +478,15 @@ pub unsafe fn pass_begin(cb: vk::CommandBuffer, w: u32, h: u32, desc: &str) {
     let only = ONLY_W.load(Ordering::Relaxed) as u32;
     let mut scene = crate::split::is_scene_pass(w, h) && (only == 0 || only == w);
     if crate::split::is_scene_pass(w, h) {
+        // A new frame's recording starts with an internal-resolution scene
+        // pass after the previous frame's full-resolution passes.
+        let full = crate::split::is_full_frame(w, h);
+        if !full && LAST_FULL.swap(false, Ordering::Relaxed) {
+            PASS_IDX.store(0, Ordering::Relaxed);
+        }
+        if full {
+            LAST_FULL.store(true, Ordering::Relaxed);
+        }
         let idx = PASS_IDX.fetch_add(1, Ordering::Relaxed);
         let max = MAX_PASS.load(Ordering::Relaxed);
         if max != 0 && idx >= max {
@@ -532,7 +554,7 @@ pub unsafe extern "system" fn destroy_pipeline(dev: vk::Device, p: vk::Pipeline,
 
 /// A pipeline linked from libraries, one of which has a zoomed copy on the
 /// twin: link the twin's variant with the zoomed library swapped in.
-unsafe fn link_variant(tw: &Twin, gi: &vk::GraphicsPipelineCreateInfo, game_out: vk::Pipeline) {
+unsafe fn link_variant(tw: &Twin, gi: &vk::GraphicsPipelineCreateInfo, game_out: vk::Pipeline) -> bool {
     // The game's library list.
     let mut libs: &[vk::Pipeline] = &[];
     let mut p = gi.p_next as *const vk::BaseInStructure;
@@ -548,7 +570,7 @@ unsafe fn link_variant(tw: &Twin, gi: &vk::GraphicsPipelineCreateInfo, game_out:
         libs.iter().enumerate().filter_map(|(j, l)| v.get(&l.as_raw()).map(|z| (j, *z))).collect()
     };
     if swaps.is_empty() {
-        return;
+        return false;
     }
     let map = tw.map.lock().unwrap();
     let mut ar = twin::Arena::default();
@@ -573,9 +595,38 @@ unsafe fn link_variant(tw: &Twin, gi: &vk::GraphicsPipelineCreateInfo, game_out:
         variants().lock().unwrap().insert(game_out.as_raw(), pl.as_raw());
         VARIANTS.fetch_add(1, Ordering::Relaxed);
         LINKED.fetch_add(1, Ordering::Relaxed);
+        true
     } else {
         SKIPPED.fetch_add(1, Ordering::Relaxed);
+        note_why(game_out, "re-link failed");
+        false
     }
 }
 
 pub static LINKED: AtomicU64 = AtomicU64::new(0);
+
+
+pub static BIND_ZOOMED: AtomicU64 = AtomicU64::new(0);
+pub static BIND_PLAIN: AtomicU64 = AtomicU64::new(0);
+static MISS_REASONS: Mutex<std::collections::BTreeMap<String, u64>> = Mutex::new(std::collections::BTreeMap::new());
+
+/// Why a game pipeline has no zoomed variant (recorded at creation).
+fn why_not() -> &'static Mutex<HashMap<u64, String>> {
+    static W: OnceLock<Mutex<HashMap<u64, String>>> = OnceLock::new();
+    W.get_or_init(Default::default)
+}
+
+fn note_why(p: vk::Pipeline, why: &str) {
+    why_not().lock().unwrap().insert(p.as_raw(), why.to_string());
+}
+
+/// Binds in scene passes with the zoom on: zoomed vs without a variant,
+/// and why (written to the stats; counters reset).
+pub fn coverage() -> String {
+    let z = BIND_ZOOMED.swap(0, Ordering::Relaxed);
+    let p = BIND_PLAIN.swap(0, Ordering::Relaxed);
+    let mut m = MISS_REASONS.lock().unwrap();
+    let reasons: Vec<String> = m.iter().map(|(k, v)| format!("{k}: {v}")).collect();
+    m.clear();
+    format!("scene binds zoomed {z}, without variant {p} [{}]", reasons.join("; "))
+}
