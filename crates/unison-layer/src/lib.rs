@@ -668,7 +668,7 @@ fn twin_mode() -> Option<String> {
     std::env::var("UNISON_TWIN")
         .ok()
         .or_else(|| settings().twin.clone())
-        .filter(|v| v == "igpu" || v == "same")
+        .filter(|v| v == "igpu" || v == "dgpu" || v == "same")
 }
 
 /// Add a line to the live status log (used by the twin code).

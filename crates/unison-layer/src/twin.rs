@@ -2124,8 +2124,31 @@ pub struct Probe {
     pub exts: Vec<String>,
 }
 
+/// Which GPU hosts the twin, from the devices in Vulkan order.
+/// "same": the game's GPU (the layer may have renamed it, so the first
+/// discrete also counts). "igpu": the integrated GPU, else any other non-CPU
+/// GPU. "dgpu": a discrete GPU that is not the game's. Vulkan lists discrete
+/// cards before the iGPU, so "igpu" must look for integrated first, or a
+/// second discrete card would win.
+pub fn pick_twin(
+    devices: &[(vk::PhysicalDeviceType, String)],
+    game_gpu_name: &str,
+    which: &str,
+) -> Option<usize> {
+    let find = |f: &dyn Fn(vk::PhysicalDeviceType, &str) -> bool| {
+        devices.iter().position(|(t, n)| f(*t, n))
+    };
+    let other =
+        |t: vk::PhysicalDeviceType, n: &str| t != vk::PhysicalDeviceType::CPU && n != game_gpu_name;
+    match which {
+        "same" => find(&|t, n| n == game_gpu_name || t == vk::PhysicalDeviceType::DISCRETE_GPU),
+        "dgpu" => find(&|t, n| t == vk::PhysicalDeviceType::DISCRETE_GPU && other(t, n)),
+        _ => find(&|t, _| t == vk::PhysicalDeviceType::INTEGRATED_GPU).or_else(|| find(&other)),
+    }
+}
+
 /// The twin's own instance and GPU (created once; all layers disabled so
-/// Unison does not load into itself). `which`: "igpu" or "same".
+/// Unison does not load into itself). `which`: "igpu", "dgpu" or "same".
 pub fn probe(game_gpu_name: &str, which: &str) -> Option<&'static Probe> {
     static P: OnceLock<Option<Probe>> = OnceLock::new();
     P.get_or_init(|| unsafe {
@@ -2218,16 +2241,8 @@ pub fn probe(game_gpu_name: &str, which: &str) -> Option<&'static Probe> {
                     .unwrap_or_default(),
             )
         };
-        let pd = pds.iter().copied().find(|&pd| {
-            let (t, n) = info(pd);
-            if which == "same" {
-                // The game's GPU (the layer may have renamed it for the game).
-                n == game_gpu_name || t == vk::PhysicalDeviceType::DISCRETE_GPU
-            } else {
-                t == vk::PhysicalDeviceType::INTEGRATED_GPU
-                    || (t != vk::PhysicalDeviceType::CPU && n != game_gpu_name)
-            }
-        })?;
+        let devices: Vec<_> = pds.iter().map(|&pd| info(pd)).collect();
+        let pd = pds[pick_twin(&devices, game_gpu_name, which)?];
         let name = info(pd).1;
         let exts = instance
             .enumerate_device_extension_properties(pd)
@@ -3629,5 +3644,56 @@ pub static NULLED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 fn note_null(what: String) {
     if NULLED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < 12 {
         crate::log_line(format!("Twin GPU: descriptor {what}"));
+    }
+}
+
+#[cfg(test)]
+mod pick_twin_tests {
+    use super::*;
+    use vk::PhysicalDeviceType as T;
+
+    /// This machine since the 5070 went in, in Vulkan order.
+    fn rig() -> Vec<(T, String)> {
+        vec![
+            (T::DISCRETE_GPU, "NVIDIA GeForce RTX 5080".into()),
+            (T::DISCRETE_GPU, "NVIDIA GeForce RTX 5070".into()),
+            (T::INTEGRATED_GPU, "AMD Radeon(TM) Graphics".into()),
+        ]
+    }
+
+    #[test]
+    fn igpu_picks_integrated_even_after_a_second_discrete() {
+        assert_eq!(
+            pick_twin(&rig(), "NVIDIA GeForce RTX 5080", "igpu"),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn dgpu_picks_the_other_discrete() {
+        assert_eq!(
+            pick_twin(&rig(), "NVIDIA GeForce RTX 5080", "dgpu"),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn same_picks_the_game_gpu() {
+        assert_eq!(
+            pick_twin(&rig(), "NVIDIA GeForce RTX 5080", "same"),
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn igpu_without_integrated_falls_back_to_another_gpu() {
+        let d = &rig()[..2];
+        assert_eq!(pick_twin(d, "NVIDIA GeForce RTX 5080", "igpu"), Some(1));
+    }
+
+    #[test]
+    fn dgpu_with_one_discrete_finds_nothing() {
+        let d = vec![rig()[0].clone(), rig()[2].clone()];
+        assert_eq!(pick_twin(&d, "NVIDIA GeForce RTX 5080", "dgpu"), None);
     }
 }
