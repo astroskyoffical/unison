@@ -40,9 +40,14 @@ pub struct Scan {
 impl Scan {
     pub fn summary(&self) -> String {
         if self.apis.is_empty() {
-            return "No graphics API found in the executable (it may load one from another file)".into();
+            return "No graphics API found in the executable (it may load one from another file)"
+                .into();
         }
-        self.apis.iter().map(|a| a.label()).collect::<Vec<_>>().join(", ")
+        self.apis
+            .iter()
+            .map(|a| a.label())
+            .collect::<Vec<_>>()
+            .join(", ")
     }
 
     pub fn multi_gpu_hint(&self) -> &'static str {
@@ -81,7 +86,9 @@ pub fn scan_bytes(bytes: &[u8]) -> Scan {
         }
     }
     scan.nvapi = contains(&lower, b"nvapi64.dll") || contains(&lower, b"nvapi.dll");
-    scan.ags = contains(&lower, b"amd_ags_x64.dll") || contains(&lower, b"amd_ags_x86.dll") || contains(&lower, b"atidxx");
+    scan.ags = contains(&lower, b"amd_ags_x64.dll")
+        || contains(&lower, b"amd_ags_x86.dll")
+        || contains(&lower, b"atidxx");
     scan
 }
 
@@ -107,6 +114,9 @@ mod tests {
     fn empty_binary() {
         let s = scan_bytes(b"MZ");
         assert!(s.apis.is_empty());
-        assert_eq!(s.multi_gpu_hint(), "No SLI or CrossFire libraries: automatic mode");
+        assert_eq!(
+            s.multi_gpu_hint(),
+            "No SLI or CrossFire libraries: automatic mode"
+        );
     }
 }

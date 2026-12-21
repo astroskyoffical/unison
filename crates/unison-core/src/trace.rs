@@ -42,7 +42,12 @@ pub enum Format {
 impl Format {
     pub fn bytes_per_pixel(self) -> u32 {
         match self {
-            Format::Rgba8 | Format::Rgb10a2 | Format::R11g11b10f | Format::R32f | Format::D32f | Format::D24s8 => 4,
+            Format::Rgba8
+            | Format::Rgb10a2
+            | Format::R11g11b10f
+            | Format::R32f
+            | Format::D32f
+            | Format::D24s8 => 4,
             Format::Rgba16f => 8,
             Format::Rg16f => 4,
             Format::R16f => 2,
@@ -100,7 +105,10 @@ impl Resource {
         if let Some(b) = self.bytes {
             return b;
         }
-        let base = self.width as u64 * self.height as u64 * self.format.bytes_per_pixel() as u64 * self.layers as u64;
+        let base = self.width as u64
+            * self.height as u64
+            * self.format.bytes_per_pixel() as u64
+            * self.layers as u64;
         if self.mips > 1 {
             base * 4 / 3
         } else {

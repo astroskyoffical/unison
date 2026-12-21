@@ -35,7 +35,9 @@ pub enum Codec {
     /// PyroWave wavelet codec (lossy, GPU compute): only for the presented
     /// image, at a fixed bit rate. Not run here; its size follows from the
     /// bit rate.
-    PyroWave { mbit_per_s: u32 },
+    PyroWave {
+        mbit_per_s: u32,
+    },
 }
 
 impl Codec {
@@ -68,7 +70,14 @@ pub struct CodecSpeeds {
 
 impl Default for CodecSpeeds {
     fn default() -> Self {
-        CodecSpeeds { squeeze_gbps: 400.0, med_encode_gbps: 120.0, med_decode_gbps: 120.0, xor_gbps: 300.0, pyrowave_4k_ms: 0.4, measured: false }
+        CodecSpeeds {
+            squeeze_gbps: 400.0,
+            med_encode_gbps: 120.0,
+            med_decode_gbps: 120.0,
+            xor_gbps: 300.0,
+            pyrowave_4k_ms: 0.4,
+            measured: false,
+        }
     }
 }
 
@@ -79,11 +88,17 @@ impl CodecSpeeds {
         match codec {
             Codec::Raw => (0.0, 0.0),
             Codec::Squeeze => (gb / self.squeeze_gbps * 1e3, gb / self.squeeze_gbps * 1e3),
-            Codec::MedPack => (gb / self.med_encode_gbps * 1e3, gb / self.med_decode_gbps * 1e3),
+            Codec::MedPack => (
+                gb / self.med_encode_gbps * 1e3,
+                gb / self.med_decode_gbps * 1e3,
+            ),
             Codec::XorPack => (gb / self.xor_gbps * 1e3, gb / self.xor_gbps * 1e3),
             Codec::PyroWave { .. } => {
                 let scale = raw_bytes as f64 / (3840.0 * 2160.0 * 4.0);
-                (self.pyrowave_4k_ms / 2.0 * scale, self.pyrowave_4k_ms / 2.0 * scale)
+                (
+                    self.pyrowave_4k_ms / 2.0 * scale,
+                    self.pyrowave_4k_ms / 2.0 * scale,
+                )
             }
         }
     }
@@ -109,7 +124,8 @@ impl<'a> ImageView<'a> {
         }
     }
     fn word(&self, x: u32, y: u32, c: u32) -> u32 {
-        let i = ((y * self.width + x) * self.channels as u32 + c) as usize * self.word_bytes as usize;
+        let i =
+            ((y * self.width + x) * self.channels as u32 + c) as usize * self.word_bytes as usize;
         let mut v = 0u32;
         for b in 0..self.word_bytes as usize {
             v |= (self.data[i + b] as u32) << (8 * b);
@@ -117,7 +133,11 @@ impl<'a> ImageView<'a> {
         v
     }
     fn valid(&self) -> bool {
-        self.data.len() == self.width as usize * self.height as usize * self.channels as usize * self.word_bytes as usize
+        self.data.len()
+            == self.width as usize
+                * self.height as usize
+                * self.channels as usize
+                * self.word_bytes as usize
     }
 }
 
@@ -190,7 +210,11 @@ fn zigzag(diff: u32, bits: u32) -> u64 {
 }
 
 fn unzigzag(z: u64, bits: u32, mask: u32) -> u32 {
-    let s: i64 = if z & 1 == 0 { (z >> 1) as i64 } else { -(((z + 1) >> 1) as i64) };
+    let s: i64 = if z & 1 == 0 {
+        (z >> 1) as i64
+    } else {
+        -(((z + 1) >> 1) as i64)
+    };
     let _ = bits;
     (s as u32) & mask
 }
@@ -206,7 +230,11 @@ struct BitWriter {
 }
 impl BitWriter {
     fn new() -> Self {
-        BitWriter { out: Vec::new(), acc: 0, n: 0 }
+        BitWriter {
+            out: Vec::new(),
+            acc: 0,
+            n: 0,
+        }
     }
     fn put(&mut self, v: u64, bits: u32) {
         if bits == 0 {
@@ -244,7 +272,12 @@ struct BitReader<'a> {
 }
 impl<'a> BitReader<'a> {
     fn new(data: &'a [u8]) -> Self {
-        BitReader { data, pos: 0, acc: 0, n: 0 }
+        BitReader {
+            data,
+            pos: 0,
+            acc: 0,
+            n: 0,
+        }
     }
     fn get(&mut self, bits: u32) -> Option<u64> {
         if bits == 0 {
@@ -323,7 +356,9 @@ pub fn med_pack_encode(img: &ImageView) -> Vec<u8> {
     let mut zz = Vec::with_capacity((TILE * TILE) as usize);
     for (x0, y0, tw, th) in tiles(img.width, img.height) {
         for c in 0..img.channels as u32 {
-            let v = |x: u32, y: u32| to_ordered(img.word(x0 + x, y0 + y, c), img.word_bytes, img.float, mask);
+            let v = |x: u32, y: u32| {
+                to_ordered(img.word(x0 + x, y0 + y, c), img.word_bytes, img.float, mask)
+            };
             zz.clear();
             for y in 0..th {
                 for x in 0..tw {
@@ -336,7 +371,12 @@ pub fn med_pack_encode(img: &ImageView) -> Vec<u8> {
             }
             let nb = best_width(&zz, bits);
             let limit = if nb >= 64 { u64::MAX } else { (1u64 << nb) - 1 };
-            let exceptions: Vec<(usize, u64)> = zz.iter().copied().enumerate().filter(|&(_, z)| z > limit).collect();
+            let exceptions: Vec<(usize, u64)> = zz
+                .iter()
+                .copied()
+                .enumerate()
+                .filter(|&(_, z)| z > limit)
+                .collect();
             bw.put(nb as u64, 6);
             bw.put(v(0, 0) as u64, bits);
             bw.put(exceptions.len() as u64, 6);
@@ -374,7 +414,11 @@ fn best_width(zz: &[u64], bits: u32) -> u32 {
 pub fn med_pack_decode(data: &[u8]) -> Option<Vec<u8>> {
     let h = read_header(data, b"UMP1")?;
     let bits = h.wb as u32 * 8;
-    let mask = if h.wb == 4 { u32::MAX } else { (1u32 << bits) - 1 };
+    let mask = if h.wb == 4 {
+        u32::MAX
+    } else {
+        (1u32 << bits) - 1
+    };
     let mut out = vec![0u8; h.width as usize * h.height as usize * h.ch as usize * h.wb as usize];
     let mut br = BitReader::new(&data[HEADER..]);
     let mut tile = vec![0u32; (TILE * TILE) as usize];
@@ -403,7 +447,8 @@ pub fn med_pack_decode(data: &[u8]) -> Option<Vec<u8>> {
                     let pred = predict(x, y, mask, |x, y| tile[(y * TILE + x) as usize]);
                     let z = zz[k];
                     k += 1;
-                    tile[(y * TILE + x) as usize] = pred.wrapping_add(unzigzag(z, bits, mask)) & mask;
+                    tile[(y * TILE + x) as usize] =
+                        pred.wrapping_add(unzigzag(z, bits, mask)) & mask;
                 }
             }
             for y in 0..th {
@@ -430,7 +475,9 @@ pub fn xor_pack_encode(img: &ImageView, prev: &[u8]) -> Vec<u8> {
             vals.clear();
             for y in 0..th {
                 for x in 0..tw {
-                    vals.push((img.word(x0 + x, y0 + y, c) ^ prev_img.word(x0 + x, y0 + y, c)) as u64);
+                    vals.push(
+                        (img.word(x0 + x, y0 + y, c) ^ prev_img.word(x0 + x, y0 + y, c)) as u64,
+                    );
                 }
             }
             let nb = vals.iter().map(|&v| bits_for(v)).max().unwrap_or(0);
@@ -450,7 +497,14 @@ pub fn xor_pack_decode(data: &[u8], prev: &[u8]) -> Option<Vec<u8>> {
     if out.len() != h.width as usize * h.height as usize * h.ch as usize * h.wb as usize {
         return None;
     }
-    let prev_img = ImageView { data: prev, width: h.width, height: h.height, word_bytes: h.wb, channels: h.ch, float: h.float };
+    let prev_img = ImageView {
+        data: prev,
+        width: h.width,
+        height: h.height,
+        word_bytes: h.wb,
+        channels: h.ch,
+        float: h.float,
+    };
     let mut br = BitReader::new(&data[HEADER..]);
     for (x0, y0, tw, th) in tiles(h.width, h.height) {
         for c in 0..h.ch as u32 {
@@ -472,7 +526,9 @@ pub fn squeeze_encode(img: &ImageView) -> Vec<u8> {
     assert!(img.valid());
     let n = (img.width * img.height) as usize;
     let mut constant = vec![true; img.channels as usize];
-    let first: Vec<u32> = (0..img.channels as u32).map(|c| if n > 0 { img.word(0, 0, c) } else { 0 }).collect();
+    let first: Vec<u32> = (0..img.channels as u32)
+        .map(|c| if n > 0 { img.word(0, 0, c) } else { 0 })
+        .collect();
     for y in 0..img.height {
         for x in 0..img.width {
             for c in 0..img.channels as u32 {
@@ -483,7 +539,10 @@ pub fn squeeze_encode(img: &ImageView) -> Vec<u8> {
         }
     }
     let mut out = header(img, b"USQ1");
-    let mask_byte = constant.iter().enumerate().fold(0u8, |m, (i, &k)| m | ((k as u8) << i));
+    let mask_byte = constant
+        .iter()
+        .enumerate()
+        .fold(0u8, |m, (i, &k)| m | ((k as u8) << i));
     out.push(mask_byte);
     for (c, &k) in constant.iter().enumerate() {
         if k {
@@ -558,11 +617,26 @@ impl Measured {
 /// Run every lossless codec on a sample and check each one round-trips.
 pub fn measure(img: &ImageView, prev: Option<&[u8]>) -> Vec<Measured> {
     let raw = img.data.len() as u64;
-    let mut out = vec![Measured { codec: Codec::Raw, raw_bytes: raw, coded_bytes: raw, lossless_verified: true }];
+    let mut out = vec![Measured {
+        codec: Codec::Raw,
+        raw_bytes: raw,
+        coded_bytes: raw,
+        lossless_verified: true,
+    }];
     let sq = squeeze_encode(img);
-    out.push(Measured { codec: Codec::Squeeze, raw_bytes: raw, coded_bytes: sq.len() as u64, lossless_verified: squeeze_decode(&sq).as_deref() == Some(img.data) });
+    out.push(Measured {
+        codec: Codec::Squeeze,
+        raw_bytes: raw,
+        coded_bytes: sq.len() as u64,
+        lossless_verified: squeeze_decode(&sq).as_deref() == Some(img.data),
+    });
     let mp = med_pack_encode(img);
-    out.push(Measured { codec: Codec::MedPack, raw_bytes: raw, coded_bytes: mp.len() as u64, lossless_verified: med_pack_decode(&mp).as_deref() == Some(img.data) });
+    out.push(Measured {
+        codec: Codec::MedPack,
+        raw_bytes: raw,
+        coded_bytes: mp.len() as u64,
+        lossless_verified: med_pack_decode(&mp).as_deref() == Some(img.data),
+    });
     if let Some(prev) = prev.filter(|p| p.len() == img.data.len()) {
         let xp = xor_pack_encode(img, prev);
         out.push(Measured {
@@ -583,12 +657,25 @@ mod tests {
 
     fn view(data: &[u8], f: Format, w: u32, h: u32) -> ImageView<'_> {
         let (wb, ch, float) = f.words();
-        ImageView { data, width: w, height: h, word_bytes: wb, channels: ch, float }
+        ImageView {
+            data,
+            width: w,
+            height: h,
+            word_bytes: wb,
+            channels: ch,
+            float,
+        }
     }
 
     #[test]
     fn med_pack_round_trips_every_format() {
-        for f in [Format::D32f, Format::Rg16f, Format::Rgba16f, Format::Rgba8, Format::Rgb10a2] {
+        for f in [
+            Format::D32f,
+            Format::Rg16f,
+            Format::Rgba16f,
+            Format::Rgba8,
+            Format::Rgb10a2,
+        ] {
             // Odd sizes exercise partial edge tiles.
             let d = sample_data(f, 3, 37, 21);
             let img = view(&d, f, 37, 21);
@@ -606,13 +693,19 @@ mod tests {
             d.extend_from_slice(&f16_bits(-v * 2.0).to_le_bytes());
         }
         let img = view(&d, Format::Rg16f, 8, 8);
-        assert_eq!(med_pack_decode(&med_pack_encode(&img)).as_deref(), Some(&d[..]));
+        assert_eq!(
+            med_pack_decode(&med_pack_encode(&img)).as_deref(),
+            Some(&d[..])
+        );
         let mut d32 = Vec::new();
         for i in 0..100 {
             d32.extend_from_slice(&((i as f32 - 50.0) * 1.5e-3).to_le_bytes());
         }
         let img = view(&d32, Format::R32f, 10, 10);
-        assert_eq!(med_pack_decode(&med_pack_encode(&img)).as_deref(), Some(&d32[..]));
+        assert_eq!(
+            med_pack_decode(&med_pack_encode(&img)).as_deref(),
+            Some(&d32[..])
+        );
     }
 
     #[test]

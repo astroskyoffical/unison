@@ -31,8 +31,14 @@ pub enum Method {
 }
 
 impl Method {
-    pub const ALL: [Method; 6] =
-        [Method::HostStaged, Method::HostChunked, Method::HostZeroCopy, Method::P2pCopy, Method::P2pWrite, Method::P2pRead];
+    pub const ALL: [Method; 6] = [
+        Method::HostStaged,
+        Method::HostChunked,
+        Method::HostZeroCopy,
+        Method::P2pCopy,
+        Method::P2pWrite,
+        Method::P2pRead,
+    ];
     pub fn needs_p2p(self) -> bool {
         matches!(self, Method::P2pCopy | Method::P2pWrite | Method::P2pRead)
     }
@@ -155,7 +161,13 @@ fn ms(bytes: f64, gbps: f64) -> f64 {
 /// `touched` = share of the data the consumer actually reads (P2pRead only
 /// fetches that much). `producer_pass_ms` = how long the producing pass runs
 /// (P2pWrite spreads its writes over it).
-pub fn cost(link: &Link, method: Method, bytes: u64, touched: f64, producer_pass_ms: f64) -> Option<Cost> {
+pub fn cost(
+    link: &Link,
+    method: Method,
+    bytes: u64,
+    touched: f64,
+    producer_pass_ms: f64,
+) -> Option<Cost> {
     if !link.available(method) {
         return None;
     }
@@ -164,7 +176,11 @@ pub fn cost(link: &Link, method: Method, bytes: u64, touched: f64, producer_pass
     let sync = link.sync_us / 1e3;
     let chunk = (link.chunk_mb * 1e6).min(b);
     Some(match method {
-        Method::HostStaged => Cost { link_ms: 2.0 * ms(b, link.host_gbps) + 2.0 * setup + sync, producer_ms: 0.0, consumer_ms: 0.0 },
+        Method::HostStaged => Cost {
+            link_ms: 2.0 * ms(b, link.host_gbps) + 2.0 * setup + sync,
+            producer_ms: 0.0,
+            consumer_ms: 0.0,
+        },
         Method::HostChunked => Cost {
             link_ms: ms(b, link.host_gbps) + ms(chunk, link.host_gbps) + 2.0 * setup + sync,
             producer_ms: 0.0,
@@ -175,12 +191,24 @@ pub fn cost(link: &Link, method: Method, bytes: u64, touched: f64, producer_pass
             producer_ms: 0.0,
             consumer_ms: ms(b * touched, link.host_gbps),
         },
-        Method::P2pCopy => Cost { link_ms: ms(b, link.p2p_write_gbps?) + setup + sync, producer_ms: 0.0, consumer_ms: 0.0 },
+        Method::P2pCopy => Cost {
+            link_ms: ms(b, link.p2p_write_gbps?) + setup + sync,
+            producer_ms: 0.0,
+            consumer_ms: 0.0,
+        },
         Method::P2pWrite => {
             let write = ms(b, link.p2p_write_gbps?);
-            Cost { link_ms: sync, producer_ms: (write - producer_pass_ms).max(0.0), consumer_ms: 0.0 }
+            Cost {
+                link_ms: sync,
+                producer_ms: (write - producer_pass_ms).max(0.0),
+                consumer_ms: 0.0,
+            }
         }
-        Method::P2pRead => Cost { link_ms: sync, producer_ms: 0.0, consumer_ms: ms(b * touched, link.p2p_read_gbps?) },
+        Method::P2pRead => Cost {
+            link_ms: sync,
+            producer_ms: 0.0,
+            consumer_ms: ms(b * touched, link.p2p_read_gbps?),
+        },
     })
 }
 
@@ -197,7 +225,9 @@ pub struct Platform {
 #[cfg(windows)]
 pub fn detect_platform() -> Platform {
     use windows::core::w;
-    use windows::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RRF_RT_REG_EXPAND_SZ};
+    use windows::Win32::System::Registry::{
+        RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
+    };
     let mut size = 0u32;
     let found = unsafe {
         RegGetValueW(
@@ -210,12 +240,16 @@ pub fn detect_platform() -> Platform {
             Some(&mut size as *mut u32),
         )
     };
-    Platform { nvdriver_installed: found.is_ok() }
+    Platform {
+        nvdriver_installed: found.is_ok(),
+    }
 }
 
 #[cfg(not(windows))]
 pub fn detect_platform() -> Platform {
-    Platform { nvdriver_installed: false }
+    Platform {
+        nvdriver_installed: false,
+    }
 }
 
 #[cfg(test)]
@@ -230,8 +264,14 @@ mod tests {
         let staged = cost(&l, Method::HostStaged, MB66, 1.0, 1.0).unwrap();
         let chunked = cost(&l, Method::HostChunked, MB66, 1.0, 1.0).unwrap();
         // Two full hops vs about one hop.
-        assert!((staged.link_ms - (2.0 * 2.654208 + 0.04 + 0.04)).abs() < 1e-3, "{staged:?}");
-        assert!((chunked.link_ms - (2.654208 + 0.16 + 0.04 + 0.04)).abs() < 1e-3, "{chunked:?}");
+        assert!(
+            (staged.link_ms - (2.0 * 2.654208 + 0.04 + 0.04)).abs() < 1e-3,
+            "{staged:?}"
+        );
+        assert!(
+            (chunked.link_ms - (2.654208 + 0.16 + 0.04 + 0.04)).abs() < 1e-3,
+            "{chunked:?}"
+        );
         assert!(cost(&l, Method::P2pCopy, MB66, 1.0, 1.0).is_none());
     }
 

@@ -65,8 +65,11 @@ struct Acc {
 }
 
 pub fn classify(trace: &Trace) -> Vec<ResourceClass> {
-    let mut acc: std::collections::BTreeMap<u32, Acc> =
-        trace.resources.iter().map(|r| (r.id, Acc::default())).collect();
+    let mut acc: std::collections::BTreeMap<u32, Acc> = trace
+        .resources
+        .iter()
+        .map(|r| (r.id, Acc::default()))
+        .collect();
 
     for frame in &trace.frames {
         let mut written: std::collections::HashSet<u32> = Default::default();
@@ -82,7 +85,8 @@ pub fn classify(trace: &Trace) -> Vec<ResourceClass> {
             t += pass.gpu_ms;
             for a in &pass.accesses {
                 seen.insert(a.resource);
-                let reads = matches!(a.mode, AccessMode::Read | AccessMode::ReadWrite) && !a.discard;
+                let reads =
+                    matches!(a.mode, AccessMode::Read | AccessMode::ReadWrite) && !a.discard;
                 let writes = matches!(a.mode, AccessMode::Write | AccessMode::ReadWrite);
                 if reads && !written.contains(&a.resource) && read_first.insert(a.resource) {
                     first_read.insert(a.resource, (pi, start));
@@ -120,12 +124,16 @@ pub fn classify(trace: &Trace) -> Vec<ResourceClass> {
                 e.producer_ms += ms;
                 e.timing_frames += 1;
                 let pass = &frame.passes[pi];
-                e.self_dependent |= pass
-                    .accesses
-                    .iter()
-                    .any(|a| a.resource == id && matches!(a.mode, AccessMode::Read | AccessMode::ReadWrite) && !a.discard);
+                e.self_dependent |= pass.accesses.iter().any(|a| {
+                    a.resource == id
+                        && matches!(a.mode, AccessMode::Read | AccessMode::ReadWrite)
+                        && !a.discard
+                });
                 for a in &pass.accesses {
-                    if a.resource != id && matches!(a.mode, AccessMode::Read | AccessMode::ReadWrite) && !e.inputs.contains(&a.resource) {
+                    if a.resource != id
+                        && matches!(a.mode, AccessMode::Read | AccessMode::ReadWrite)
+                        && !e.inputs.contains(&a.resource)
+                    {
                         e.inputs.push(a.resource);
                     }
                 }
@@ -150,7 +158,9 @@ pub fn classify(trace: &Trace) -> Vec<ResourceClass> {
                 Class::FrameLocal
             };
             let consistent = match class {
-                Class::Temporal => e.frames_read_first == e.frames_seen && e.frames_written == e.frames_seen,
+                Class::Temporal => {
+                    e.frames_read_first == e.frames_seen && e.frames_written == e.frames_seen
+                }
                 Class::FrameLocal => e.frames_read_first == 0,
                 _ => true,
             };
@@ -206,9 +216,18 @@ mod tests {
     fn partial_writes_give_dirty_fraction() {
         let t = synthetic::taa_game(2);
         let c = classify(&t);
-        let id = t.resources.iter().find(|r| r.name == "ui_overlay").unwrap().id;
+        let id = t
+            .resources
+            .iter()
+            .find(|r| r.name == "ui_overlay")
+            .unwrap()
+            .id;
         let ui = c.iter().find(|x| x.resource == id).unwrap();
         assert_eq!(ui.class, Class::Temporal);
-        assert!((ui.dirty_fraction - 0.0625).abs() < 1e-9, "{}", ui.dirty_fraction);
+        assert!(
+            (ui.dirty_fraction - 0.0625).abs() < 1e-9,
+            "{}",
+            ui.dirty_fraction
+        );
     }
 }

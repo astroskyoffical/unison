@@ -70,7 +70,10 @@ impl GpuInfo {
     /// Stable key for the settings file: vendor, device and name. The LUID
     /// changes on reboot, so it is not used for saving.
     pub fn key(&self) -> String {
-        format!("{:04x}:{:04x}:{}", self.vendor_id, self.device_id, self.name)
+        format!(
+            "{:04x}:{:04x}:{}",
+            self.vendor_id, self.device_id, self.name
+        )
     }
 }
 
@@ -123,14 +126,21 @@ pub fn enumerate_dxgi() -> anyhow::Result<Vec<GpuInfo>> {
         if desc.Flags & (DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32) != 0 {
             continue;
         }
-        let luid = ((desc.AdapterLuid.HighPart as u32 as u64) << 32) | desc.AdapterLuid.LowPart as u64;
+        let luid =
+            ((desc.AdapterLuid.HighPart as u32 as u64) << 32) | desc.AdapterLuid.LowPart as u64;
         if !seen.insert(luid) {
             continue;
         }
-        let len = desc.Description.iter().position(|&c| c == 0).unwrap_or(desc.Description.len());
+        let len = desc
+            .Description
+            .iter()
+            .position(|&c| c == 0)
+            .unwrap_or(desc.Description.len());
         let (pci, kmt_type) = kmt::query(desc.AdapterLuid);
         out.push(GpuInfo {
-            name: String::from_utf16_lossy(&desc.Description[..len]).trim().to_string(),
+            name: String::from_utf16_lossy(&desc.Description[..len])
+                .trim()
+                .to_string(),
             vendor_id: desc.VendorId,
             device_id: desc.DeviceId,
             luid,
@@ -146,9 +156,10 @@ pub fn enumerate_dxgi() -> anyhow::Result<Vec<GpuInfo>> {
 #[cfg(windows)]
 mod kmt {
     use windows::Wdk::Graphics::Direct3D::{
-        D3DKMTCloseAdapter, D3DKMTOpenAdapterFromLuid, D3DKMTQueryAdapterInfo, D3DKMT_ADAPTERADDRESS,
-        D3DKMT_ADAPTERTYPE, D3DKMT_CLOSEADAPTER, D3DKMT_OPENADAPTERFROMLUID, D3DKMT_QUERYADAPTERINFO,
-        KMTQAITYPE_ADAPTERADDRESS, KMTQAITYPE_ADAPTERTYPE, KMTQUERYADAPTERINFOTYPE,
+        D3DKMTCloseAdapter, D3DKMTOpenAdapterFromLuid, D3DKMTQueryAdapterInfo,
+        D3DKMT_ADAPTERADDRESS, D3DKMT_ADAPTERTYPE, D3DKMT_CLOSEADAPTER, D3DKMT_OPENADAPTERFROMLUID,
+        D3DKMT_QUERYADAPTERINFO, KMTQAITYPE_ADAPTERADDRESS, KMTQAITYPE_ADAPTERTYPE,
+        KMTQUERYADAPTERINFOTYPE,
     };
     use windows::Win32::Foundation::LUID;
 
@@ -166,13 +177,18 @@ mod kmt {
     /// PCI address and adapter-type bits from the graphics kernel.
     pub fn query(luid: LUID) -> (Option<(u32, u32, u32)>, u32) {
         unsafe {
-            let mut open = D3DKMT_OPENADAPTERFROMLUID { AdapterLuid: luid, hAdapter: 0 };
+            let mut open = D3DKMT_OPENADAPTERFROMLUID {
+                AdapterLuid: luid,
+                hAdapter: 0,
+            };
             if D3DKMTOpenAdapterFromLuid(&mut open).0 < 0 {
                 return (None, 0);
             }
             let addr: Option<D3DKMT_ADAPTERADDRESS> = ask(open.hAdapter, KMTQAITYPE_ADAPTERADDRESS);
             let ty: Option<D3DKMT_ADAPTERTYPE> = ask(open.hAdapter, KMTQAITYPE_ADAPTERTYPE);
-            let _ = D3DKMTCloseAdapter(&D3DKMT_CLOSEADAPTER { hAdapter: open.hAdapter });
+            let _ = D3DKMTCloseAdapter(&D3DKMT_CLOSEADAPTER {
+                hAdapter: open.hAdapter,
+            });
             (
                 addr.map(|a| (a.BusNumber, a.DeviceNumber, a.FunctionNumber)),
                 ty.map(|t| t.Anonymous.Value).unwrap_or(0),
@@ -243,7 +259,10 @@ mod tests {
             rtx(0x1dba9, Some((u32::MAX, 0xffff, 0xffff)), 0x0342),
         ];
         let kept = physical_only(raw);
-        assert_eq!(kept.iter().map(|g| g.luid).collect::<Vec<_>>(), vec![0x12605, 0xf984f30b]);
+        assert_eq!(
+            kept.iter().map(|g| g.luid).collect::<Vec<_>>(),
+            vec![0x12605, 0xf984f30b]
+        );
         assert!(!kept[0].is_integrated());
         assert!(kept[1].is_integrated());
     }
@@ -258,7 +277,13 @@ mod tests {
         let mut c = a.clone();
         c.pci = Some((4, 0, 0));
         c.luid = 3;
-        assert_eq!(physical_only(vec![a, b, c]).iter().map(|g| g.luid).collect::<Vec<_>>(), vec![1, 3]);
+        assert_eq!(
+            physical_only(vec![a, b, c])
+                .iter()
+                .map(|g| g.luid)
+                .collect::<Vec<_>>(),
+            vec![1, 3]
+        );
     }
 
     #[test]

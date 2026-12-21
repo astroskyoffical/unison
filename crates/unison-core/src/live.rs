@@ -70,7 +70,10 @@ impl LiveStatus {
         if let Some(i) = self.steps.iter().position(|s| s.label == label) {
             &mut self.steps[i]
         } else {
-            self.steps.push(LiveStep { label: label.into(), ..Default::default() });
+            self.steps.push(LiveStep {
+                label: label.into(),
+                ..Default::default()
+            });
             self.steps.last_mut().unwrap()
         }
     }
@@ -89,7 +92,10 @@ mod tests {
 
     #[test]
     fn steps_are_found_or_added_and_round_trip() {
-        let mut s = LiveStatus { game: "SuperTuxKart".into(), ..Default::default() };
+        let mut s = LiveStatus {
+            game: "SuperTuxKart".into(),
+            ..Default::default()
+        };
         s.step_mut("Capture").state = StepState::Running;
         s.step_mut("Capture").progress = 0.5;
         s.step_mut("Classify");

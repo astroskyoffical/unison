@@ -93,7 +93,9 @@ pub fn is_3d_vertex(w: &[u32]) -> bool {
         return false;
     }
     let ins = insts(w);
-    let vertex = ins.iter().any(|&(o, op, _)| op == OP_ENTRY_POINT && last_geometry_stage(w[o + 1]));
+    let vertex = ins
+        .iter()
+        .any(|&(o, op, _)| op == OP_ENTRY_POINT && last_geometry_stage(w[o + 1]));
     if !vertex {
         return false;
     }
@@ -105,7 +107,10 @@ pub fn is_3d_vertex(w: &[u32]) -> bool {
     }
     ins.iter().any(|&(o, op, _)| {
         (op == OP_LOAD || op == OP_ACCESS_CHAIN || op == OP_IN_BOUNDS_ACCESS_CHAIN)
-            && matches!(var_sc.get(&w[o + 3]), Some(&SC_UNIFORM) | Some(&SC_PUSH_CONSTANT) | Some(&SC_STORAGE_BUFFER))
+            && matches!(
+                var_sc.get(&w[o + 3]),
+                Some(&SC_UNIFORM) | Some(&SC_PUSH_CONSTANT) | Some(&SC_STORAGE_BUFFER)
+            )
     })
 }
 
@@ -124,7 +129,10 @@ pub fn zoom(w: &[u32], k: f32, ox: f32, oy: f32) -> Option<Vec<u32>> {
         bound += 1;
         bound - 1
     };
-    if !ins.iter().any(|&(o, op, _)| op == OP_ENTRY_POINT && last_geometry_stage(w[o + 1])) {
+    if !ins
+        .iter()
+        .any(|&(o, op, _)| op == OP_ENTRY_POINT && last_geometry_stage(w[o + 1]))
+    {
         return None;
     }
     let mut float_t = None;
@@ -145,8 +153,14 @@ pub fn zoom(w: &[u32], k: f32, ox: f32, oy: f32) -> Option<Vec<u32>> {
                 consts.insert(w[o + 2], w[o + 3]);
             }
             OP_VARIABLE => vars.push((w[o + 2], w[o + 1], w[o + 3])),
-            OP_DECORATE if n >= 4 && w[o + 2] == DEC_BUILTIN && w[o + 3] == BUILTIN_POSITION => pos_var = Some(w[o + 1]),
-            OP_MEMBER_DECORATE if n >= 5 && w[o + 3] == DEC_BUILTIN && w[o + 4] == BUILTIN_POSITION => pos_member = Some((w[o + 1], w[o + 2])),
+            OP_DECORATE if n >= 4 && w[o + 2] == DEC_BUILTIN && w[o + 3] == BUILTIN_POSITION => {
+                pos_var = Some(w[o + 1])
+            }
+            OP_MEMBER_DECORATE
+                if n >= 5 && w[o + 3] == DEC_BUILTIN && w[o + 4] == BUILTIN_POSITION =>
+            {
+                pos_member = Some((w[o + 1], w[o + 2]))
+            }
             OP_FUNCTION if first_fn.is_none() => first_fn = Some(o),
             _ => {}
         }
@@ -159,11 +173,22 @@ pub fn zoom(w: &[u32], k: f32, ox: f32, oy: f32) -> Option<Vec<u32>> {
     }
     let vec4_t = vec4_t?;
     let first_fn = first_fn?;
-    let _ = (OP_TYPE_INT, OP_TYPE_STRUCT, OP_FUNCTION_END, OP_RETURN, OP_LOAD, SC_OUTPUT);
+    let _ = (
+        OP_TYPE_INT,
+        OP_TYPE_STRUCT,
+        OP_FUNCTION_END,
+        OP_RETURN,
+        OP_LOAD,
+        SC_OUTPUT,
+    );
 
     // Pointers that address the position: the whole vec4, or component c.
     let pos_var = pos_var.filter(|v| vars.iter().any(|x| x.0 == *v && x.2 == SC_OUTPUT));
-    let block = pos_member.and_then(|(st, m)| vars.iter().find(|x| x.2 == SC_OUTPUT && ptr_types.get(&x.1).map(|p| p.1) == Some(st)).map(|x| (x.0, m)));
+    let block = pos_member.and_then(|(st, m)| {
+        vars.iter()
+            .find(|x| x.2 == SC_OUTPUT && ptr_types.get(&x.1).map(|p| p.1) == Some(st))
+            .map(|x| (x.0, m))
+    });
     if pos_var.is_none() && block.is_none() {
         return None;
     }
@@ -273,11 +298,19 @@ fn variants() -> &'static Mutex<HashMap<u64, u64>> {
     V.get_or_init(Default::default)
 }
 
-pub unsafe extern "system" fn create_shader_module(dev: vk::Device, info: *const vk::ShaderModuleCreateInfo, alloc: *const vk::AllocationCallbacks, out: *mut vk::ShaderModule) -> vk::Result {
+pub unsafe extern "system" fn create_shader_module(
+    dev: vk::Device,
+    info: *const vk::ShaderModuleCreateInfo,
+    alloc: *const vk::AllocationCallbacks,
+    out: *mut vk::ShaderModule,
+) -> vk::Result {
     let r = crate::gen::hooks::hook_vkCreateShaderModule(dev, info, alloc, out);
     if r == vk::Result::SUCCESS {
         let i = &*info;
-        modules().lock().unwrap().insert((*out).as_raw(), std::slice::from_raw_parts(i.p_code, i.code_size / 4).to_vec());
+        modules().lock().unwrap().insert(
+            (*out).as_raw(),
+            std::slice::from_raw_parts(i.p_code, i.code_size / 4).to_vec(),
+        );
     }
     r
 }
@@ -308,7 +341,9 @@ pub unsafe extern "system" fn create_graphics_pipelines(
 ) -> vk::Result {
     let r = crate::gen::hooks::hook_vkCreateGraphicsPipelines(dev, cache, n, infos, alloc, out);
     let (_, tw) = twin::context(dev);
-    let (Some(tw), vk::Result::SUCCESS) = (tw, r) else { return r };
+    let (Some(tw), vk::Result::SUCCESS) = (tw, r) else {
+        return r;
+    };
     let (k, ox, oy) = crate::quad_params();
     for i in 0..n as usize {
         let gi = &*infos.add(i);
@@ -331,7 +366,10 @@ pub unsafe extern "system" fn create_graphics_pipelines(
         // The last stage before rasterisation writes the final position:
         // geometry, else tessellation evaluation, else vertex.
         let pick = |f: vk::ShaderStageFlags| stages.iter().position(|s| s.stage == f);
-        let Some(vi) = pick(vk::ShaderStageFlags::GEOMETRY).or_else(|| pick(vk::ShaderStageFlags::TESSELLATION_EVALUATION)).or_else(|| pick(vk::ShaderStageFlags::VERTEX)) else {
+        let Some(vi) = pick(vk::ShaderStageFlags::GEOMETRY)
+            .or_else(|| pick(vk::ShaderStageFlags::TESSELLATION_EVALUATION))
+            .or_else(|| pick(vk::ShaderStageFlags::VERTEX))
+        else {
             note_why(*out.add(i), "no vertex stage (fragment-only library)");
             continue;
         };
@@ -353,26 +391,40 @@ pub unsafe extern "system" fn create_graphics_pipelines(
         // The twin's pipeline, with the zoomed vertex shader.
         let mut module = vk::ShaderModule::null();
         let mci = vk::ShaderModuleCreateInfo::default().code(&zoomed);
-        if (tw.fns.vkCreateShaderModule.unwrap())(tw.device, &mci, std::ptr::null(), &mut module) != vk::Result::SUCCESS {
+        if (tw.fns.vkCreateShaderModule.unwrap())(tw.device, &mci, std::ptr::null(), &mut module)
+            != vk::Result::SUCCESS
+        {
             SKIPPED.fetch_add(1, Ordering::Relaxed);
             continue;
         }
         let map = tw.map.lock().unwrap();
         let mut ar = twin::Arena::default();
-        let ti = crate::gen::translate::tr_slice_VkGraphicsPipelineCreateInfo(&map, &mut ar, gi, 1) as *mut vk::GraphicsPipelineCreateInfo;
+        let ti = crate::gen::translate::tr_slice_VkGraphicsPipelineCreateInfo(&map, &mut ar, gi, 1)
+            as *mut vk::GraphicsPipelineCreateInfo;
         drop(map);
         let ts = (*ti).p_stages as *mut vk::PipelineShaderStageCreateInfo;
         let vs = &mut *ts.add(vi);
         vs.module = module;
         vs.p_next = std::ptr::null();
-        (*ti).flags &= !(vk::PipelineCreateFlags::DERIVATIVE | vk::PipelineCreateFlags::ALLOW_DERIVATIVES);
+        (*ti).flags &=
+            !(vk::PipelineCreateFlags::DERIVATIVE | vk::PipelineCreateFlags::ALLOW_DERIVATIVES);
         (*ti).base_pipeline_handle = vk::Pipeline::null();
         (*ti).base_pipeline_index = -1;
         let mut p = vk::Pipeline::null();
-        let rr = (tw.fns.vkCreateGraphicsPipelines.unwrap())(tw.device, twin::cache_or(tw, vk::PipelineCache::null()), 1, ti, std::ptr::null(), &mut p);
+        let rr = (tw.fns.vkCreateGraphicsPipelines.unwrap())(
+            tw.device,
+            twin::cache_or(tw, vk::PipelineCache::null()),
+            1,
+            ti,
+            std::ptr::null(),
+            &mut p,
+        );
         (tw.fns.vkDestroyShaderModule.unwrap())(tw.device, module, std::ptr::null());
         if rr == vk::Result::SUCCESS {
-            variants().lock().unwrap().insert((*out.add(i)).as_raw(), p.as_raw());
+            variants()
+                .lock()
+                .unwrap()
+                .insert((*out.add(i)).as_raw(), p.as_raw());
             VARIANTS.fetch_add(1, Ordering::Relaxed);
         } else {
             SKIPPED.fetch_add(1, Ordering::Relaxed);
@@ -386,7 +438,10 @@ pub unsafe extern "system" fn create_graphics_pipelines(
 fn dump(code: &[u32]) {
     static N: AtomicU64 = AtomicU64::new(0);
     let n = N.fetch_add(1, Ordering::Relaxed);
-    if let Some(d) = std::env::var_os("UNISON_LIVE").map(std::path::PathBuf::from).and_then(|p| p.parent().map(|d| d.join("quad-spv"))) {
+    if let Some(d) = std::env::var_os("UNISON_LIVE")
+        .map(std::path::PathBuf::from)
+        .and_then(|p| p.parent().map(|d| d.join("quad-spv")))
+    {
         let _ = std::fs::create_dir_all(&d);
         let bytes: Vec<u8> = code.iter().flat_map(|w| w.to_le_bytes()).collect();
         let _ = std::fs::write(d.join(format!("zoomed-{n:04}.spv")), bytes);
@@ -396,7 +451,9 @@ fn dump(code: &[u32]) {
 unsafe fn has_library_chain(mut p: *const std::ffi::c_void) -> bool {
     while !p.is_null() {
         let b = &*(p as *const vk::BaseInStructure);
-        if b.s_type == vk::StructureType::PIPELINE_LIBRARY_CREATE_INFO_KHR || b.s_type == vk::StructureType::GRAPHICS_PIPELINE_LIBRARY_CREATE_INFO_EXT {
+        if b.s_type == vk::StructureType::PIPELINE_LIBRARY_CREATE_INFO_KHR
+            || b.s_type == vk::StructureType::GRAPHICS_PIPELINE_LIBRARY_CREATE_INFO_EXT
+        {
             return true;
         }
         p = b.p_next as *const std::ffi::c_void;
@@ -426,28 +483,49 @@ unsafe fn rebind(tw: &Twin, cb: vk::CommandBuffer, st: &mut CbState) {
         return;
     }
     let want_zoom = ON.load(Ordering::Relaxed) && st.scene;
-    let var = if want_zoom { variants().lock().unwrap().get(&st.pipeline).copied() } else { None };
+    let var = if want_zoom {
+        variants().lock().unwrap().get(&st.pipeline).copied()
+    } else {
+        None
+    };
     if want_zoom {
         if var.is_some() {
             BIND_ZOOMED.fetch_add(1, Ordering::Relaxed);
         } else {
             BIND_PLAIN.fetch_add(1, Ordering::Relaxed);
-            let why = why_not().lock().unwrap().get(&st.pipeline).cloned().unwrap_or_else(|| "never seen at creation".into());
+            let why = why_not()
+                .lock()
+                .unwrap()
+                .get(&st.pipeline)
+                .cloned()
+                .unwrap_or_else(|| "never seen at creation".into());
             *MISS_REASONS.lock().unwrap().entry(why).or_insert(0) += 1;
         }
     }
-    let Some(tb) = twin::twin_cb(tw, cb) else { return };
+    let Some(tb) = twin::twin_cb(tw, cb) else {
+        return;
+    };
     let tp = match var {
         Some(v) => v,
         None => tw.map.lock().unwrap().get_raw_quiet(st.pipeline),
     };
     if tp != 0 {
-        crate::replay::run(cb, "bind pipeline (quad)", move || (tw.fns.vkCmdBindPipeline.unwrap())(tb, vk::PipelineBindPoint::GRAPHICS, vk::Pipeline::from_raw(tp)));
+        crate::replay::run(cb, "bind pipeline (quad)", move || {
+            (tw.fns.vkCmdBindPipeline.unwrap())(
+                tb,
+                vk::PipelineBindPoint::GRAPHICS,
+                vk::Pipeline::from_raw(tp),
+            )
+        });
         st.zoomed = var.is_some();
     }
 }
 
-pub unsafe extern "system" fn cmd_bind_pipeline(cb: vk::CommandBuffer, bp: vk::PipelineBindPoint, p: vk::Pipeline) {
+pub unsafe extern "system" fn cmd_bind_pipeline(
+    cb: vk::CommandBuffer,
+    bp: vk::PipelineBindPoint,
+    p: vk::Pipeline,
+) {
     if bp != vk::PipelineBindPoint::GRAPHICS {
         crate::gen::hooks::hook_vkCmdBindPipeline(cb, bp, p);
         return;
@@ -508,7 +586,12 @@ pub unsafe fn pass_begin(cb: vk::CommandBuffer, w: u32, h: u32, desc: &str) {
 }
 
 pub fn status() -> String {
-    format!("quad view: {} zoomed pipelines ({} linked from zoomed libraries), {} skipped", VARIANTS.load(Ordering::Relaxed), LINKED.load(Ordering::Relaxed), SKIPPED.load(Ordering::Relaxed))
+    format!(
+        "quad view: {} zoomed pipelines ({} linked from zoomed libraries), {} skipped",
+        VARIANTS.load(Ordering::Relaxed),
+        LINKED.load(Ordering::Relaxed),
+        SKIPPED.load(Ordering::Relaxed)
+    )
 }
 
 pub fn lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
@@ -536,14 +619,17 @@ mod tests {
     }
 }
 
-
 /// Recording begins: nothing is bound yet in this command buffer.
 pub fn cb_begin(cb: vk::CommandBuffer) {
     cbs().lock().unwrap().remove(&cb.as_raw());
 }
 
 /// The game destroys a pipeline: its zoomed variant goes too.
-pub unsafe extern "system" fn destroy_pipeline(dev: vk::Device, p: vk::Pipeline, alloc: *const vk::AllocationCallbacks) {
+pub unsafe extern "system" fn destroy_pipeline(
+    dev: vk::Device,
+    p: vk::Pipeline,
+    alloc: *const vk::AllocationCallbacks,
+) {
     let var = variants().lock().unwrap().remove(&p.as_raw());
     if let (Some(v), (_, Some(tw))) = (var, twin::context(dev)) {
         (tw.fns.vkDestroyPipeline.unwrap())(tw.device, vk::Pipeline::from_raw(v), std::ptr::null());
@@ -551,10 +637,13 @@ pub unsafe extern "system" fn destroy_pipeline(dev: vk::Device, p: vk::Pipeline,
     crate::gen::hooks::hook_vkDestroyPipeline(dev, p, alloc);
 }
 
-
 /// A pipeline linked from libraries, one of which has a zoomed copy on the
 /// twin: link the twin's variant with the zoomed library swapped in.
-unsafe fn link_variant(tw: &Twin, gi: &vk::GraphicsPipelineCreateInfo, game_out: vk::Pipeline) -> bool {
+unsafe fn link_variant(
+    tw: &Twin,
+    gi: &vk::GraphicsPipelineCreateInfo,
+    game_out: vk::Pipeline,
+) -> bool {
     // The game's library list.
     let mut libs: &[vk::Pipeline] = &[];
     let mut p = gi.p_next as *const vk::BaseInStructure;
@@ -567,14 +656,18 @@ unsafe fn link_variant(tw: &Twin, gi: &vk::GraphicsPipelineCreateInfo, game_out:
     }
     let swaps: Vec<(usize, u64)> = {
         let v = variants().lock().unwrap();
-        libs.iter().enumerate().filter_map(|(j, l)| v.get(&l.as_raw()).map(|z| (j, *z))).collect()
+        libs.iter()
+            .enumerate()
+            .filter_map(|(j, l)| v.get(&l.as_raw()).map(|z| (j, *z)))
+            .collect()
     };
     if swaps.is_empty() {
         return false;
     }
     let map = tw.map.lock().unwrap();
     let mut ar = twin::Arena::default();
-    let ti = crate::gen::translate::tr_slice_VkGraphicsPipelineCreateInfo(&map, &mut ar, gi, 1) as *mut vk::GraphicsPipelineCreateInfo;
+    let ti = crate::gen::translate::tr_slice_VkGraphicsPipelineCreateInfo(&map, &mut ar, gi, 1)
+        as *mut vk::GraphicsPipelineCreateInfo;
     drop(map);
     // The translated library list (twin handles): swap the zoomed ones in.
     let mut q = (*ti).p_next as *mut vk::BaseOutStructure;
@@ -591,8 +684,19 @@ unsafe fn link_variant(tw: &Twin, gi: &vk::GraphicsPipelineCreateInfo, game_out:
     (*ti).base_pipeline_handle = vk::Pipeline::null();
     (*ti).base_pipeline_index = -1;
     let mut pl = vk::Pipeline::null();
-    if (tw.fns.vkCreateGraphicsPipelines.unwrap())(tw.device, twin::cache_or(tw, vk::PipelineCache::null()), 1, ti, std::ptr::null(), &mut pl) == vk::Result::SUCCESS {
-        variants().lock().unwrap().insert(game_out.as_raw(), pl.as_raw());
+    if (tw.fns.vkCreateGraphicsPipelines.unwrap())(
+        tw.device,
+        twin::cache_or(tw, vk::PipelineCache::null()),
+        1,
+        ti,
+        std::ptr::null(),
+        &mut pl,
+    ) == vk::Result::SUCCESS
+    {
+        variants()
+            .lock()
+            .unwrap()
+            .insert(game_out.as_raw(), pl.as_raw());
         VARIANTS.fetch_add(1, Ordering::Relaxed);
         LINKED.fetch_add(1, Ordering::Relaxed);
         true
@@ -605,10 +709,10 @@ unsafe fn link_variant(tw: &Twin, gi: &vk::GraphicsPipelineCreateInfo, game_out:
 
 pub static LINKED: AtomicU64 = AtomicU64::new(0);
 
-
 pub static BIND_ZOOMED: AtomicU64 = AtomicU64::new(0);
 pub static BIND_PLAIN: AtomicU64 = AtomicU64::new(0);
-static MISS_REASONS: Mutex<std::collections::BTreeMap<String, u64>> = Mutex::new(std::collections::BTreeMap::new());
+static MISS_REASONS: Mutex<std::collections::BTreeMap<String, u64>> =
+    Mutex::new(std::collections::BTreeMap::new());
 
 /// Why a game pipeline has no zoomed variant (recorded at creation).
 fn why_not() -> &'static Mutex<HashMap<u64, String>> {
@@ -617,7 +721,10 @@ fn why_not() -> &'static Mutex<HashMap<u64, String>> {
 }
 
 fn note_why(p: vk::Pipeline, why: &str) {
-    why_not().lock().unwrap().insert(p.as_raw(), why.to_string());
+    why_not()
+        .lock()
+        .unwrap()
+        .insert(p.as_raw(), why.to_string());
 }
 
 /// Binds in scene passes with the zoom on: zoomed vs without a variant,
@@ -628,5 +735,8 @@ pub fn coverage() -> String {
     let mut m = MISS_REASONS.lock().unwrap();
     let reasons: Vec<String> = m.iter().map(|(k, v)| format!("{k}: {v}")).collect();
     m.clear();
-    format!("scene binds zoomed {z}, without variant {p} [{}]", reasons.join("; "))
+    format!(
+        "scene binds zoomed {z}, without variant {p} [{}]",
+        reasons.join("; ")
+    )
 }

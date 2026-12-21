@@ -33,21 +33,46 @@ pub struct Live {
 }
 
 pub fn out_dir() -> PathBuf {
-    std::env::current_dir().unwrap_or_default().join("target").join("live")
+    std::env::current_dir()
+        .unwrap_or_default()
+        .join("target")
+        .join("live")
 }
 
 fn layer_dll() -> Option<PathBuf> {
-    let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf)).unwrap_or_default();
-    let mut c: Vec<PathBuf> = std::env::var_os("UNISON_LAYER_DLL").map(PathBuf::from).into_iter().collect();
+    let exe_dir = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(Path::to_path_buf))
+        .unwrap_or_default();
+    let mut c: Vec<PathBuf> = std::env::var_os("UNISON_LAYER_DLL")
+        .map(PathBuf::from)
+        .into_iter()
+        .collect();
     c.push(exe_dir.join("VkLayer_unison.dll"));
-    c.push(exe_dir.join("..").join("release").join("VkLayer_unison.dll"));
-    c.push(std::env::current_dir().unwrap_or_default().join("target").join("release").join("VkLayer_unison.dll"));
-    c.into_iter().find(|p| p.is_file()).and_then(|p| p.canonicalize().ok())
+    c.push(
+        exe_dir
+            .join("..")
+            .join("release")
+            .join("VkLayer_unison.dll"),
+    );
+    c.push(
+        std::env::current_dir()
+            .unwrap_or_default()
+            .join("target")
+            .join("release")
+            .join("VkLayer_unison.dll"),
+    );
+    c.into_iter()
+        .find(|p| p.is_file())
+        .and_then(|p| p.canonicalize().ok())
 }
 
 /// Helper GPU speed relative to the display GPU, from the latest lab report.
 pub fn helper_speed() -> f64 {
-    let path = std::env::current_dir().unwrap_or_default().join("lab-results").join("science-1080p.json");
+    let path = std::env::current_dir()
+        .unwrap_or_default()
+        .join("lab-results")
+        .join("science-1080p.json");
     std::fs::read(&path)
         .ok()
         .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
@@ -89,7 +114,11 @@ impl Live {
                 "description": "Unison multi-GPU layer"
             }
         });
-        std::fs::write(layer_dir.join("VkLayer_unison.json"), serde_json::to_vec_pretty(&manifest).unwrap()).map_err(|e| e.to_string())?;
+        std::fs::write(
+            layer_dir.join("VkLayer_unison.json"),
+            serde_json::to_vec_pretty(&manifest).unwrap(),
+        )
+        .map_err(|e| e.to_string())?;
         let out = out_dir();
         std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
         let live_path = out.join("status.json");
@@ -100,7 +129,10 @@ impl Live {
         let child = Command::new(&game.exe)
             .current_dir(dir)
             .args(game.args.split_whitespace())
-            .env("VK_ADD_LAYER_PATH", layer_dir.display().to_string().trim_start_matches(r"\\?\"))
+            .env(
+                "VK_ADD_LAYER_PATH",
+                layer_dir.display().to_string().trim_start_matches(r"\\?\"),
+            )
             .env("VK_INSTANCE_LAYERS", "VK_LAYER_UNISON_split")
             .env("UNISON_LIVE", &live_path)
             .env("UNISON_TRACE_OUT", &trace_path)
@@ -143,7 +175,13 @@ impl Live {
                         let st = run.status.as_ref();
                         let fps = st.map(|s| if s.capture_fps > 0.0 { s.capture_fps } else { s.fps } as f64).unwrap_or(60.0);
                         let cpu_ms = st.filter(|s| s.cpu_ms > 0.0).map(|s| s.cpu_ms as f64);
-                        let inp = Inputs { fps, helper_speed: helper_speed(), link_gbps: 48.0, overhead_ms: 0.05, cpu_ms };
+                        let inp = Inputs {
+                            fps,
+                            helper_speed: helper_speed(),
+                            link_gbps: 48.0,
+                            overhead_ms: 0.05,
+                            cpu_ms,
+                        };
                         run.analysis = Some((Instant::now(), estimate(&trace, &inp)));
                     }
                     Err(e) => run.analysis_error = Some(e.to_string()),
@@ -167,12 +205,41 @@ impl Live {
             return;
         };
         let status = run.status.clone().unwrap_or_default();
-        ui.set_live_game(if status.game.is_empty() { run.game.clone() } else { status.game.clone() }.into());
+        ui.set_live_game(
+            if status.game.is_empty() {
+                run.game.clone()
+            } else {
+                status.game.clone()
+            }
+            .into(),
+        );
         ui.set_live_identity(status.identity.clone().into());
         ui.set_live_hidden(status.hidden.join(", ").into());
-        ui.set_live_fps(if run.exited { "ended".into() } else if status.fps > 0.0 { format!("{:.0} fps", status.fps).into() } else { "starting".into() });
-        ui.set_live_frame(if status.frame > 0 { format!("frame {}", status.frame) } else { "waiting for the first frame".into() }.into());
-        ui.set_live_log(ModelRc::new(VecModel::from(status.log.iter().rev().take(7).rev().map(|l| SharedString::from(l.as_str())).collect::<Vec<_>>())));
+        ui.set_live_fps(if run.exited {
+            "ended".into()
+        } else if status.fps > 0.0 {
+            format!("{:.0} fps", status.fps).into()
+        } else {
+            "starting".into()
+        });
+        ui.set_live_frame(
+            if status.frame > 0 {
+                format!("frame {}", status.frame)
+            } else {
+                "waiting for the first frame".into()
+            }
+            .into(),
+        );
+        ui.set_live_log(ModelRc::new(VecModel::from(
+            status
+                .log
+                .iter()
+                .rev()
+                .take(7)
+                .rev()
+                .map(|l| SharedString::from(l.as_str()))
+                .collect::<Vec<_>>(),
+        )));
 
         let mut steps: Vec<LiveStepRow> = status
             .steps
@@ -190,7 +257,12 @@ impl Live {
             })
             .collect();
         if steps.is_empty() {
-            steps.push(LiveStepRow { label: "Loading the layer into the game".into(), detail: "".into(), state: 1, progress: -1.0 });
+            steps.push(LiveStepRow {
+                label: "Loading the layer into the game".into(),
+                detail: "".into(),
+                state: 1,
+                progress: -1.0,
+            });
         }
 
         // Calibrator steps, revealed one after another.
@@ -198,7 +270,13 @@ impl Live {
         let mut modes_shown = 0;
         let calib: Vec<(&str, String)> = match &run.analysis {
             Some((_, e)) => {
-                let pick = |name: &str| e.modes.iter().find(|m| m.mode == name).map(|m| format!("{:.0} fps estimated: {}", m.fps, m.note)).unwrap_or_default();
+                let pick = |name: &str| {
+                    e.modes
+                        .iter()
+                        .find(|m| m.mode == name)
+                        .map(|m| format!("{:.0} fps estimated: {}", m.fps, m.note))
+                        .unwrap_or_default()
+                };
                 vec![
                     (
                         "Classify resources",
@@ -215,9 +293,21 @@ impl Live {
                     ("Verdict", e.verdict.clone()),
                 ]
             }
-            None => ["Classify resources", "Measure GPU load", "Evaluate: Split-frame", "Evaluate: Alternate frame", "Verdict"].iter().map(|l| (*l, String::new())).collect(),
+            None => [
+                "Classify resources",
+                "Measure GPU load",
+                "Evaluate: Split-frame",
+                "Evaluate: Alternate frame",
+                "Verdict",
+            ]
+            .iter()
+            .map(|l| (*l, String::new()))
+            .collect(),
         };
-        let t = run.analysis.as_ref().map(|(start, _)| start.elapsed().as_secs_f32());
+        let t = run
+            .analysis
+            .as_ref()
+            .map(|(start, _)| start.elapsed().as_secs_f32());
         for (i, (label, detail)) in calib.iter().enumerate() {
             let (state, progress, shown) = match t {
                 None => (0, 0.0, String::new()),
@@ -226,7 +316,11 @@ impl Live {
                     if t < begin {
                         (0, 0.0, String::new())
                     } else if t < begin + REVEAL_S {
-                        (1, (t - begin) / REVEAL_S, "Working it out from the captured frames".to_string())
+                        (
+                            1,
+                            (t - begin) / REVEAL_S,
+                            "Working it out from the captured frames".to_string(),
+                        )
                     } else {
                         if i >= 1 {
                             modes_shown = i; // One GPU after GPU load, then each evaluated mode
@@ -238,10 +332,20 @@ impl Live {
                     }
                 }
             };
-            steps.push(LiveStepRow { label: (*label).into(), detail: shown.into(), state, progress });
+            steps.push(LiveStepRow {
+                label: (*label).into(),
+                detail: shown.into(),
+                state,
+                progress,
+            });
         }
         if let Some(err) = &run.analysis_error {
-            steps.push(LiveStepRow { label: "Read trace".into(), detail: err.clone().into(), state: 3, progress: 0.0 });
+            steps.push(LiveStepRow {
+                label: "Read trace".into(),
+                detail: err.clone().into(),
+                state: 3,
+                progress: 0.0,
+            });
         }
         ui.set_live_steps(model(steps));
 
@@ -249,7 +353,11 @@ impl Live {
             Some((_, e)) if modes_shown >= 1 => {
                 ui.set_live_busy(format!("{:.1} %", e.gpu_busy * 100.0).into());
                 ui.set_live_busy_value(e.gpu_busy as f32);
-                let shown: Vec<_> = e.modes.iter().take(modes_shown.min(e.modes.len())).collect();
+                let shown: Vec<_> = e
+                    .modes
+                    .iter()
+                    .take(modes_shown.min(e.modes.len()))
+                    .collect();
                 let max = shown.iter().map(|m| m.fps).fold(1.0f64, f64::max);
                 let best = shown.iter().map(|m| m.fps).fold(0.0f64, f64::max);
                 ui.set_live_modes(ModelRc::new(VecModel::from(
@@ -265,7 +373,11 @@ impl Live {
                         })
                         .collect::<Vec<_>>(),
                 )));
-                ui.set_live_verdict(if finished { e.verdict.clone().into() } else { SharedString::new() });
+                ui.set_live_verdict(if finished {
+                    e.verdict.clone().into()
+                } else {
+                    SharedString::new()
+                });
             }
             _ => {
                 ui.set_live_busy(SharedString::new());
@@ -277,7 +389,11 @@ impl Live {
 
         let busy = !run.exited || (run.analysis.is_some() && !finished);
         ui.set_live_state(if busy { 1 } else { 2 });
-        ui.set_live_launch_label(if self.running() { "Running".into() } else { launch_label.into() });
+        ui.set_live_launch_label(if self.running() {
+            "Running".into()
+        } else {
+            launch_label.into()
+        });
         ui.set_live_can_launch(can_launch && !self.running());
     }
 }

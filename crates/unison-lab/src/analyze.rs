@@ -18,14 +18,29 @@ pub struct Dump {
 }
 
 pub fn load(dir: &str) -> Result<Dump> {
-    let info = std::fs::read_to_string(format!("{dir}/info.json")).with_context(|| format!("no dump in {dir}; run --experiment dump first"))?;
+    let info = std::fs::read_to_string(format!("{dir}/info.json"))
+        .with_context(|| format!("no dump in {dir}; run --experiment dump first"))?;
     let num = |key: &str| -> u32 {
         let i = info.find(&format!("\"{key}\":")).unwrap() + key.len() + 3;
-        info[i..].chars().take_while(|c| c.is_ascii_digit()).collect::<String>().parse().unwrap()
+        info[i..]
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect::<String>()
+            .parse()
+            .unwrap()
     };
     let (width, height, frames) = (num("width"), num("height"), num("frames"));
-    let read = |kind: &str| -> Result<Vec<Vec<u8>>> { (0..frames).map(|k| Ok(std::fs::read(format!("{dir}/{kind}_{k:03}.bin"))?)).collect() };
-    Ok(Dump { width, height, hist: read("hist")?, cur: read("cur")? })
+    let read = |kind: &str| -> Result<Vec<Vec<u8>>> {
+        (0..frames)
+            .map(|k| Ok(std::fs::read(format!("{dir}/{kind}_{k:03}.bin"))?))
+            .collect()
+    };
+    Ok(Dump {
+        width,
+        height,
+        hist: read("hist")?,
+        cur: read("cur")?,
+    })
 }
 
 fn zigzag8(d: u8) -> u8 {
@@ -68,10 +83,21 @@ fn pack_bits(z: &[u8], w: u32, h: u32, ch: u32) -> u64 {
 }
 
 fn med_bytes(data: &[u8], w: u32, h: u32, word_bytes: u8, check: bool) -> usize {
-    let view = ImageView { data, width: w, height: h, word_bytes, channels: 4, float: false };
+    let view = ImageView {
+        data,
+        width: w,
+        height: h,
+        word_bytes,
+        channels: 4,
+        float: false,
+    };
     let enc = med_pack_encode(&view);
     if check {
-        assert_eq!(med_pack_decode(&enc).as_deref(), Some(data), "MED round trip failed");
+        assert_eq!(
+            med_pack_decode(&enc).as_deref(),
+            Some(data),
+            "MED round trip failed"
+        );
     }
     enc.len()
 }
@@ -93,15 +119,18 @@ fn ycocg(src: &[u8]) -> Vec<u8> {
 }
 
 fn ycocg_inverse_check(src: &[u8], coded: &[u8]) -> bool {
-    coded.chunks_exact(8).zip(src.chunks_exact(4)).all(|(c, px)| {
-        let w = |i: usize| u16::from_le_bytes([c[2 * i], c[2 * i + 1]]) as i32;
-        let (y, co, cg) = (w(0), w(1) - 256, w(2) - 256);
-        let t = y - (cg >> 1);
-        let g = cg + t;
-        let b = t - (co >> 1);
-        let r = b + co;
-        [r, g, b] == [px[0] as i32, px[1] as i32, px[2] as i32]
-    })
+    coded
+        .chunks_exact(8)
+        .zip(src.chunks_exact(4))
+        .all(|(c, px)| {
+            let w = |i: usize| u16::from_le_bytes([c[2 * i], c[2 * i + 1]]) as i32;
+            let (y, co, cg) = (w(0), w(1) - 256, w(2) - 256);
+            let t = y - (cg >> 1);
+            let g = cg + t;
+            let b = t - (co >> 1);
+            let r = b + co;
+            [r, g, b] == [px[0] as i32, px[1] as i32, px[2] as i32]
+        })
 }
 
 /// Residual against a prediction from the previous history, shifted by
@@ -113,7 +142,11 @@ fn temporal_residual(cur: &[u8], prev: &[u8], w: u32, h: u32, dx: i32, dy: i32) 
     for y in 0..h as i32 {
         for x in 0..w as i32 {
             let (sx, sy) = (x + dx, y + dy);
-            let (sx, sy) = if sx >= 0 && sy >= 0 && sx < w as i32 && sy < h as i32 { (sx, sy) } else { (x, y) };
+            let (sx, sy) = if sx >= 0 && sy >= 0 && sx < w as i32 && sy < h as i32 {
+                (sx, sy)
+            } else {
+                (x, y)
+            };
             let i = ((y * w as i32 + x) * 4) as usize;
             let j = ((sy * w as i32 + sx) * 4) as usize;
             for c in 0..4 {
@@ -146,11 +179,21 @@ fn psnr(a: &[u8], b: &[u8]) -> (f64, u32) {
         se += (d * d) as f64;
     }
     let mse = se / a.len() as f64;
-    (if mse == 0.0 { f64::INFINITY } else { 10.0 * (255.0f64 * 255.0 / mse).log10() }, max)
+    (
+        if mse == 0.0 {
+            f64::INFINITY
+        } else {
+            10.0 * (255.0f64 * 255.0 / mse).log10()
+        },
+        max,
+    )
 }
 
 fn resolve(hist: &[u8], cur: &[u8]) -> Vec<u8> {
-    hist.iter().zip(cur).map(|(&h, &c)| ((h as u32 * 3 + c as u32 + 2) / 4) as u8).collect()
+    hist.iter()
+        .zip(cur)
+        .map(|(&h, &c)| ((h as u32 * 3 + c as u32 + 2) / 4) as u8)
+        .collect()
 }
 
 pub fn run(dirs: &[String], link_gbps: &[f64]) -> Result<()> {
@@ -159,7 +202,14 @@ pub fn run(dirs: &[String], link_gbps: &[f64]) -> Result<()> {
         let (w, h) = (d.width, d.height);
         let raw = d.hist[0].len() as f64;
         let frames: Vec<usize> = (12..d.hist.len()).collect();
-        println!("\n=== {dir}: {}x{}, {} history frames (measuring frames {}..{})", w, h, d.hist.len(), frames[0], frames.last().unwrap());
+        println!(
+            "\n=== {dir}: {}x{}, {} history frames (measuring frames {}..{})",
+            w,
+            h,
+            d.hist.len(),
+            frames[0],
+            frames.last().unwrap()
+        );
 
         let mut sums: Vec<(String, f64)> = Vec::new();
         let mut add = |name: &str, bytes: f64| match sums.iter_mut().find(|s| s.0 == name) {
@@ -176,32 +226,61 @@ pub fn run(dirs: &[String], link_gbps: &[f64]) -> Result<()> {
             if check {
                 assert!(ycocg_inverse_check(hk, &y), "YCoCg-R not lossless");
             }
-            add("YCoCg-R + spatial MED", med_bytes(&y, w, h, 2, check) as f64);
+            add(
+                "YCoCg-R + spatial MED",
+                med_bytes(&y, w, h, 2, check) as f64,
+            );
             let td = temporal_residual(hk, prev, w, h, 0, 0);
-            add("temporal delta + pack", (pack_bits(&zigzag_all(&td), w, h, 4) / 8 + 16) as f64);
-            add("temporal delta + MED", med_bytes(&zigzag_all(&td), w, h, 1, check) as f64);
+            add(
+                "temporal delta + pack",
+                (pack_bits(&zigzag_all(&td), w, h, 4) / 8 + 16) as f64,
+            );
+            add(
+                "temporal delta + MED",
+                med_bytes(&zigzag_all(&td), w, h, 1, check) as f64,
+            );
             // The lab camera scrolls 3 px right and 1 px down per frame, so
             // the previous history moved by (+3, +1): a game supplies this as
             // motion vectors.
             let mc = temporal_residual(hk, prev, w, h, 3, 1);
-            add("motion-comp. delta + pack", (pack_bits(&zigzag_all(&mc), w, h, 4) / 8 + 16) as f64);
-            add("motion-comp. delta + MED", med_bytes(&zigzag_all(&mc), w, h, 1, check) as f64);
+            add(
+                "motion-comp. delta + pack",
+                (pack_bits(&zigzag_all(&mc), w, h, 4) / 8 + 16) as f64,
+            );
+            add(
+                "motion-comp. delta + MED",
+                med_bytes(&zigzag_all(&mc), w, h, 1, check) as f64,
+            );
             // What the receiver also knows: this frame's own image (cur) is
             // rendered there too in split-frame; in AFR it is not, so only
             // previous history is used above.
         }
         let n = frames.len() as f64;
-        println!("  {:<30} {:>10} {:>8} {:>12}", "lossless method", "bytes", "ratio", "bits/pixel");
+        println!(
+            "  {:<30} {:>10} {:>8} {:>12}",
+            "lossless method", "bytes", "ratio", "bits/pixel"
+        );
         for (name, total) in &sums {
             let b = total / n;
-            println!("  {:<30} {:>10.0} {:>7.2}:1 {:>12.2}", name, b, raw / b, b * 8.0 / (w * h) as f64);
+            println!(
+                "  {:<30} {:>10.0} {:>7.2}:1 {:>12.2}",
+                name,
+                b,
+                raw / b,
+                b * 8.0 / (w * h) as f64
+            );
         }
 
         // Near-lossless: TAA recurrence over 240 frames (current images
         // repeat), history quantised each time it crosses GPUs (every frame
         // in AFR). Compare with the exact sequence.
-        println!("\n  near-lossless history (dropped low bits, quantised every frame, 240 frames):");
-        println!("  {:<10} {:>10} {:>8} {:>14} {:>16}", "low bits", "bytes", "ratio", "final PSNR dB", "max error /255");
+        println!(
+            "\n  near-lossless history (dropped low bits, quantised every frame, 240 frames):"
+        );
+        println!(
+            "  {:<10} {:>10} {:>8} {:>14} {:>16}",
+            "low bits", "bytes", "ratio", "final PSNR dB", "max error /255"
+        );
         for b in [1u32, 2, 3] {
             let mut exact = d.cur[0].clone();
             let mut lossy = d.cur[0].clone();
@@ -226,21 +305,45 @@ pub fn run(dirs: &[String], link_gbps: &[f64]) -> Result<()> {
             }
             let (p, m) = psnr(&exact, &lossy);
             let avg = bytes / counted;
-            println!("  {:<10} {:>10.0} {:>7.2}:1 {:>14.1} {:>16}", b, avg, raw / avg, p, m);
+            println!(
+                "  {:<10} {:>10.0} {:>7.2}:1 {:>14.1} {:>16}",
+                b,
+                avg,
+                raw / avg,
+                p,
+                m
+            );
         }
 
         // When does each lossless method pay off? Encode + decode on two
         // 5080-class GPUs, measured codec throughput (lab stream test):
         // about 80 GB/s per side for the MED kernel.
         let codec_gbps = 80.0;
-        let best = sums.iter().filter(|s| s.0 != "raw").min_by(|a, b| a.1.total_cmp(&b.1)).unwrap();
+        let best = sums
+            .iter()
+            .filter(|s| s.0 != "raw")
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .unwrap();
         let best_bytes = best.1 / n;
-        println!("\n  best lossless: {} ({:.2}:1). Time to move one history buffer:", best.0, raw / best_bytes);
-        println!("  {:>12} {:>12} {:>16} {:>10}", "link GB/s", "raw ms", "compressed ms", "saves");
+        println!(
+            "\n  best lossless: {} ({:.2}:1). Time to move one history buffer:",
+            best.0,
+            raw / best_bytes
+        );
+        println!(
+            "  {:>12} {:>12} {:>16} {:>10}",
+            "link GB/s", "raw ms", "compressed ms", "saves"
+        );
         for &l in link_gbps {
             let raw_ms = raw / (l * 1e9) * 1e3;
             let comp_ms = best_bytes / (l * 1e9) * 1e3 + 2.0 * raw / (codec_gbps * 1e9) * 1e3;
-            println!("  {:>12.1} {:>12.3} {:>16.3} {:>9.0}%", l, raw_ms, comp_ms, (1.0 - comp_ms / raw_ms) * 100.0);
+            println!(
+                "  {:>12.1} {:>12.3} {:>16.3} {:>9.0}%",
+                l,
+                raw_ms,
+                comp_ms,
+                (1.0 - comp_ms / raw_ms) * 100.0
+            );
         }
     }
     Ok(())

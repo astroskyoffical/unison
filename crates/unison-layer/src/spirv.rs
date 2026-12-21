@@ -91,7 +91,14 @@ pub fn reflect(words: &[u32]) -> Bindings {
     let vars: Vec<u32> = binding
         .keys()
         .copied()
-        .filter(|v| matches!(storage.get(v), Some(&STORAGE_UNIFORM_CONSTANT) | Some(&STORAGE_UNIFORM) | Some(&STORAGE_STORAGE_BUFFER)))
+        .filter(|v| {
+            matches!(
+                storage.get(v),
+                Some(&STORAGE_UNIFORM_CONSTANT)
+                    | Some(&STORAGE_UNIFORM)
+                    | Some(&STORAGE_STORAGE_BUFFER)
+            )
+        })
         .collect();
     // Follow values derived from each variable.
     let mut origin: HashMap<u32, u32> = vars.iter().map(|&v| (v, v)).collect();
@@ -101,7 +108,11 @@ pub fn reflect(words: &[u32]) -> Bindings {
         for &(op, a) in &insts {
             let (result, src) = match op {
                 OP_LOAD | OP_COPY_OBJECT | OP_IMAGE if a.len() >= 3 => (a[1], a[2]),
-                OP_ACCESS_CHAIN | OP_IN_BOUNDS_ACCESS_CHAIN | OP_IMAGE_TEXEL_POINTER if a.len() >= 3 => (a[1], a[2]),
+                OP_ACCESS_CHAIN | OP_IN_BOUNDS_ACCESS_CHAIN | OP_IMAGE_TEXEL_POINTER
+                    if a.len() >= 3 =>
+                {
+                    (a[1], a[2])
+                }
                 OP_SAMPLED_IMAGE if a.len() >= 3 => (a[1], a[2]),
                 _ => continue,
             };
@@ -113,7 +124,9 @@ pub fn reflect(words: &[u32]) -> Bindings {
         }
     }
     let mut mark = |var: u32, write: bool| {
-        let (Some(&s), Some(&b)) = (set.get(&var), binding.get(&var)) else { return };
+        let (Some(&s), Some(&b)) = (set.get(&var), binding.get(&var)) else {
+            return;
+        };
         let e = out.entry((s, b)).or_default();
         if write {
             e.write = true;
@@ -143,7 +156,9 @@ pub fn reflect(words: &[u32]) -> Bindings {
                 // Loading the resource itself is a use; storage buffers are
                 // conservatively read + write unless marked NonWritable.
                 if let Some(&v) = origin.get(&a[2]) {
-                    if storage.get(&v) == Some(&STORAGE_STORAGE_BUFFER) && !non_writable.get(&v).copied().unwrap_or(false) {
+                    if storage.get(&v) == Some(&STORAGE_STORAGE_BUFFER)
+                        && !non_writable.get(&v).copied().unwrap_or(false)
+                    {
                         mark(v, true);
                     }
                     mark(v, false);
@@ -159,7 +174,15 @@ pub fn reflect(words: &[u32]) -> Bindings {
             let key = (*set.get(&v)?, *binding.get(&v)?);
             let is_image_var = storage.get(&v) == Some(&STORAGE_UNIFORM_CONSTANT);
             let only_written = insts.iter().all(|&(op, a)| match op {
-                OP_LOAD | OP_IMAGE_WRITE | OP_ACCESS_CHAIN | OP_IN_BOUNDS_ACCESS_CHAIN | OP_COPY_OBJECT | OP_DECORATE | OP_VARIABLE | OP_NAME | OP_ENTRY_POINT => true,
+                OP_LOAD
+                | OP_IMAGE_WRITE
+                | OP_ACCESS_CHAIN
+                | OP_IN_BOUNDS_ACCESS_CHAIN
+                | OP_COPY_OBJECT
+                | OP_DECORATE
+                | OP_VARIABLE
+                | OP_NAME
+                | OP_ENTRY_POINT => true,
                 _ => !a.iter().any(|w| origin.get(w) == Some(&v)),
             });
             (is_image_var && only_written && out.get(&key).is_some_and(|u| u.write)).then_some(key)
@@ -173,7 +196,9 @@ pub fn reflect(words: &[u32]) -> Bindings {
     // Explicit decorations win: writeonly images cannot be read, readonly
     // ones cannot be written.
     for &v in &vars {
-        let (Some(&s), Some(&b)) = (set.get(&v), binding.get(&v)) else { continue };
+        let (Some(&s), Some(&b)) = (set.get(&v), binding.get(&v)) else {
+            continue;
+        };
         if let Some(u) = out.get_mut(&(s, b)) {
             if non_readable.get(&v).copied().unwrap_or(false) {
                 u.read = false;
@@ -197,12 +222,22 @@ mod tests {
         std::fs::create_dir_all(&dir).ok()?;
         let (inp, out) = (dir.join("t.comp"), dir.join("t.spv"));
         std::fs::write(&inp, src).ok()?;
-        let ok = std::process::Command::new(format!("{sdk}/Bin/glslc.exe")).arg(&inp).arg("-o").arg(&out).status().ok()?.success();
+        let ok = std::process::Command::new(format!("{sdk}/Bin/glslc.exe"))
+            .arg(&inp)
+            .arg("-o")
+            .arg(&out)
+            .status()
+            .ok()?
+            .success();
         if !ok {
             return None;
         }
         let b = std::fs::read(&out).ok()?;
-        Some(b.chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect())
+        Some(
+            b.chunks_exact(4)
+                .map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+                .collect(),
+        )
     }
 
     #[test]
@@ -227,10 +262,38 @@ mod tests {
             return;
         };
         let b = reflect(&words);
-        assert_eq!(b.get(&(0, 0)), Some(&Use { read: true, write: false }), "{b:?}");
-        assert_eq!(b.get(&(0, 1)), Some(&Use { read: false, write: true }), "{b:?}");
-        assert_eq!(b.get(&(0, 2)), Some(&Use { read: true, write: false }), "{b:?}");
+        assert_eq!(
+            b.get(&(0, 0)),
+            Some(&Use {
+                read: true,
+                write: false
+            }),
+            "{b:?}"
+        );
+        assert_eq!(
+            b.get(&(0, 1)),
+            Some(&Use {
+                read: false,
+                write: true
+            }),
+            "{b:?}"
+        );
+        assert_eq!(
+            b.get(&(0, 2)),
+            Some(&Use {
+                read: true,
+                write: false
+            }),
+            "{b:?}"
+        );
         assert_eq!(b.get(&(1, 0)), None, "{b:?}");
-        assert_eq!(b.get(&(1, 1)), Some(&Use { read: true, write: true }), "{b:?}");
+        assert_eq!(
+            b.get(&(1, 1)),
+            Some(&Use {
+                read: true,
+                write: true
+            }),
+            "{b:?}"
+        );
     }
 }

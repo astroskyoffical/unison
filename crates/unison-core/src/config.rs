@@ -28,7 +28,9 @@ pub struct Config {
 impl Config {
     /// `UNISON_CONFIG`, or unison.toml in the working folder.
     pub fn default_path() -> PathBuf {
-        std::env::var_os("UNISON_CONFIG").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("unison.toml"))
+        std::env::var_os("UNISON_CONFIG")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("unison.toml"))
     }
 
     /// A missing file gives the defaults.
@@ -56,8 +58,13 @@ mod tests {
         let mut c = Config::default();
         c.settings.mode = SplitMode::PassSplit;
         c.settings.frame_warp = false;
-        c.roles.insert("10de:2c02:NVIDIA GeForce RTX 5080".into(), Role::Display);
-        c.games.push(Game { name: "Crysis".into(), exe: PathBuf::from(r"C:\Games\Crysis\Bin64\Crysis.exe"), args: "-dx10".into() });
+        c.roles
+            .insert("10de:2c02:NVIDIA GeForce RTX 5080".into(), Role::Display);
+        c.games.push(Game {
+            name: "Crysis".into(),
+            exe: PathBuf::from(r"C:\Games\Crysis\Bin64\Crysis.exe"),
+            args: "-dx10".into(),
+        });
         let text = toml::to_string_pretty(&c).unwrap();
         assert_eq!(toml::from_str::<Config>(&text).unwrap(), c);
     }

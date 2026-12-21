@@ -82,7 +82,10 @@ impl MapLock {
 
 impl Map {
     pub fn identity() -> Map {
-        Map { identity: true, ..Default::default() }
+        Map {
+            identity: true,
+            ..Default::default()
+        }
     }
     /// Copying pass: translators also deep-copy data that needs no translation.
     #[inline]
@@ -128,7 +131,11 @@ impl Map {
     }
     /// Queue family index on the twin (special values are kept).
     pub fn qf(&self, f: u32) -> u32 {
-        if self.identity || f == vk::QUEUE_FAMILY_IGNORED || f == vk::QUEUE_FAMILY_EXTERNAL || f == vk::QUEUE_FAMILY_FOREIGN_EXT {
+        if self.identity
+            || f == vk::QUEUE_FAMILY_IGNORED
+            || f == vk::QUEUE_FAMILY_EXTERNAL
+            || f == vk::QUEUE_FAMILY_FOREIGN_EXT
+        {
             f
         } else {
             self.qf_b
@@ -215,7 +222,11 @@ impl Arena {
             }
         }
         let mut b = if words <= CHUNK_WORDS {
-            CHUNKS.try_with(|c| c.borrow_mut().pop()).ok().flatten().unwrap_or_else(|| vec![0u64; CHUNK_WORDS].into_boxed_slice())
+            CHUNKS
+                .try_with(|c| c.borrow_mut().pop())
+                .ok()
+                .flatten()
+                .unwrap_or_else(|| vec![0u64; CHUNK_WORDS].into_boxed_slice())
         } else {
             vec![0u64; words].into_boxed_slice()
         };
@@ -244,7 +255,12 @@ impl Arena {
     }
 
     /// Copy of an array of handles, each swapped for the twin's.
-    pub unsafe fn map_handles<H: Handle + Copy>(&mut self, src: *const H, n: usize, map: &Map) -> *const H {
+    pub unsafe fn map_handles<H: Handle + Copy>(
+        &mut self,
+        src: *const H,
+        n: usize,
+        map: &Map,
+    ) -> *const H {
         if src.is_null() || n == 0 {
             return src;
         }
@@ -305,7 +321,9 @@ pub fn note_skip(call: &str) {
     static SEEN: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
     let seen = SEEN.get_or_init(Default::default);
     if seen.lock().unwrap().insert(call.to_string()) {
-        crate::log_line(format!("Twin GPU: {call} not repeated (handle without twin counterpart)"));
+        crate::log_line(format!(
+            "Twin GPU: {call} not repeated (handle without twin counterpart)"
+        ));
     }
 }
 
@@ -319,8 +337,11 @@ pub fn lost() -> bool {
 
 /// The twin returned an error where the game's GPU succeeded.
 pub fn note_mismatch(call: &str, r: vk::Result) {
-    if r == vk::Result::ERROR_DEVICE_LOST && !LOST.swap(true, std::sync::atomic::Ordering::Relaxed) {
-        crate::log_line(format!("Twin GPU: device lost at {call}; the game continues on its own GPU (split off)"));
+    if r == vk::Result::ERROR_DEVICE_LOST && !LOST.swap(true, std::sync::atomic::Ordering::Relaxed)
+    {
+        crate::log_line(format!(
+            "Twin GPU: device lost at {call}; the game continues on its own GPU (split off)"
+        ));
         unsafe { report_fault() };
     }
     static SEEN: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
@@ -384,11 +405,20 @@ fn states() -> &'static Mutex<HashMap<u64, &'static TwinState>> {
 }
 
 pub fn state(tw: &Twin) -> &'static TwinState {
-    *states().lock().unwrap().get(&tw.device.as_raw()).expect("twin state")
+    *states()
+        .lock()
+        .unwrap()
+        .get(&tw.device.as_raw())
+        .expect("twin state")
 }
 
-fn find_type(p: &vk::PhysicalDeviceMemoryProperties, bits: u32, want: vk::MemoryPropertyFlags) -> Option<u32> {
-    (0..p.memory_type_count).find(|&i| bits & (1 << i) != 0 && p.memory_types[i as usize].property_flags.contains(want))
+fn find_type(
+    p: &vk::PhysicalDeviceMemoryProperties,
+    bits: u32,
+    want: vk::MemoryPropertyFlags,
+) -> Option<u32> {
+    (0..p.memory_type_count)
+        .find(|&i| bits & (1 << i) != 0 && p.memory_types[i as usize].property_flags.contains(want))
 }
 
 /// Create the twin: its own Vulkan instance (all layers disabled, so Unison
@@ -405,7 +435,12 @@ pub unsafe fn create(
     let pd = pr.pd;
     let name_of = |pd: vk::PhysicalDevice| {
         let p = instance.get_physical_device_properties(pd);
-        (p.device_type, p.device_name_as_c_str().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default())
+        (
+            p.device_type,
+            p.device_name_as_c_str()
+                .map(|c| c.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        )
     };
     let (twin_type, name) = name_of(pd);
 
@@ -414,7 +449,11 @@ pub unsafe fn create(
         .enumerate_device_extension_properties(pd)
         .map_err(|e| e.to_string())?
         .iter()
-        .filter_map(|e| e.extension_name_as_c_str().ok().map(|c| c.to_string_lossy().into_owned()))
+        .filter_map(|e| {
+            e.extension_name_as_c_str()
+                .ok()
+                .map(|c| c.to_string_lossy().into_owned())
+        })
         .collect();
     let mut exts: Vec<*const c_char> = Vec::new();
     let mut missing = Vec::new();
@@ -428,12 +467,20 @@ pub unsafe fn create(
         }
     }
     // Fault reports on device loss (driver tells what faulted), if offered.
-    let want_fault = supported.iter().any(|e| e == "VK_EXT_device_fault") && !exts.iter().any(|&e| CStr::from_ptr(e).to_bytes() == b"VK_EXT_device_fault");
+    let want_fault = supported.iter().any(|e| e == "VK_EXT_device_fault")
+        && !exts
+            .iter()
+            .any(|&e| CStr::from_ptr(e).to_bytes() == b"VK_EXT_device_fault");
     if want_fault {
         exts.push(c"VK_EXT_device_fault".as_ptr());
     }
-    let host_import = crate::shared_host() && supported.iter().any(|e| e == "VK_EXT_external_memory_host");
-    if host_import && !exts.iter().any(|&e| CStr::from_ptr(e).to_bytes() == b"VK_EXT_external_memory_host") {
+    let host_import =
+        crate::shared_host() && supported.iter().any(|e| e == "VK_EXT_external_memory_host");
+    if host_import
+        && !exts
+            .iter()
+            .any(|&e| CStr::from_ptr(e).to_bytes() == b"VK_EXT_external_memory_host")
+    {
         exts.push(c"VK_EXT_external_memory_host".as_ptr());
     }
     let mut fault_feat = vk::PhysicalDeviceFaultFeaturesEXT::default().device_fault(true);
@@ -455,19 +502,26 @@ pub unsafe fn create(
             }
         } else {
             if (*p).s_type == vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_2_FEATURES {
-                has_bda |= (*(p as *const vk::PhysicalDeviceVulkan12Features)).buffer_device_address == vk::TRUE;
+                has_bda |= (*(p as *const vk::PhysicalDeviceVulkan12Features))
+                    .buffer_device_address
+                    == vk::TRUE;
             }
             if (*p).s_type == vk::StructureType::PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES {
-                has_bda |= (*(p as *const vk::PhysicalDeviceBufferDeviceAddressFeatures)).buffer_device_address == vk::TRUE;
+                has_bda |= (*(p as *const vk::PhysicalDeviceBufferDeviceAddressFeatures))
+                    .buffer_device_address
+                    == vk::TRUE;
             }
             // Diagnostic: robust buffer/image access on the twin (out-of-range
             // reads and writes become harmless).
             if crate::twin_robust() {
                 if (*p).s_type == vk::StructureType::PHYSICAL_DEVICE_FEATURES_2 {
-                    (*(p as *mut vk::PhysicalDeviceFeatures2)).features.robust_buffer_access = vk::TRUE;
+                    (*(p as *mut vk::PhysicalDeviceFeatures2))
+                        .features
+                        .robust_buffer_access = vk::TRUE;
                 }
                 if (*p).s_type == vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_3_FEATURES {
-                    (*(p as *mut vk::PhysicalDeviceVulkan13Features)).robust_image_access = vk::TRUE;
+                    (*(p as *mut vk::PhysicalDeviceVulkan13Features)).robust_image_access =
+                        vk::TRUE;
                 }
             }
             prev = p;
@@ -477,25 +531,46 @@ pub unsafe fn create(
     let family = instance
         .get_physical_device_queue_family_properties(pd)
         .iter()
-        .position(|q| q.queue_flags.contains(vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE))
+        .position(|q| {
+            q.queue_flags
+                .contains(vk::QueueFlags::GRAPHICS | vk::QueueFlags::COMPUTE)
+        })
         .ok_or("twin GPU has no graphics queue")? as u32;
     let prio = [1.0f32];
-    let qi = [vk::DeviceQueueCreateInfo::default().queue_family_index(family).queue_priorities(&prio)];
-    let mut info = vk::DeviceCreateInfo::default().queue_create_infos(&qi).enabled_extension_names(&exts);
+    let qi = [vk::DeviceQueueCreateInfo::default()
+        .queue_family_index(family)
+        .queue_priorities(&prio)];
+    let mut info = vk::DeviceCreateInfo::default()
+        .queue_create_infos(&qi)
+        .enabled_extension_names(&exts);
     info.p_next = chain as *const c_void;
     if want_fault {
         fault_feat.p_next = chain as *mut c_void;
         info.p_next = &fault_feat as *const _ as *const c_void;
     }
-    let mut base_features = if app.p_enabled_features.is_null() { None } else { Some(*app.p_enabled_features) };
+    let mut base_features = if app.p_enabled_features.is_null() {
+        None
+    } else {
+        Some(*app.p_enabled_features)
+    };
     if crate::twin_robust() {
         if let Some(f) = base_features.as_mut() {
             f.robust_buffer_access = vk::TRUE;
         }
     }
-    info.p_enabled_features = base_features.as_ref().map(|f| f as *const _).unwrap_or(std::ptr::null());
+    info.p_enabled_features = base_features
+        .as_ref()
+        .map(|f| f as *const _)
+        .unwrap_or(std::ptr::null());
     let device = instance.create_device(pd, &info, None).map_err(|e| {
-        format!("twin device on {name}: {e}{}", if missing.is_empty() { String::new() } else { format!(" (missing extensions: {})", missing.join(", ")) })
+        format!(
+            "twin device on {name}: {e}{}",
+            if missing.is_empty() {
+                String::new()
+            } else {
+                format!(" (missing extensions: {})", missing.join(", "))
+            }
+        )
     })?;
     let queue_b = device.get_device_queue(family, 0);
     let gdpa = instance.fp_v1_0().get_device_proc_addr;
@@ -510,17 +585,38 @@ pub unsafe fn create(
         host_import,
         integrated: twin_type == vk::PhysicalDeviceType::INTEGRATED_GPU,
         mems: Mutex::new(HashMap::new()),
-        swap_format: Mutex::new((vk::Format::B8G8R8A8_UNORM, vk::Extent2D::default(), vk::ImageUsageFlags::empty())),
+        swap_format: Mutex::new((
+            vk::Format::B8G8R8A8_UNORM,
+            vk::Extent2D::default(),
+            vk::ImageUsageFlags::empty(),
+        )),
         frames: Default::default(),
     }));
-    states().lock().unwrap().insert(device.handle().as_raw(), st);
+    states()
+        .lock()
+        .unwrap()
+        .insert(device.handle().as_raw(), st);
     if !missing.is_empty() {
-        crate::log_line(format!("Twin on {name}: game extensions it lacks: {}", missing.join(", ")));
+        crate::log_line(format!(
+            "Twin on {name}: game extensions it lacks: {}",
+            missing.join(", ")
+        ));
     }
     crate::log_line(format!("Twin device created on {name}"));
-    let map = Map { qf_b: family, ..Default::default() };
-    LAST_TWIN.store(device.handle().as_raw(), std::sync::atomic::Ordering::Relaxed);
-    Ok(Twin { device: device.handle(), fns, queue_b, map: MapLock::new(map) })
+    let map = Map {
+        qf_b: family,
+        ..Default::default()
+    };
+    LAST_TWIN.store(
+        device.handle().as_raw(),
+        std::sync::atomic::Ordering::Relaxed,
+    );
+    Ok(Twin {
+        device: device.handle(),
+        fns,
+        queue_b,
+        map: MapLock::new(map),
+    })
 }
 
 // ---- Hand-written hooks (game GPU first, then the twin) -------------------
@@ -531,25 +627,44 @@ macro_rules! ctx {
     };
 }
 
-pub unsafe extern "system" fn get_device_queue(dev: vk::Device, fam: u32, idx: u32, out: *mut vk::Queue) {
+pub unsafe extern "system" fn get_device_queue(
+    dev: vk::Device,
+    fam: u32,
+    idx: u32,
+    out: *mut vk::Queue,
+) {
     let (a, tw) = ctx!(dev);
     (a.vkGetDeviceQueue.unwrap())(dev, fam, idx, out);
     crate::split::note_queue(*out, fam);
     if let Some(tw) = tw {
-        tw.map.lock().unwrap().put_dispatch((*out).as_raw(), tw.queue_b.as_raw());
+        tw.map
+            .lock()
+            .unwrap()
+            .put_dispatch((*out).as_raw(), tw.queue_b.as_raw());
     }
 }
 
-pub unsafe extern "system" fn get_device_queue2(dev: vk::Device, info: *const vk::DeviceQueueInfo2, out: *mut vk::Queue) {
+pub unsafe extern "system" fn get_device_queue2(
+    dev: vk::Device,
+    info: *const vk::DeviceQueueInfo2,
+    out: *mut vk::Queue,
+) {
     let (a, tw) = ctx!(dev);
     (a.vkGetDeviceQueue2.unwrap())(dev, info, out);
     crate::split::note_queue(*out, (*info).queue_family_index);
     if let Some(tw) = tw {
-        tw.map.lock().unwrap().put_dispatch((*out).as_raw(), tw.queue_b.as_raw());
+        tw.map
+            .lock()
+            .unwrap()
+            .put_dispatch((*out).as_raw(), tw.queue_b.as_raw());
     }
 }
 
-pub unsafe extern "system" fn allocate_command_buffers(dev: vk::Device, info: *const vk::CommandBufferAllocateInfo, out: *mut vk::CommandBuffer) -> vk::Result {
+pub unsafe extern "system" fn allocate_command_buffers(
+    dev: vk::Device,
+    info: *const vk::CommandBufferAllocateInfo,
+    out: *mut vk::CommandBuffer,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let r = (a.vkAllocateCommandBuffers.unwrap())(dev, info, out);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
@@ -569,7 +684,9 @@ pub unsafe extern "system" fn allocate_command_buffers(dev: vk::Device, info: *c
                 cp.insert((*out.add(i)).as_raw(), (*info).command_pool.as_raw());
             }
         }
-        if (tw.fns.vkAllocateCommandBuffers.unwrap())(tw.device, &bi, outs.as_mut_ptr()) == vk::Result::SUCCESS {
+        if (tw.fns.vkAllocateCommandBuffers.unwrap())(tw.device, &bi, outs.as_mut_ptr())
+            == vk::Result::SUCCESS
+        {
             for i in 0..n {
                 // Command buffers created below the loader need its dispatch pointer.
                 *(outs[i].as_raw() as *mut usize) = *(tw.device.as_raw() as *const usize);
@@ -582,12 +699,20 @@ pub unsafe extern "system" fn allocate_command_buffers(dev: vk::Device, info: *c
     r
 }
 
-pub unsafe extern "system" fn free_command_buffers(dev: vk::Device, pool: vk::CommandPool, n: u32, cbs: *const vk::CommandBuffer) {
+pub unsafe extern "system" fn free_command_buffers(
+    dev: vk::Device,
+    pool: vk::CommandPool,
+    n: u32,
+    cbs: *const vk::CommandBuffer,
+) {
     let (a, tw) = ctx!(dev);
     if let Some(tw) = tw {
         crate::replay::drain_at("free command buffers");
         crate::replay::invalidate_routes();
-        let s = (0..n as usize).map(|i| cb_serial(*cbs.add(i))).max().unwrap_or(0);
+        let s = (0..n as usize)
+            .map(|i| cb_serial(*cbs.add(i)))
+            .max()
+            .unwrap_or(0);
         wait_serial(tw, s, "command buffers freed");
         let mut map = tw.map.lock().unwrap();
         let tb: Vec<vk::CommandBuffer> = (0..n as usize)
@@ -595,7 +720,12 @@ pub unsafe extern "system" fn free_command_buffers(dev: vk::Device, pool: vk::Co
             .filter(|c| c.as_raw() != 0)
             .collect();
         if !tb.is_empty() {
-            (tw.fns.vkFreeCommandBuffers.unwrap())(tw.device, map.get(pool), tb.len() as u32, tb.as_ptr());
+            (tw.fns.vkFreeCommandBuffers.unwrap())(
+                tw.device,
+                map.get(pool),
+                tb.len() as u32,
+                tb.as_ptr(),
+            );
         }
         for i in 0..n as usize {
             map.remove_dispatch((*cbs.add(i)).as_raw());
@@ -610,7 +740,10 @@ pub unsafe fn twin_cb(tw: &Twin, cb: vk::CommandBuffer) -> Option<vk::CommandBuf
     (raw != 0).then(|| vk::CommandBuffer::from_raw(raw))
 }
 
-pub unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: *const vk::CommandBufferBeginInfo) -> vk::Result {
+pub unsafe extern "system" fn begin_command_buffer(
+    cb: vk::CommandBuffer,
+    info: *const vk::CommandBufferBeginInfo,
+) -> vk::Result {
     let (a, tw) = ctx!(cb);
     gpu_writes().lock().unwrap().remove(&cb.as_raw());
     crate::quad::cb_begin(cb);
@@ -618,13 +751,22 @@ pub unsafe extern "system" fn begin_command_buffer(cb: vk::CommandBuffer, info: 
         wait_serial(tw, cb_serial(cb), "command buffer begun again");
     }
     let r = (a.vkBeginCommandBuffer.unwrap())(cb, info);
-    if !info.is_null() && (*info).flags.contains(vk::CommandBufferUsageFlags::RENDER_PASS_CONTINUE) && !(*info).p_inheritance_info.is_null() {
+    if !info.is_null()
+        && (*info)
+            .flags
+            .contains(vk::CommandBufferUsageFlags::RENDER_PASS_CONTINUE)
+        && !(*info).p_inheritance_info.is_null()
+    {
         crate::split::secondary_begin(cb, (*(*info).p_inheritance_info).framebuffer.as_raw());
     }
     if let Some(tw) = tw {
         // Copied now (identity map), translated on the worker (async replay).
         let mut keep = Arena::default();
-        let ci = if crate::replay::deferring() { crate::gen::translate::tr_VkCommandBufferBeginInfo(&Map::identity(), &mut keep, info) } else { info };
+        let ci = if crate::replay::deferring() {
+            crate::gen::translate::tr_VkCommandBufferBeginInfo(&Map::identity(), &mut keep, info)
+        } else {
+            info
+        };
         crate::replay::run(cb, "begin command buffer", move || {
             let _keep = keep;
             if let Some(tb) = twin_cb(tw, cb) {
@@ -658,7 +800,10 @@ pub unsafe extern "system" fn end_command_buffer(cb: vk::CommandBuffer) -> vk::R
     r
 }
 
-pub unsafe extern "system" fn reset_command_buffer(cb: vk::CommandBuffer, flags: vk::CommandBufferResetFlags) -> vk::Result {
+pub unsafe extern "system" fn reset_command_buffer(
+    cb: vk::CommandBuffer,
+    flags: vk::CommandBufferResetFlags,
+) -> vk::Result {
     let (a, tw) = ctx!(cb);
     let r = (a.vkResetCommandBuffer.unwrap())(cb, flags);
     crate::quad::cb_begin(cb);
@@ -673,7 +818,11 @@ pub unsafe extern "system" fn reset_command_buffer(cb: vk::CommandBuffer, flags:
     r
 }
 
-pub unsafe extern "system" fn cmd_execute_commands(cb: vk::CommandBuffer, n: u32, cbs: *const vk::CommandBuffer) {
+pub unsafe extern "system" fn cmd_execute_commands(
+    cb: vk::CommandBuffer,
+    n: u32,
+    cbs: *const vk::CommandBuffer,
+) {
     let (a, tw) = ctx!(cb);
     // AFR (split lab): games that draw in secondary command buffers (STK's
     // 18 recording threads) run them inside the scene pass; the GPU that
@@ -693,7 +842,8 @@ pub unsafe extern "system" fn cmd_execute_commands(cb: vk::CommandBuffer, n: u32
         }
         crate::replay::run(cb, "execute commands", move || {
             if let Some(tb) = twin_cb(tw, cb) {
-                let tl: Vec<vk::CommandBuffer> = list.iter().filter_map(|&c| twin_cb(tw, c)).collect();
+                let tl: Vec<vk::CommandBuffer> =
+                    list.iter().filter_map(|&c| twin_cb(tw, c)).collect();
                 (tw.fns.vkCmdExecuteCommands.unwrap())(tb, tl.len() as u32, tl.as_ptr());
             }
         });
@@ -710,7 +860,8 @@ unsafe fn plain_alloc(info: &vk::MemoryAllocateInfo) -> bool {
     let mut p = info.p_next as *const vk::BaseInStructure;
     while !p.is_null() {
         match (*p).s_type {
-            vk::StructureType::MEMORY_ALLOCATE_FLAGS_INFO | vk::StructureType::MEMORY_PRIORITY_ALLOCATE_INFO_EXT => {}
+            vk::StructureType::MEMORY_ALLOCATE_FLAGS_INFO
+            | vk::StructureType::MEMORY_PRIORITY_ALLOCATE_INFO_EXT => {}
             _ => return false,
         }
         p = (*p).p_next;
@@ -744,8 +895,17 @@ unsafe fn allocate_shared(
     // for cached memory (it reads that back). Cacheable RAM makes every GPU
     // read snoop the CPU caches (measured: twin ~20 ms/frame).
     let cached = flags.contains(vk::MemoryPropertyFlags::HOST_CACHED);
-    let protect = if cached || std::env::var("UNISON_SHARED_WB").is_ok() { PAGE_READWRITE } else { PAGE_READWRITE | PAGE_WRITECOMBINE };
-    let host = VirtualAlloc(std::ptr::null_mut(), size as usize, MEM_RESERVE | MEM_COMMIT, protect);
+    let protect = if cached || std::env::var("UNISON_SHARED_WB").is_ok() {
+        PAGE_READWRITE
+    } else {
+        PAGE_READWRITE | PAGE_WRITECOMBINE
+    };
+    let host = VirtualAlloc(
+        std::ptr::null_mut(),
+        size as usize,
+        MEM_RESERVE | MEM_COMMIT,
+        protect,
+    );
     if host.is_null() {
         return None;
     }
@@ -753,7 +913,9 @@ unsafe fn allocate_shared(
     let coherent = vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
     // Twin first: if it cannot import, nothing changes for the game.
     let mut tp = vk::MemoryHostPointerPropertiesEXT::default();
-    if (tw.fns.vkGetMemoryHostPointerPropertiesEXT?)(tw.device, ht, host, &mut tp) != vk::Result::SUCCESS {
+    if (tw.fns.vkGetMemoryHostPointerPropertiesEXT?)(tw.device, ht, host, &mut tp)
+        != vk::Result::SUCCESS
+    {
         VirtualFree(host, 0, MEM_RELEASE);
         return None;
     }
@@ -761,26 +923,39 @@ unsafe fn allocate_shared(
     // (measured: twin 20 ms/frame on HOST_CACHED vs the game's ~3 ms).
     let uncached = (0..st.mem_props.memory_type_count).find(|&i| {
         let f = st.mem_props.memory_types[i as usize].property_flags;
-        tp.memory_type_bits & (1 << i) != 0 && f.contains(coherent) && !f.contains(vk::MemoryPropertyFlags::HOST_CACHED)
+        tp.memory_type_bits & (1 << i) != 0
+            && f.contains(coherent)
+            && !f.contains(vk::MemoryPropertyFlags::HOST_CACHED)
     });
-    let Some(tty) = uncached.or_else(|| find_type(&st.mem_props, tp.memory_type_bits, coherent)) else {
+    let Some(tty) = uncached.or_else(|| find_type(&st.mem_props, tp.memory_type_bits, coherent))
+    else {
         VirtualFree(host, 0, MEM_RELEASE);
         return None;
     };
-    let mut timp = vk::ImportMemoryHostPointerInfoEXT::default().handle_type(ht).host_pointer(host);
-    let mut tflags = vk::MemoryAllocateFlagsInfo::default().flags(vk::MemoryAllocateFlags::DEVICE_ADDRESS);
-    let mut tai = vk::MemoryAllocateInfo::default().allocation_size(size).memory_type_index(tty).push_next(&mut timp);
+    let mut timp = vk::ImportMemoryHostPointerInfoEXT::default()
+        .handle_type(ht)
+        .host_pointer(host);
+    let mut tflags =
+        vk::MemoryAllocateFlagsInfo::default().flags(vk::MemoryAllocateFlags::DEVICE_ADDRESS);
+    let mut tai = vk::MemoryAllocateInfo::default()
+        .allocation_size(size)
+        .memory_type_index(tty)
+        .push_next(&mut timp);
     if st.has_bda {
         tai = tai.push_next(&mut tflags);
     }
     let mut tmem = vk::DeviceMemory::null();
-    if (tw.fns.vkAllocateMemory.unwrap())(tw.device, &tai, std::ptr::null(), &mut tmem) != vk::Result::SUCCESS {
+    if (tw.fns.vkAllocateMemory.unwrap())(tw.device, &tai, std::ptr::null(), &mut tmem)
+        != vk::Result::SUCCESS
+    {
         VirtualFree(host, 0, MEM_RELEASE);
         return None;
     }
     // The game: same block, the type it asked for if allowed.
     let mut gp = vk::MemoryHostPointerPropertiesEXT::default();
-    let ok = a.vkGetMemoryHostPointerPropertiesEXT.is_some_and(|f| f(dev, ht, host, &mut gp) == vk::Result::SUCCESS);
+    let ok = a
+        .vkGetMemoryHostPointerPropertiesEXT
+        .is_some_and(|f| f(dev, ht, host, &mut gp) == vk::Result::SUCCESS);
     // Only where the game asked for system RAM anyway: moving its VRAM
     // (ReBAR) allocations to RAM made both GPUs ~7x slower (measured).
     let gty = (ok && gp.memory_type_bits & (1 << ty) != 0).then_some(ty as u32);
@@ -789,7 +964,9 @@ unsafe fn allocate_shared(
         VirtualFree(host, 0, MEM_RELEASE);
         return None;
     };
-    let mut gimp = vk::ImportMemoryHostPointerInfoEXT::default().handle_type(ht).host_pointer(host);
+    let mut gimp = vk::ImportMemoryHostPointerInfoEXT::default()
+        .handle_type(ht)
+        .host_pointer(host);
     gimp.p_next = info.p_next;
     let mut gai = *info;
     gai.allocation_size = size;
@@ -802,7 +979,11 @@ unsafe fn allocate_shared(
         return None;
     }
     static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| crate::log_line(format!("Shared host memory on: game type {ty} -> {gty}, twin type {tty}")));
+    ONCE.call_once(|| {
+        crate::log_line(format!(
+            "Shared host memory on: game type {ty} -> {gty}, twin type {tty}"
+        ))
+    });
     SHARED_BYTES.fetch_add(size, std::sync::atomic::Ordering::Relaxed);
     Some((r, host as *mut u8, tmem, size))
 }
@@ -816,32 +997,54 @@ unsafe fn twin_reads_shadow(tw: &Twin, size: u64) -> Option<(*mut u8, vk::Device
         return None;
     }
     let size = size.div_ceil(65536) * 65536;
-    let p = VirtualAlloc(std::ptr::null_mut(), size as usize, MEM_RESERVE | MEM_COMMIT | MEM_WRITE_WATCH, PAGE_READWRITE);
+    let p = VirtualAlloc(
+        std::ptr::null_mut(),
+        size as usize,
+        MEM_RESERVE | MEM_COMMIT | MEM_WRITE_WATCH,
+        PAGE_READWRITE,
+    );
     if p.is_null() {
         return None;
     }
     let ht = vk::ExternalMemoryHandleTypeFlags::HOST_ALLOCATION_EXT;
     let coherent = vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
     let mut tp = vk::MemoryHostPointerPropertiesEXT::default();
-    let ok = tw.fns.vkGetMemoryHostPointerPropertiesEXT.is_some_and(|f| f(tw.device, ht, p, &mut tp) == vk::Result::SUCCESS);
-    let tty = ok.then(|| {
-        (0..st.mem_props.memory_type_count).find(|&i| {
-            let f = st.mem_props.memory_types[i as usize].property_flags;
-            tp.memory_type_bits & (1 << i) != 0 && f.contains(coherent) && !f.contains(vk::MemoryPropertyFlags::HOST_CACHED)
-        }).or_else(|| find_type(&st.mem_props, tp.memory_type_bits, coherent))
-    }).flatten();
+    let ok = tw
+        .fns
+        .vkGetMemoryHostPointerPropertiesEXT
+        .is_some_and(|f| f(tw.device, ht, p, &mut tp) == vk::Result::SUCCESS);
+    let tty = ok
+        .then(|| {
+            (0..st.mem_props.memory_type_count)
+                .find(|&i| {
+                    let f = st.mem_props.memory_types[i as usize].property_flags;
+                    tp.memory_type_bits & (1 << i) != 0
+                        && f.contains(coherent)
+                        && !f.contains(vk::MemoryPropertyFlags::HOST_CACHED)
+                })
+                .or_else(|| find_type(&st.mem_props, tp.memory_type_bits, coherent))
+        })
+        .flatten();
     let Some(tty) = tty else {
         VirtualFree(p, 0, MEM_RELEASE);
         return None;
     };
-    let mut timp = vk::ImportMemoryHostPointerInfoEXT::default().handle_type(ht).host_pointer(p);
-    let mut tflags = vk::MemoryAllocateFlagsInfo::default().flags(vk::MemoryAllocateFlags::DEVICE_ADDRESS);
-    let mut tai = vk::MemoryAllocateInfo::default().allocation_size(size).memory_type_index(tty).push_next(&mut timp);
+    let mut timp = vk::ImportMemoryHostPointerInfoEXT::default()
+        .handle_type(ht)
+        .host_pointer(p);
+    let mut tflags =
+        vk::MemoryAllocateFlagsInfo::default().flags(vk::MemoryAllocateFlags::DEVICE_ADDRESS);
+    let mut tai = vk::MemoryAllocateInfo::default()
+        .allocation_size(size)
+        .memory_type_index(tty)
+        .push_next(&mut timp);
     if st.has_bda {
         tai = tai.push_next(&mut tflags);
     }
     let mut tmem = vk::DeviceMemory::null();
-    if (tw.fns.vkAllocateMemory.unwrap())(tw.device, &tai, std::ptr::null(), &mut tmem) != vk::Result::SUCCESS {
+    if (tw.fns.vkAllocateMemory.unwrap())(tw.device, &tai, std::ptr::null(), &mut tmem)
+        != vk::Result::SUCCESS
+    {
         VirtualFree(p, 0, MEM_RELEASE);
         return None;
     }
@@ -852,22 +1055,30 @@ unsafe fn twin_reads_shadow(tw: &Twin, size: u64) -> Option<(*mut u8, vk::Device
     Some((p as *mut u8, tmem))
 }
 
-pub unsafe extern "system" fn allocate_memory(dev: vk::Device, info: *const vk::MemoryAllocateInfo, alloc: *const vk::AllocationCallbacks, out: *mut vk::DeviceMemory) -> vk::Result {
+pub unsafe extern "system" fn allocate_memory(
+    dev: vk::Device,
+    info: *const vk::MemoryAllocateInfo,
+    alloc: *const vk::AllocationCallbacks,
+    out: *mut vk::DeviceMemory,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     if let Some(tw) = tw {
         if let Some((r, host, twin_mem, size)) = allocate_shared(tw, a, dev, &*info, alloc, out) {
             let st = state(tw);
-            st.mems.lock().unwrap().insert((*out).as_raw(), MemInfo {
-                size,
-                host_visible: true,
-                mapped: None,
-                bound: Vec::new(),
-                max_bound: 0,
-                cached: false,
-                shadow: std::ptr::null_mut(),
-                host,
-                twin_mem,
-            });
+            st.mems.lock().unwrap().insert(
+                (*out).as_raw(),
+                MemInfo {
+                    size,
+                    host_visible: true,
+                    mapped: None,
+                    bound: Vec::new(),
+                    max_bound: 0,
+                    cached: false,
+                    shadow: std::ptr::null_mut(),
+                    host,
+                    twin_mem,
+                },
+            );
             return r;
         }
     }
@@ -875,17 +1086,21 @@ pub unsafe extern "system" fn allocate_memory(dev: vk::Device, info: *const vk::
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
         let st = state(tw);
         let ty = (*info).memory_type_index as usize;
-        let host_visible = st.game_mem_props.memory_types[ty].property_flags.contains(vk::MemoryPropertyFlags::HOST_VISIBLE);
-        let cached = st.game_mem_props.memory_types[ty].property_flags.contains(vk::MemoryPropertyFlags::HOST_CACHED);
+        let host_visible = st.game_mem_props.memory_types[ty]
+            .property_flags
+            .contains(vk::MemoryPropertyFlags::HOST_VISIBLE);
+        let cached = st.game_mem_props.memory_types[ty]
+            .property_flags
+            .contains(vk::MemoryPropertyFlags::HOST_CACHED);
         let (shadow, twin_mem) = if host_visible && !cached && plain_alloc(&*info) {
-            twin_reads_shadow(tw, (*info).allocation_size).unwrap_or((std::ptr::null_mut(), vk::DeviceMemory::null()))
+            twin_reads_shadow(tw, (*info).allocation_size)
+                .unwrap_or((std::ptr::null_mut(), vk::DeviceMemory::null()))
         } else {
             (std::ptr::null_mut(), vk::DeviceMemory::null())
         };
-        st.mems
-            .lock()
-            .unwrap()
-            .insert((*out).as_raw(), MemInfo {
+        st.mems.lock().unwrap().insert(
+            (*out).as_raw(),
+            MemInfo {
                 size: (*info).allocation_size,
                 host_visible,
                 mapped: None,
@@ -895,12 +1110,17 @@ pub unsafe extern "system" fn allocate_memory(dev: vk::Device, info: *const vk::
                 shadow,
                 host: std::ptr::null_mut(),
                 twin_mem,
-            });
+            },
+        );
     }
     r
 }
 
-pub unsafe extern "system" fn free_memory(dev: vk::Device, mem: vk::DeviceMemory, alloc: *const vk::AllocationCallbacks) {
+pub unsafe extern "system" fn free_memory(
+    dev: vk::Device,
+    mem: vk::DeviceMemory,
+    alloc: *const vk::AllocationCallbacks,
+) {
     let (a, tw) = ctx!(dev);
     let mut release: *mut u8 = std::ptr::null_mut();
     if let Some(tw) = tw {
@@ -923,7 +1143,14 @@ pub unsafe extern "system" fn free_memory(dev: vk::Device, mem: vk::DeviceMemory
     }
 }
 
-pub unsafe extern "system" fn map_memory(dev: vk::Device, mem: vk::DeviceMemory, off: u64, size: u64, flags: vk::MemoryMapFlags, pp: *mut *mut c_void) -> vk::Result {
+pub unsafe extern "system" fn map_memory(
+    dev: vk::Device,
+    mem: vk::DeviceMemory,
+    off: u64,
+    size: u64,
+    flags: vk::MemoryMapFlags,
+    pp: *mut *mut c_void,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let r = (a.vkMapMemory.unwrap())(dev, mem, off, size, flags, pp);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
@@ -932,7 +1159,11 @@ pub unsafe extern "system" fn map_memory(dev: vk::Device, mem: vk::DeviceMemory,
     r
 }
 
-pub unsafe extern "system" fn map_memory2(dev: vk::Device, info: *const vk::MemoryMapInfoKHR, pp: *mut *mut c_void) -> vk::Result {
+pub unsafe extern "system" fn map_memory2(
+    dev: vk::Device,
+    info: *const vk::MemoryMapInfoKHR,
+    pp: *mut *mut c_void,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let r = (a.vkMapMemory2KHR.unwrap())(dev, info, pp);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
@@ -941,7 +1172,10 @@ pub unsafe extern "system" fn map_memory2(dev: vk::Device, info: *const vk::Memo
     r
 }
 
-pub unsafe extern "system" fn unmap_memory2(dev: vk::Device, info: *const vk::MemoryUnmapInfoKHR) -> vk::Result {
+pub unsafe extern "system" fn unmap_memory2(
+    dev: vk::Device,
+    info: *const vk::MemoryUnmapInfoKHR,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     if let Some(tw) = tw {
         let mem = (*info).memory;
@@ -973,13 +1207,22 @@ const WRITE_WATCH_FLAG_RESET: u32 = 1;
 extern "system" {
     fn VirtualAlloc(addr: *mut c_void, size: usize, ty: u32, protect: u32) -> *mut c_void;
     fn VirtualFree(addr: *mut c_void, size: usize, ty: u32) -> i32;
-    fn GetWriteWatch(flags: u32, base: *mut c_void, size: usize, addrs: *mut *mut c_void, count: *mut usize, gran: *mut u32) -> u32;
+    fn GetWriteWatch(
+        flags: u32,
+        base: *mut c_void,
+        size: usize,
+        addrs: *mut *mut c_void,
+        count: *mut usize,
+        gran: *mut u32,
+    ) -> u32;
     fn ResetWriteWatch(base: *mut c_void, size: usize) -> u32;
 }
 
 unsafe fn shadow_map(tw: &Twin, mem: vk::DeviceMemory, off: u64, pp: *mut *mut c_void) {
     let mut mems = state(tw).mems.lock().unwrap();
-    let Some(m) = mems.get_mut(&mem.as_raw()) else { return };
+    let Some(m) = mems.get_mut(&mem.as_raw()) else {
+        return;
+    };
     if !m.host.is_null() {
         // Shared: the game writes the block both GPUs read.
         m.mapped = Some(m.host);
@@ -991,7 +1234,12 @@ unsafe fn shadow_map(tw: &Twin, mem: vk::DeviceMemory, off: u64, pp: *mut *mut c
         return;
     }
     if m.shadow.is_null() {
-        let p = VirtualAlloc(std::ptr::null_mut(), m.size as usize, MEM_RESERVE | MEM_COMMIT | MEM_WRITE_WATCH, PAGE_READWRITE);
+        let p = VirtualAlloc(
+            std::ptr::null_mut(),
+            m.size as usize,
+            MEM_RESERVE | MEM_COMMIT | MEM_WRITE_WATCH,
+            PAGE_READWRITE,
+        );
         if p.is_null() {
             return;
         }
@@ -1010,7 +1258,11 @@ unsafe fn push_range(m: &MemInfo, real: *mut u8, start: u64, end: u64) {
     if CAMERA_SCAN.load(std::sync::atomic::Ordering::Relaxed) {
         scan_camera(m.shadow, start, end);
     }
-    std::ptr::copy_nonoverlapping(m.shadow.add(start as usize), real.add(start as usize), (end - start) as usize);
+    std::ptr::copy_nonoverlapping(
+        m.shadow.add(start as usize),
+        real.add(start as usize),
+        (end - start) as usize,
+    );
     let mut n = (end - start) as u64;
     // Bound ranges overlapping [start, end): sorted by offset, none longer
     // than max_bound, so only those starting in (start - max_bound, end).
@@ -1021,7 +1273,11 @@ unsafe fn push_range(m: &MemInfo, real: *mut u8, start: u64, end: u64) {
         let s = start.max(boff);
         let e = end.min(boff + bsize);
         if s < e {
-            std::ptr::copy_nonoverlapping(m.shadow.add(s as usize), b.add((s - boff) as usize), (e - s) as usize);
+            std::ptr::copy_nonoverlapping(
+                m.shadow.add(s as usize),
+                b.add((s - boff) as usize),
+                (e - s) as usize,
+            );
             n += e - s;
         }
     }
@@ -1041,7 +1297,15 @@ unsafe fn sync_shadow(m: &MemInfo, real: *mut u8, scratch: &mut Vec<*mut c_void>
         }
         let mut count = scratch.len();
         let mut gran = 0u32;
-        if GetWriteWatch(WRITE_WATCH_FLAG_RESET, base, left, scratch.as_mut_ptr(), &mut count, &mut gran) != 0 {
+        if GetWriteWatch(
+            WRITE_WATCH_FLAG_RESET,
+            base,
+            left,
+            scratch.as_mut_ptr(),
+            &mut count,
+            &mut gran,
+        ) != 0
+        {
             return;
         }
         // Merge consecutive dirty pages into runs.
@@ -1116,7 +1380,11 @@ pub unsafe extern "system" fn unmap_memory(dev: vk::Device, mem: vk::DeviceMemor
     (a.vkUnmapMemory.unwrap())(dev, mem);
 }
 
-pub unsafe extern "system" fn flush_mapped(dev: vk::Device, n: u32, ranges: *const vk::MappedMemoryRange) -> vk::Result {
+pub unsafe extern "system" fn flush_mapped(
+    dev: vk::Device,
+    n: u32,
+    ranges: *const vk::MappedMemoryRange,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let r = (a.vkFlushMappedMemoryRanges.unwrap())(dev, n, ranges);
     if let Some(tw) = tw {
@@ -1128,33 +1396,71 @@ pub unsafe extern "system" fn flush_mapped(dev: vk::Device, n: u32, ranges: *con
 }
 
 /// Give a twin resource its own memory; returns the mapped pointer when host-visible.
-unsafe fn twin_memory(tw: &Twin, req: vk::MemoryRequirements, host_visible: bool, device_address: bool) -> Option<(vk::DeviceMemory, *mut u8)> {
+unsafe fn twin_memory(
+    tw: &Twin,
+    req: vk::MemoryRequirements,
+    host_visible: bool,
+    device_address: bool,
+) -> Option<(vk::DeviceMemory, *mut u8)> {
     let st = state(tw);
     let want = if host_visible {
         vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT
     } else {
         vk::MemoryPropertyFlags::DEVICE_LOCAL
     };
-    let ty = find_type(&st.mem_props, req.memory_type_bits, want).or_else(|| find_type(&st.mem_props, req.memory_type_bits, vk::MemoryPropertyFlags::empty()))?;
-    let mut flags = vk::MemoryAllocateFlagsInfo::default().flags(vk::MemoryAllocateFlags::DEVICE_ADDRESS);
-    let mut info = vk::MemoryAllocateInfo::default().allocation_size(req.size).memory_type_index(ty);
+    let ty = find_type(&st.mem_props, req.memory_type_bits, want).or_else(|| {
+        find_type(
+            &st.mem_props,
+            req.memory_type_bits,
+            vk::MemoryPropertyFlags::empty(),
+        )
+    })?;
+    let mut flags =
+        vk::MemoryAllocateFlagsInfo::default().flags(vk::MemoryAllocateFlags::DEVICE_ADDRESS);
+    let mut info = vk::MemoryAllocateInfo::default()
+        .allocation_size(req.size)
+        .memory_type_index(ty);
     if device_address && st.has_bda {
         info = info.push_next(&mut flags);
     }
     let mut mem = vk::DeviceMemory::null();
-    if (tw.fns.vkAllocateMemory.unwrap())(tw.device, &info, std::ptr::null(), &mut mem) != vk::Result::SUCCESS {
-        note_mismatch("vkAllocateMemory (twin resource)", vk::Result::ERROR_OUT_OF_DEVICE_MEMORY);
+    if (tw.fns.vkAllocateMemory.unwrap())(tw.device, &info, std::ptr::null(), &mut mem)
+        != vk::Result::SUCCESS
+    {
+        note_mismatch(
+            "vkAllocateMemory (twin resource)",
+            vk::Result::ERROR_OUT_OF_DEVICE_MEMORY,
+        );
         return None;
     }
     let mut ptr: *mut c_void = std::ptr::null_mut();
-    if st.mem_props.memory_types[ty as usize].property_flags.contains(vk::MemoryPropertyFlags::HOST_VISIBLE) {
-        (tw.fns.vkMapMemory.unwrap())(tw.device, mem, 0, vk::WHOLE_SIZE, vk::MemoryMapFlags::empty(), &mut ptr);
+    if st.mem_props.memory_types[ty as usize]
+        .property_flags
+        .contains(vk::MemoryPropertyFlags::HOST_VISIBLE)
+    {
+        (tw.fns.vkMapMemory.unwrap())(
+            tw.device,
+            mem,
+            0,
+            vk::WHOLE_SIZE,
+            vk::MemoryMapFlags::empty(),
+            &mut ptr,
+        );
     }
     Some((mem, ptr as *mut u8))
 }
 
-unsafe fn bind_buffer_twin(tw: &Twin, buf: vk::Buffer, mem: vk::DeviceMemory, off: u64, a_size: u64) {
-    buffer_memory().lock().unwrap().insert(buf.as_raw(), (mem.as_raw(), off, a_size));
+unsafe fn bind_buffer_twin(
+    tw: &Twin,
+    buf: vk::Buffer,
+    mem: vk::DeviceMemory,
+    off: u64,
+    a_size: u64,
+) {
+    buffer_memory()
+        .lock()
+        .unwrap()
+        .insert(buf.as_raw(), (mem.as_raw(), off, a_size));
     let tb = tw.map.lock().unwrap().get(buf);
     if tb.as_raw() == 0 {
         return;
@@ -1162,14 +1468,28 @@ unsafe fn bind_buffer_twin(tw: &Twin, buf: vk::Buffer, mem: vk::DeviceMemory, of
     let mut req = vk::MemoryRequirements::default();
     (tw.fns.vkGetBufferMemoryRequirements.unwrap())(tw.device, tb, &mut req);
     // Shared: the twin's buffer sits at the same place in the same RAM.
-    let shared = state(tw).mems.lock().unwrap().get(&mem.as_raw()).filter(|m| m.twin_mem.as_raw() != 0).map(|m| (m.twin_mem, m.size.div_ceil(65536) * 65536));
+    let shared = state(tw)
+        .mems
+        .lock()
+        .unwrap()
+        .get(&mem.as_raw())
+        .filter(|m| m.twin_mem.as_raw() != 0)
+        .map(|m| (m.twin_mem, m.size.div_ceil(65536) * 65536));
     if let Some((tmem, msize)) = shared {
-        if off % req.alignment.max(1) == 0 && off + req.size <= msize && (tw.fns.vkBindBufferMemory.unwrap())(tw.device, tb, tmem, off) == vk::Result::SUCCESS {
+        if off % req.alignment.max(1) == 0
+            && off + req.size <= msize
+            && (tw.fns.vkBindBufferMemory.unwrap())(tw.device, tb, tmem, off) == vk::Result::SUCCESS
+        {
             return;
         }
         SHARED_FALLBACK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
-    let host_visible = state(tw).mems.lock().unwrap().get(&mem.as_raw()).is_some_and(|m| m.host_visible);
+    let host_visible = state(tw)
+        .mems
+        .lock()
+        .unwrap()
+        .get(&mem.as_raw())
+        .is_some_and(|m| m.host_visible);
     if let Some((bm, ptr)) = twin_memory(tw, req, host_visible, true) {
         (tw.fns.vkBindBufferMemory.unwrap())(tw.device, tb, bm, 0);
         if host_visible && !ptr.is_null() {
@@ -1206,7 +1526,12 @@ unsafe fn game_buffer_size(a: &DeviceFns, dev: vk::Device, buf: vk::Buffer) -> u
     req.size
 }
 
-pub unsafe extern "system" fn bind_buffer_memory(dev: vk::Device, buf: vk::Buffer, mem: vk::DeviceMemory, off: u64) -> vk::Result {
+pub unsafe extern "system" fn bind_buffer_memory(
+    dev: vk::Device,
+    buf: vk::Buffer,
+    mem: vk::DeviceMemory,
+    off: u64,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let r = (a.vkBindBufferMemory.unwrap())(dev, buf, mem, off);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
@@ -1215,7 +1540,12 @@ pub unsafe extern "system" fn bind_buffer_memory(dev: vk::Device, buf: vk::Buffe
     r
 }
 
-pub unsafe extern "system" fn bind_image_memory(dev: vk::Device, img: vk::Image, mem: vk::DeviceMemory, off: u64) -> vk::Result {
+pub unsafe extern "system" fn bind_image_memory(
+    dev: vk::Device,
+    img: vk::Image,
+    mem: vk::DeviceMemory,
+    off: u64,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let r = (a.vkBindImageMemory.unwrap())(dev, img, mem, off);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
@@ -1224,19 +1554,33 @@ pub unsafe extern "system" fn bind_image_memory(dev: vk::Device, img: vk::Image,
     r
 }
 
-pub unsafe extern "system" fn bind_buffer_memory2(dev: vk::Device, n: u32, infos: *const vk::BindBufferMemoryInfo) -> vk::Result {
+pub unsafe extern "system" fn bind_buffer_memory2(
+    dev: vk::Device,
+    n: u32,
+    infos: *const vk::BindBufferMemoryInfo,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let r = (a.vkBindBufferMemory2.unwrap())(dev, n, infos);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
         for i in 0..n as usize {
             let b = &*infos.add(i);
-            bind_buffer_twin(tw, b.buffer, b.memory, b.memory_offset, game_buffer_size(a, dev, b.buffer));
+            bind_buffer_twin(
+                tw,
+                b.buffer,
+                b.memory,
+                b.memory_offset,
+                game_buffer_size(a, dev, b.buffer),
+            );
         }
     }
     r
 }
 
-pub unsafe extern "system" fn bind_image_memory2(dev: vk::Device, n: u32, infos: *const vk::BindImageMemoryInfo) -> vk::Result {
+pub unsafe extern "system" fn bind_image_memory2(
+    dev: vk::Device,
+    n: u32,
+    infos: *const vk::BindImageMemoryInfo,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let r = (a.vkBindImageMemory2.unwrap())(dev, n, infos);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
@@ -1267,7 +1611,11 @@ unsafe fn submit_twin(tw: &'static Twin, cbs: Vec<vk::CommandBuffer>) -> u64 {
     sync_mapped(tw, None);
     let writes: Vec<(u64, u64, u64)> = {
         let g = gpu_writes().lock().unwrap();
-        cbs.iter().filter_map(|c| g.get(&c.as_raw())).flatten().copied().collect()
+        cbs.iter()
+            .filter_map(|c| g.get(&c.as_raw()))
+            .flatten()
+            .copied()
+            .collect()
     };
     let game_cbs = cbs.clone();
     let sem = timeline(tw);
@@ -1349,11 +1697,17 @@ fn timeline(tw: &Twin) -> Option<vk::Semaphore> {
     static T: OnceLock<Mutex<HashMap<u64, u64>>> = OnceLock::new();
     let mut t = T.get_or_init(Default::default).lock().unwrap();
     let raw = *t.entry(tw.device.as_raw()).or_insert_with(|| unsafe {
-        let mut ty = vk::SemaphoreTypeCreateInfo::default().semaphore_type(vk::SemaphoreType::TIMELINE).initial_value(0);
+        let mut ty = vk::SemaphoreTypeCreateInfo::default()
+            .semaphore_type(vk::SemaphoreType::TIMELINE)
+            .initial_value(0);
         let ci = vk::SemaphoreCreateInfo::default().push_next(&mut ty);
         let mut sem = vk::Semaphore::null();
-        if (tw.fns.vkCreateSemaphore.unwrap())(tw.device, &ci, std::ptr::null(), &mut sem) != vk::Result::SUCCESS {
-            crate::log_line("Twin GPU: no timeline semaphore; waits fall back to idling the twin".into());
+        if (tw.fns.vkCreateSemaphore.unwrap())(tw.device, &ci, std::ptr::null(), &mut sem)
+            != vk::Result::SUCCESS
+        {
+            crate::log_line(
+                "Twin GPU: no timeline semaphore; waits fall back to idling the twin".into(),
+            );
         }
         sem.as_raw()
     });
@@ -1387,7 +1741,9 @@ unsafe fn wait_serial(tw: &Twin, serial: u64, place: &str) {
     let t0 = std::time::Instant::now();
     let _late = Late(t0);
     loop {
-        let info = vk::SemaphoreWaitInfo::default().semaphores(std::slice::from_ref(&sem)).values(std::slice::from_ref(&serial));
+        let info = vk::SemaphoreWaitInfo::default()
+            .semaphores(std::slice::from_ref(&sem))
+            .values(std::slice::from_ref(&serial));
         let r = (tw.fns.vkWaitSemaphores.unwrap())(tw.device, &info, 250_000_000);
         if r == vk::Result::ERROR_DEVICE_LOST {
             note_mismatch(place, r);
@@ -1415,21 +1771,44 @@ unsafe fn twin_done(tw: &Twin, serial: u64) -> bool {
 }
 
 fn fence_serial(tw: &Twin, f: vk::Fence) -> u64 {
-    lockstep().lock().unwrap().get(&tw.device.as_raw()).and_then(|e| e.fences.get(&f.as_raw()).copied()).unwrap_or(0)
+    lockstep()
+        .lock()
+        .unwrap()
+        .get(&tw.device.as_raw())
+        .and_then(|e| e.fences.get(&f.as_raw()).copied())
+        .unwrap_or(0)
 }
 
 /// Twin serial of the submission that signalled `value` (or more) on `sem`.
 fn sem_serial(tw: &Twin, sem: vk::Semaphore, value: u64) -> u64 {
     let ls = lockstep().lock().unwrap();
-    let Some(list) = ls.get(&tw.device.as_raw()).and_then(|e| e.sems.get(&sem.as_raw())) else { return 0 };
-    list.iter().find(|(v, _)| *v >= value).or(list.last()).map(|(_, s)| *s).unwrap_or(0)
+    let Some(list) = ls
+        .get(&tw.device.as_raw())
+        .and_then(|e| e.sems.get(&sem.as_raw()))
+    else {
+        return 0;
+    };
+    list.iter()
+        .find(|(v, _)| *v >= value)
+        .or(list.last())
+        .map(|(_, s)| *s)
+        .unwrap_or(0)
 }
 
-pub unsafe extern "system" fn wait_for_fences(dev: vk::Device, n: u32, fences: *const vk::Fence, all: vk::Bool32, timeout: u64) -> vk::Result {
+pub unsafe extern "system" fn wait_for_fences(
+    dev: vk::Device,
+    n: u32,
+    fences: *const vk::Fence,
+    all: vk::Bool32,
+    timeout: u64,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let r = (a.vkWaitForFences.unwrap())(dev, n, fences, all, timeout);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
-        let s = (0..n as usize).map(|i| fence_serial(tw, *fences.add(i))).max().unwrap_or(0);
+        let s = (0..n as usize)
+            .map(|i| fence_serial(tw, *fences.add(i)))
+            .max()
+            .unwrap_or(0);
         wait_serial(tw, s, "game waits for a fence");
         read_back(tw, s);
     }
@@ -1449,20 +1828,31 @@ pub unsafe extern "system" fn get_fence_status(dev: vk::Device, fence: vk::Fence
     r
 }
 
-pub unsafe extern "system" fn wait_semaphores(dev: vk::Device, info: *const vk::SemaphoreWaitInfo, timeout: u64) -> vk::Result {
+pub unsafe extern "system" fn wait_semaphores(
+    dev: vk::Device,
+    info: *const vk::SemaphoreWaitInfo,
+    timeout: u64,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let f = a.vkWaitSemaphores.unwrap();
     let r = f(dev, info, timeout);
     if let (Some(tw), vk::Result::SUCCESS) = (tw, r) {
         let i = &*info;
-        let s = (0..i.semaphore_count as usize).map(|k| sem_serial(tw, *i.p_semaphores.add(k), *i.p_values.add(k))).max().unwrap_or(0);
+        let s = (0..i.semaphore_count as usize)
+            .map(|k| sem_serial(tw, *i.p_semaphores.add(k), *i.p_values.add(k)))
+            .max()
+            .unwrap_or(0);
         wait_serial(tw, s, "game waits for a semaphore");
         read_back(tw, s);
     }
     r
 }
 
-pub unsafe extern "system" fn get_semaphore_counter_value(dev: vk::Device, sem: vk::Semaphore, out: *mut u64) -> vk::Result {
+pub unsafe extern "system" fn get_semaphore_counter_value(
+    dev: vk::Device,
+    sem: vk::Semaphore,
+    out: *mut u64,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     let f = a.vkGetSemaphoreCounterValue.unwrap();
     let r = f(dev, sem, out);
@@ -1474,7 +1864,12 @@ pub unsafe extern "system" fn get_semaphore_counter_value(dev: vk::Device, sem: 
     r
 }
 
-pub unsafe extern "system" fn queue_submit(q: vk::Queue, n: u32, submits: *const vk::SubmitInfo, fence: vk::Fence) -> vk::Result {
+pub unsafe extern "system" fn queue_submit(
+    q: vk::Queue,
+    n: u32,
+    submits: *const vk::SubmitInfo,
+    fence: vk::Fence,
+) -> vk::Result {
     let (a, tw) = ctx!(q);
     if let Some(tw) = tw {
         let mut cbs = Vec::new();
@@ -1501,7 +1896,10 @@ pub unsafe extern "system" fn queue_submit(q: vk::Queue, n: u32, submits: *const
                 p = (*p).p_next;
             }
             for j in 0..s.signal_semaphore_count as usize {
-                sig.push((*s.p_signal_semaphores.add(j), if vals.is_null() { 1 } else { *vals.add(j) }));
+                sig.push((
+                    *s.p_signal_semaphores.add(j),
+                    if vals.is_null() { 1 } else { *vals.add(j) },
+                ));
             }
         }
         note_signals(tw, serial, fence, &sig);
@@ -1509,7 +1907,12 @@ pub unsafe extern "system" fn queue_submit(q: vk::Queue, n: u32, submits: *const
     (a.vkQueueSubmit.unwrap())(q, n, submits, fence)
 }
 
-pub unsafe extern "system" fn queue_submit2(q: vk::Queue, n: u32, submits: *const vk::SubmitInfo2, fence: vk::Fence) -> vk::Result {
+pub unsafe extern "system" fn queue_submit2(
+    q: vk::Queue,
+    n: u32,
+    submits: *const vk::SubmitInfo2,
+    fence: vk::Fence,
+) -> vk::Result {
     let (a, tw) = ctx!(q);
     if let Some(tw) = tw {
         let mut cbs = Vec::new();
@@ -1557,7 +1960,12 @@ pub unsafe extern "system" fn device_wait_idle(dev: vk::Device) -> vk::Result {
 
 /// The twin's latest submission number.
 pub fn last_serial(tw: &Twin) -> u64 {
-    lockstep().lock().unwrap().get(&tw.device.as_raw()).map(|e| e.last).unwrap_or(0)
+    lockstep()
+        .lock()
+        .unwrap()
+        .get(&tw.device.as_raw())
+        .map(|e| e.last)
+        .unwrap_or(0)
 }
 
 /// After the game presents: keep the twin in step. `lag` 0 waits for it to
@@ -1584,12 +1992,20 @@ pub unsafe fn after_present(tw: &Twin, lag: u32) -> u64 {
         }
     }
     save_cache(tw, false);
-    state(tw).frames.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
+    state(tw)
+        .frames
+        .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        + 1
 }
 
 // ---- Swapchain stand-ins ---------------------------------------------------------
 
-pub fn note_swapchain(tw: &Twin, format: vk::Format, extent: vk::Extent2D, usage: vk::ImageUsageFlags) {
+pub fn note_swapchain(
+    tw: &Twin,
+    format: vk::Format,
+    extent: vk::Extent2D,
+    usage: vk::ImageUsageFlags,
+) {
     *state(tw).swap_format.lock().unwrap() = (format, extent, usage);
 }
 
@@ -1606,17 +2022,25 @@ pub unsafe fn swapchain_images(tw: &Twin, images: &[vk::Image]) {
         let info = vk::ImageCreateInfo::default()
             .image_type(vk::ImageType::TYPE_2D)
             .format(format)
-            .extent(vk::Extent3D { width: extent.width, height: extent.height, depth: 1 })
+            .extent(vk::Extent3D {
+                width: extent.width,
+                height: extent.height,
+                depth: 1,
+            })
             .mip_levels(1)
             .array_layers(1)
             .samples(vk::SampleCountFlags::TYPE_1)
             .tiling(vk::ImageTiling::OPTIMAL)
-            .usage(usage | vk::ImageUsageFlags::TRANSFER_SRC | vk::ImageUsageFlags::COLOR_ATTACHMENT)
+            .usage(
+                usage | vk::ImageUsageFlags::TRANSFER_SRC | vk::ImageUsageFlags::COLOR_ATTACHMENT,
+            )
             // Games view swapchain images as sRGB and UNORM (mutable-format swapchains).
             .flags(vk::ImageCreateFlags::MUTABLE_FORMAT)
             .initial_layout(vk::ImageLayout::UNDEFINED);
         let mut ti = vk::Image::null();
-        if (tw.fns.vkCreateImage.unwrap())(tw.device, &info, std::ptr::null(), &mut ti) == vk::Result::SUCCESS {
+        if (tw.fns.vkCreateImage.unwrap())(tw.device, &info, std::ptr::null(), &mut ti)
+            == vk::Result::SUCCESS
+        {
             tw.map.lock().unwrap().put(img.as_raw(), ti.as_raw());
             bind_image_twin(tw, img);
         }
@@ -1656,19 +2080,31 @@ pub fn special_lookup(name: &[u8]) -> vk::PFN_vkVoidFunction {
             b"vkCmdCopyBuffer" => cmd_copy_buffer as *const (),
             b"vkCmdCopyBuffer2" | b"vkCmdCopyBuffer2KHR" => cmd_copy_buffer2 as *const (),
             b"vkCmdCopyImageToBuffer" => cmd_copy_image_to_buffer as *const (),
-            b"vkCmdCopyImageToBuffer2" | b"vkCmdCopyImageToBuffer2KHR" => cmd_copy_image_to_buffer2 as *const (),
+            b"vkCmdCopyImageToBuffer2" | b"vkCmdCopyImageToBuffer2KHR" => {
+                cmd_copy_image_to_buffer2 as *const ()
+            }
             b"vkCmdCopyQueryPoolResults" => cmd_copy_query_pool_results as *const (),
             b"vkCmdFillBuffer" => cmd_fill_buffer as *const (),
             b"vkCmdUpdateBuffer" => cmd_update_buffer as *const (),
             b"vkGetFenceStatus" => get_fence_status as *const (),
             b"vkWaitSemaphores" | b"vkWaitSemaphoresKHR" => wait_semaphores as *const (),
-            b"vkGetSemaphoreCounterValue" | b"vkGetSemaphoreCounterValueKHR" => get_semaphore_counter_value as *const (),
-            b"vkCreateDescriptorUpdateTemplate" | b"vkCreateDescriptorUpdateTemplateKHR" => create_update_template as *const (),
+            b"vkGetSemaphoreCounterValue" | b"vkGetSemaphoreCounterValueKHR" => {
+                get_semaphore_counter_value as *const ()
+            }
+            b"vkCreateDescriptorUpdateTemplate" | b"vkCreateDescriptorUpdateTemplateKHR" => {
+                create_update_template as *const ()
+            }
             b"vkCreateDescriptorPool" => create_descriptor_pool as *const (),
             b"vkUpdateDescriptorSets" => update_descriptor_sets as *const (),
-            b"vkUpdateDescriptorSetWithTemplate" | b"vkUpdateDescriptorSetWithTemplateKHR" => update_with_template as *const (),
-            b"vkCmdPushDescriptorSetWithTemplateKHR" | b"vkCmdPushDescriptorSetWithTemplate" => cmd_push_with_template as *const (),
-            b"vkCmdPushDescriptorSetWithTemplate2KHR" | b"vkCmdPushDescriptorSetWithTemplate2" => cmd_push_with_template2 as *const (),
+            b"vkUpdateDescriptorSetWithTemplate" | b"vkUpdateDescriptorSetWithTemplateKHR" => {
+                update_with_template as *const ()
+            }
+            b"vkCmdPushDescriptorSetWithTemplateKHR" | b"vkCmdPushDescriptorSetWithTemplate" => {
+                cmd_push_with_template as *const ()
+            }
+            b"vkCmdPushDescriptorSetWithTemplate2KHR" | b"vkCmdPushDescriptorSetWithTemplate2" => {
+                cmd_push_with_template2 as *const ()
+            }
             _ => return None,
         };
         Some(std::mem::transmute::<*const (), unsafe extern "system" fn()>(f))
@@ -1698,24 +2134,43 @@ pub fn probe(game_gpu_name: &str, which: &str) -> Option<&'static Probe> {
         std::env::remove_var("VK_INSTANCE_LAYERS");
         // No implicit layers and never Unison itself; Khronos validation on
         // request (UNISON_TWIN_VALIDATE=1 or "validate": true in settings).
-        std::env::set_var("VK_LOADER_LAYERS_DISABLE", "~implicit~,VK_LAYER_UNISON_split");
+        std::env::set_var(
+            "VK_LOADER_LAYERS_DISABLE",
+            "~implicit~,VK_LAYER_UNISON_split",
+        );
         let validate = crate::twin_validate();
         let layers = [c"VK_LAYER_KHRONOS_validation".as_ptr()];
         // Surface extensions: the game's swapchain-related device extensions
         // depend on them, even though the twin never presents.
-        let mut exts: Vec<*const c_char> = vec![c"VK_KHR_surface".as_ptr(), c"VK_KHR_win32_surface".as_ptr(), c"VK_KHR_get_surface_capabilities2".as_ptr()];
+        let mut exts: Vec<*const c_char> = vec![
+            c"VK_KHR_surface".as_ptr(),
+            c"VK_KHR_win32_surface".as_ptr(),
+            c"VK_KHR_get_surface_capabilities2".as_ptr(),
+        ];
         let available: Vec<String> = entry
             .enumerate_instance_extension_properties(None)
             .unwrap_or_default()
             .iter()
-            .filter_map(|e| e.extension_name_as_c_str().ok().map(|c| c.to_string_lossy().into_owned()))
+            .filter_map(|e| {
+                e.extension_name_as_c_str()
+                    .ok()
+                    .map(|c| c.to_string_lossy().into_owned())
+            })
             .collect();
-        exts.retain(|&e| available.iter().any(|a| a.as_bytes() == CStr::from_ptr(e).to_bytes()));
+        exts.retain(|&e| {
+            available
+                .iter()
+                .any(|a| a.as_bytes() == CStr::from_ptr(e).to_bytes())
+        });
         if validate {
             exts.push(c"VK_EXT_debug_utils".as_ptr());
         }
-        let app_info = vk::ApplicationInfo::default().application_name(c"unison-twin").api_version(vk::make_api_version(0, 1, 3, 0));
-        let mut ci = vk::InstanceCreateInfo::default().application_info(&app_info).enabled_extension_names(&exts);
+        let app_info = vk::ApplicationInfo::default()
+            .application_name(c"unison-twin")
+            .api_version(vk::make_api_version(0, 1, 3, 0));
+        let mut ci = vk::InstanceCreateInfo::default()
+            .application_info(&app_info)
+            .enabled_extension_names(&exts);
         // GPU-assisted validation: shaders are instrumented and report the
         // exact invalid descriptor or buffer access.
         let gpu_av = [vk::ValidationFeatureEnableEXT::GPU_ASSISTED];
@@ -1741,8 +2196,14 @@ pub fn probe(game_gpu_name: &str, which: &str) -> Option<&'static Probe> {
         if validate {
             let du = ash::ext::debug_utils::Instance::new(&entry, &instance);
             let info = vk::DebugUtilsMessengerCreateInfoEXT::default()
-                .message_severity(vk::DebugUtilsMessageSeverityFlagsEXT::ERROR | vk::DebugUtilsMessageSeverityFlagsEXT::WARNING)
-                .message_type(vk::DebugUtilsMessageTypeFlagsEXT::VALIDATION | vk::DebugUtilsMessageTypeFlagsEXT::GENERAL)
+                .message_severity(
+                    vk::DebugUtilsMessageSeverityFlagsEXT::ERROR
+                        | vk::DebugUtilsMessageSeverityFlagsEXT::WARNING,
+                )
+                .message_type(
+                    vk::DebugUtilsMessageTypeFlagsEXT::VALIDATION
+                        | vk::DebugUtilsMessageTypeFlagsEXT::GENERAL,
+                )
                 .pfn_user_callback(Some(validation_message));
             let _ = du.create_debug_utils_messenger(&info, None);
             crate::log_line("Twin validation on: twin-validation.log".into());
@@ -1750,7 +2211,12 @@ pub fn probe(game_gpu_name: &str, which: &str) -> Option<&'static Probe> {
         let pds = instance.enumerate_physical_devices().ok()?;
         let info = |pd: vk::PhysicalDevice| {
             let p = instance.get_physical_device_properties(pd);
-            (p.device_type, p.device_name_as_c_str().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default())
+            (
+                p.device_type,
+                p.device_name_as_c_str()
+                    .map(|c| c.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            )
         };
         let pd = pds.iter().copied().find(|&pd| {
             let (t, n) = info(pd);
@@ -1758,7 +2224,8 @@ pub fn probe(game_gpu_name: &str, which: &str) -> Option<&'static Probe> {
                 // The game's GPU (the layer may have renamed it for the game).
                 n == game_gpu_name || t == vk::PhysicalDeviceType::DISCRETE_GPU
             } else {
-                t == vk::PhysicalDeviceType::INTEGRATED_GPU || (t != vk::PhysicalDeviceType::CPU && n != game_gpu_name)
+                t == vk::PhysicalDeviceType::INTEGRATED_GPU
+                    || (t != vk::PhysicalDeviceType::CPU && n != game_gpu_name)
             }
         })?;
         let name = info(pd).1;
@@ -1766,10 +2233,20 @@ pub fn probe(game_gpu_name: &str, which: &str) -> Option<&'static Probe> {
             .enumerate_device_extension_properties(pd)
             .ok()?
             .iter()
-            .filter_map(|e| e.extension_name_as_c_str().ok().map(|c| c.to_string_lossy().into_owned()))
+            .filter_map(|e| {
+                e.extension_name_as_c_str()
+                    .ok()
+                    .map(|c| c.to_string_lossy().into_owned())
+            })
             .collect();
         crate::log_line(format!("Second GPU found: {name}"));
-        Some(Probe { _entry: entry, instance, pd, name, exts })
+        Some(Probe {
+            _entry: entry,
+            instance,
+            pd,
+            name,
+            exts,
+        })
     })
     .as_ref()
 }
@@ -1781,9 +2258,14 @@ pub unsafe fn and_features2(p: &Probe, feats: *mut vk::PhysicalDeviceFeatures2) 
     let mut ar = Arena::default();
     // Same chain for the second GPU (copies; unknown structs are dropped).
     let mut b: vk::PhysicalDeviceFeatures2 = *feats;
-    b.p_next = crate::gen::translate::tr_chain(&map, &mut ar, (*feats).p_next as *const c_void) as *mut c_void;
+    b.p_next = crate::gen::translate::tr_chain(&map, &mut ar, (*feats).p_next as *const c_void)
+        as *mut c_void;
     p.instance.get_physical_device_features2(p.pd, &mut b);
-    and_bools(feats as *mut u8, &b as *const _ as *const u8, std::mem::size_of::<vk::PhysicalDeviceFeatures2>());
+    and_bools(
+        feats as *mut u8,
+        &b as *const _ as *const u8,
+        std::mem::size_of::<vk::PhysicalDeviceFeatures2>(),
+    );
     let mut a = (*feats).p_next as *mut vk::BaseOutStructure<'static>;
     while !a.is_null() {
         let mut q = b.p_next as *const vk::BaseOutStructure<'static>;
@@ -1826,12 +2308,13 @@ pub unsafe fn and_features(p: &Probe, feats: *mut vk::PhysicalDeviceFeatures) {
 
 /// Keep only format capabilities both GPUs have.
 pub unsafe fn and_format(p: &Probe, format: vk::Format, props: *mut vk::FormatProperties) {
-    let b = p.instance.get_physical_device_format_properties(p.pd, format);
+    let b = p
+        .instance
+        .get_physical_device_format_properties(p.pd, format);
     (*props).linear_tiling_features &= b.linear_tiling_features;
     (*props).optimal_tiling_features &= b.optimal_tiling_features;
     (*props).buffer_features &= b.buffer_features;
 }
-
 
 /// Khronos validation messages about the twin: written to
 /// twin-validation.log next to the live status (first 2000).
@@ -1845,11 +2328,23 @@ unsafe extern "system" fn validation_message(
     if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= 2000 {
         return vk::FALSE;
     }
-    let msg = if data.is_null() || (*data).p_message.is_null() { String::new() } else { CStr::from_ptr((*data).p_message).to_string_lossy().into_owned() };
-    let path = std::env::var_os("UNISON_LIVE").map(std::path::PathBuf::from).map(|p| p.with_file_name("twin-validation.log"));
+    let msg = if data.is_null() || (*data).p_message.is_null() {
+        String::new()
+    } else {
+        CStr::from_ptr((*data).p_message)
+            .to_string_lossy()
+            .into_owned()
+    };
+    let path = std::env::var_os("UNISON_LIVE")
+        .map(std::path::PathBuf::from)
+        .map(|p| p.with_file_name("twin-validation.log"));
     if let Some(path) = path {
         use std::io::Write;
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+        {
             let _ = writeln!(f, "[{:?}] {}", sev, msg);
         }
     }
@@ -1860,7 +2355,8 @@ unsafe extern "system" fn validation_message(
 pub unsafe fn and_format2(p: &Probe, format: vk::Format, out: *mut vk::FormatProperties2) {
     let mut b3 = vk::FormatProperties3::default();
     let mut b = vk::FormatProperties2::default().push_next(&mut b3);
-    p.instance.get_physical_device_format_properties2(p.pd, format, &mut b);
+    p.instance
+        .get_physical_device_format_properties2(p.pd, format, &mut b);
     (*out).format_properties.linear_tiling_features &= b.format_properties.linear_tiling_features;
     (*out).format_properties.optimal_tiling_features &= b.format_properties.optimal_tiling_features;
     (*out).format_properties.buffer_features &= b.format_properties.buffer_features;
@@ -1881,7 +2377,10 @@ pub unsafe fn image_format_ok(p: &Probe, info: &vk::PhysicalDeviceImageFormatInf
     let mut plain = *info;
     plain.p_next = std::ptr::null();
     let mut props = vk::ImageFormatProperties2::default();
-    match p.instance.get_physical_device_image_format_properties2(p.pd, &plain, &mut props) {
+    match p
+        .instance
+        .get_physical_device_image_format_properties2(p.pd, &plain, &mut props)
+    {
         Ok(()) => vk::Result::SUCCESS,
         Err(e) => e,
     }
@@ -1894,7 +2393,8 @@ pub unsafe fn image_format_ok(p: &Probe, info: &vk::PhysicalDeviceImageFormatInf
 // ===========================================================================
 
 fn templates() -> &'static Mutex<HashMap<u64, Vec<vk::DescriptorUpdateTemplateEntry>>> {
-    static T: OnceLock<Mutex<HashMap<u64, Vec<vk::DescriptorUpdateTemplateEntry>>>> = OnceLock::new();
+    static T: OnceLock<Mutex<HashMap<u64, Vec<vk::DescriptorUpdateTemplateEntry>>>> =
+        OnceLock::new();
     T.get_or_init(Default::default)
 }
 
@@ -1906,7 +2406,11 @@ pub unsafe extern "system" fn create_update_template(
 ) -> vk::Result {
     let r = crate::gen::hooks::hook_vkCreateDescriptorUpdateTemplate(dev, info, alloc, out);
     if r == vk::Result::SUCCESS && (*info).descriptor_update_entry_count > 0 {
-        let e = std::slice::from_raw_parts((*info).p_descriptor_update_entries, (*info).descriptor_update_entry_count as usize).to_vec();
+        let e = std::slice::from_raw_parts(
+            (*info).p_descriptor_update_entries,
+            (*info).descriptor_update_entry_count as usize,
+        )
+        .to_vec();
         templates().lock().unwrap().insert((*out).as_raw(), e);
     }
     r
@@ -1915,14 +2419,20 @@ pub unsafe extern "system" fn create_update_template(
 /// Size in bytes of one element of pData for this descriptor type.
 fn element_size(t: vk::DescriptorType) -> usize {
     match t {
-        vk::DescriptorType::UNIFORM_TEXEL_BUFFER | vk::DescriptorType::STORAGE_TEXEL_BUFFER | vk::DescriptorType::ACCELERATION_STRUCTURE_KHR => 8,
+        vk::DescriptorType::UNIFORM_TEXEL_BUFFER
+        | vk::DescriptorType::STORAGE_TEXEL_BUFFER
+        | vk::DescriptorType::ACCELERATION_STRUCTURE_KHR => 8,
         vk::DescriptorType::INLINE_UNIFORM_BLOCK => 1,
         _ => 24, // DescriptorImageInfo and DescriptorBufferInfo
     }
 }
 
 /// pData rebuilt with twin handles (None: unknown template).
-unsafe fn translate_template_data(map: &Map, template: vk::DescriptorUpdateTemplate, data: *const c_void) -> Option<Vec<u64>> {
+unsafe fn translate_template_data(
+    map: &Map,
+    template: vk::DescriptorUpdateTemplate,
+    data: *const c_void,
+) -> Option<Vec<u64>> {
     let t = templates().lock().unwrap();
     let entries = t.get(&template.as_raw())?;
     let mut size = 0usize;
@@ -1965,7 +2475,10 @@ unsafe fn translate_template_data(map: &Map, template: vk::DescriptorUpdateTempl
                 | vk::DescriptorType::SAMPLED_IMAGE
                 | vk::DescriptorType::STORAGE_IMAGE
                 | vk::DescriptorType::INPUT_ATTACHMENT => {
-                    if matches!(e.descriptor_type, vk::DescriptorType::SAMPLER | vk::DescriptorType::COMBINED_IMAGE_SAMPLER) {
+                    if matches!(
+                        e.descriptor_type,
+                        vk::DescriptorType::SAMPLER | vk::DescriptorType::COMBINED_IMAGE_SAMPLER
+                    ) {
                         h(p, vk::DescriptorType::SAMPLER);
                     }
                     if e.descriptor_type != vk::DescriptorType::SAMPLER {
@@ -1977,12 +2490,19 @@ unsafe fn translate_template_data(map: &Map, template: vk::DescriptorUpdateTempl
         }
     }
     for (t, v) in missing {
-        note_null(format!("template {t:?}: game handle {v:#x} has no twin copy (written as null)"));
+        note_null(format!(
+            "template {t:?}: game handle {v:#x} has no twin copy (written as null)"
+        ));
     }
     Some(out)
 }
 
-pub unsafe extern "system" fn update_with_template(dev: vk::Device, set: vk::DescriptorSet, template: vk::DescriptorUpdateTemplate, data: *const c_void) {
+pub unsafe extern "system" fn update_with_template(
+    dev: vk::Device,
+    set: vk::DescriptorSet,
+    template: vk::DescriptorUpdateTemplate,
+    data: *const c_void,
+) {
     let (a, tw) = ctx!(dev);
     (a.vkUpdateDescriptorSetWithTemplate.unwrap())(dev, set, template, data);
     let Some(tw) = tw else { return };
@@ -1995,11 +2515,22 @@ pub unsafe extern "system" fn update_with_template(dev: vk::Device, set: vk::Des
     }
     if let Some(d) = translate_template_data(&map, template, data) {
         drop(map);
-        (tw.fns.vkUpdateDescriptorSetWithTemplate.unwrap())(tw.device, tset, ttpl, d.as_ptr() as *const c_void);
+        (tw.fns.vkUpdateDescriptorSetWithTemplate.unwrap())(
+            tw.device,
+            tset,
+            ttpl,
+            d.as_ptr() as *const c_void,
+        );
     }
 }
 
-pub unsafe extern "system" fn cmd_push_with_template(cb: vk::CommandBuffer, template: vk::DescriptorUpdateTemplate, layout: vk::PipelineLayout, set: u32, data: *const c_void) {
+pub unsafe extern "system" fn cmd_push_with_template(
+    cb: vk::CommandBuffer,
+    template: vk::DescriptorUpdateTemplate,
+    layout: vk::PipelineLayout,
+    set: u32,
+    data: *const c_void,
+) {
     let (a, tw) = ctx!(cb);
     (a.vkCmdPushDescriptorSetWithTemplateKHR.unwrap())(cb, template, layout, set, data);
     let Some(tw) = tw else { return };
@@ -2014,11 +2545,22 @@ pub unsafe extern "system" fn cmd_push_with_template(cb: vk::CommandBuffer, temp
     if let Some(d) = translate_template_data(&map, template, data) {
         drop(map);
         // d is owned: the call can run on the replay worker.
-        crate::replay::run(cb, "push descriptors (template)", move || (tw.fns.vkCmdPushDescriptorSetWithTemplateKHR.unwrap())(tb, ttpl, tlay, set, d.as_ptr() as *const c_void));
+        crate::replay::run(cb, "push descriptors (template)", move || {
+            (tw.fns.vkCmdPushDescriptorSetWithTemplateKHR.unwrap())(
+                tb,
+                ttpl,
+                tlay,
+                set,
+                d.as_ptr() as *const c_void,
+            )
+        });
     }
 }
 
-pub unsafe extern "system" fn cmd_push_with_template2(cb: vk::CommandBuffer, info: *const vk::PushDescriptorSetWithTemplateInfoKHR) {
+pub unsafe extern "system" fn cmd_push_with_template2(
+    cb: vk::CommandBuffer,
+    info: *const vk::PushDescriptorSetWithTemplateInfoKHR,
+) {
     let (a, tw) = ctx!(cb);
     (a.vkCmdPushDescriptorSetWithTemplate2KHR.unwrap())(cb, info);
     let Some(tw) = tw else { return };
@@ -2045,7 +2587,6 @@ pub unsafe extern "system" fn cmd_push_with_template2(cb: vk::CommandBuffer, inf
     }
 }
 
-
 /// Descriptor pools: drivers may fragment a pool differently, so a pool the
 /// game's GPU fills exactly can run out on the twin. The twin's pool gets
 /// headroom (POOL_HEADROOM times every count).
@@ -2064,10 +2605,14 @@ pub unsafe extern "system" fn create_descriptor_pool(
         return r;
     }
     let mut c = *info;
-    let sizes: Vec<vk::DescriptorPoolSize> = std::slice::from_raw_parts(c.p_pool_sizes, c.pool_size_count as usize)
-        .iter()
-        .map(|s| vk::DescriptorPoolSize { ty: s.ty, descriptor_count: s.descriptor_count.saturating_mul(POOL_HEADROOM) })
-        .collect();
+    let sizes: Vec<vk::DescriptorPoolSize> =
+        std::slice::from_raw_parts(c.p_pool_sizes, c.pool_size_count as usize)
+            .iter()
+            .map(|s| vk::DescriptorPoolSize {
+                ty: s.ty,
+                descriptor_count: s.descriptor_count.saturating_mul(POOL_HEADROOM),
+            })
+            .collect();
     c.max_sets = c.max_sets.saturating_mul(POOL_HEADROOM);
     c.p_pool_sizes = sizes.as_ptr();
     let mut map = tw.map.lock().unwrap();
@@ -2095,11 +2640,18 @@ pub fn count_cmd() {
 pub fn count_no_cb(call: &str) {
     NO_CB.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     static SEEN: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
-    if SEEN.get_or_init(Default::default).lock().unwrap().insert(call.to_string()) && SEEN.get().unwrap().lock().unwrap().len() <= 5 {
-        crate::log_line(format!("Twin GPU: {call} recorded on a command buffer with no twin copy"));
+    if SEEN
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap()
+        .insert(call.to_string())
+        && SEEN.get().unwrap().lock().unwrap().len() <= 5
+    {
+        crate::log_line(format!(
+            "Twin GPU: {call} recorded on a command buffer with no twin copy"
+        ));
     }
 }
-
 
 // ---- The twin's one queue --------------------------------------------------
 
@@ -2121,7 +2673,13 @@ pub unsafe fn wait_twin(tw: &Twin, place: &str) {
     crate::replay::drain_at("wait for the twin");
     let f = &tw.fns;
     let mut fence = vk::Fence::null();
-    if (f.vkCreateFence.unwrap())(tw.device, &vk::FenceCreateInfo::default(), std::ptr::null(), &mut fence) != vk::Result::SUCCESS {
+    if (f.vkCreateFence.unwrap())(
+        tw.device,
+        &vk::FenceCreateInfo::default(),
+        std::ptr::null(),
+        &mut fence,
+    ) != vk::Result::SUCCESS
+    {
         return;
     }
     {
@@ -2164,7 +2722,12 @@ pub unsafe fn wait_fence(tw: &Twin, fence: vk::Fence, place: &str) {
 
 fn note_slow(place: &str) {
     static SEEN: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
-    if SEEN.get_or_init(Default::default).lock().unwrap().insert(place.to_string()) {
+    if SEEN
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap()
+        .insert(place.to_string())
+    {
         crate::log_line(format!("Twin GPU: still busy after 1 s ({place})"));
     }
 }
@@ -2221,18 +2784,35 @@ pub unsafe extern "system" fn update_descriptor_sets(
             | vk::DescriptorType::INPUT_ATTACHMENT => {
                 let v = ar.copy_slice(w.p_image_info, n);
                 for ii in v.iter_mut() {
-                    let uses_sampler = matches!(w.descriptor_type, vk::DescriptorType::SAMPLER | vk::DescriptorType::COMBINED_IMAGE_SAMPLER);
+                    let uses_sampler = matches!(
+                        w.descriptor_type,
+                        vk::DescriptorType::SAMPLER | vk::DescriptorType::COMBINED_IMAGE_SAMPLER
+                    );
                     let uses_view = w.descriptor_type != vk::DescriptorType::SAMPLER;
                     // Samplers: with immutable samplers the field is ignored,
                     // so an unknown one becomes null rather than a failure.
-                    ii.sampler = if uses_sampler { vk::Sampler::from_raw(map.get_raw_quiet(ii.sampler.as_raw())) } else { vk::Sampler::null() };
-                    if uses_sampler && ii.sampler.as_raw() == 0 && (*w.p_image_info).sampler.as_raw() != 0 {
-                        note_null(format!("{:?}: sampler without twin copy written as null", w.descriptor_type));
+                    ii.sampler = if uses_sampler {
+                        vk::Sampler::from_raw(map.get_raw_quiet(ii.sampler.as_raw()))
+                    } else {
+                        vk::Sampler::null()
+                    };
+                    if uses_sampler
+                        && ii.sampler.as_raw() == 0
+                        && (*w.p_image_info).sampler.as_raw() != 0
+                    {
+                        note_null(format!(
+                            "{:?}: sampler without twin copy written as null",
+                            w.descriptor_type
+                        ));
                     }
                     if uses_view {
                         let t = map.get_raw_quiet(ii.image_view.as_raw());
                         if t == 0 && ii.image_view.as_raw() != 0 {
-                            bad = Some(format!("{:?}: image view {:#x} has no twin copy", w.descriptor_type, ii.image_view.as_raw()));
+                            bad = Some(format!(
+                                "{:?}: image view {:#x} has no twin copy",
+                                w.descriptor_type,
+                                ii.image_view.as_raw()
+                            ));
                         }
                         ii.image_view = vk::ImageView::from_raw(t);
                     } else {
@@ -2249,7 +2829,11 @@ pub unsafe extern "system" fn update_descriptor_sets(
                 for bi in v.iter_mut() {
                     let t = map.get_raw_quiet(bi.buffer.as_raw());
                     if t == 0 && bi.buffer.as_raw() != 0 {
-                        bad = Some(format!("{:?}: buffer {:#x} has no twin copy", w.descriptor_type, bi.buffer.as_raw()));
+                        bad = Some(format!(
+                            "{:?}: buffer {:#x} has no twin copy",
+                            w.descriptor_type,
+                            bi.buffer.as_raw()
+                        ));
                     }
                     bi.buffer = vk::Buffer::from_raw(t);
                 }
@@ -2260,7 +2844,11 @@ pub unsafe extern "system" fn update_descriptor_sets(
                 for bv in v.iter_mut() {
                     let t = map.get_raw_quiet(bv.as_raw());
                     if t == 0 && bv.as_raw() != 0 {
-                        bad = Some(format!("{:?}: buffer view {:#x} has no twin copy", w.descriptor_type, bv.as_raw()));
+                        bad = Some(format!(
+                            "{:?}: buffer view {:#x} has no twin copy",
+                            w.descriptor_type,
+                            bv.as_raw()
+                        ));
                     }
                     *bv = vk::BufferView::from_raw(t);
                 }
@@ -2269,7 +2857,10 @@ pub unsafe extern "system" fn update_descriptor_sets(
             _ => {} // inline uniform blocks, acceleration structures: in pNext
         }
         if bad.is_none() && map.missing() > 0 {
-            bad = Some(format!("{:?}: a handle in its pNext has no twin copy", w.descriptor_type));
+            bad = Some(format!(
+                "{:?}: a handle in its pNext has no twin copy",
+                w.descriptor_type
+            ));
         }
         match bad {
             Some(why) => note_desc_skip(why),
@@ -2289,7 +2880,13 @@ pub unsafe extern "system" fn update_descriptor_sets(
     }
     drop(map);
     if !out.is_empty() || !cs.is_empty() {
-        (tw.fns.vkUpdateDescriptorSets.unwrap())(tw.device, out.len() as u32, out.as_ptr(), cs.len() as u32, cs.as_ptr());
+        (tw.fns.vkUpdateDescriptorSets.unwrap())(
+            tw.device,
+            out.len() as u32,
+            out.as_ptr(),
+            cs.len() as u32,
+            cs.as_ptr(),
+        );
     }
 }
 
@@ -2311,9 +2908,21 @@ fn caches() -> &'static Mutex<HashMap<u64, Cache>> {
 }
 
 fn cache_path(tw: &Twin) -> Option<std::path::PathBuf> {
-    let name: String = state(tw).name.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
-    let exe = std::env::current_exe().ok()?.file_stem()?.to_string_lossy().into_owned();
-    Some(crate::dll_dir()?.join("cache").join(format!("{exe}-{name}.bin")))
+    let name: String = state(tw)
+        .name
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+        .collect();
+    let exe = std::env::current_exe()
+        .ok()?
+        .file_stem()?
+        .to_string_lossy()
+        .into_owned();
+    Some(
+        crate::dll_dir()?
+            .join("cache")
+            .join(format!("{exe}-{name}.bin")),
+    )
 }
 
 /// The game's pipeline cache on the twin, or the twin's own when it has none.
@@ -2325,13 +2934,29 @@ pub unsafe fn cache_or(tw: &Twin, c: vk::PipelineCache) -> vk::PipelineCache {
     let mut all = caches().lock().unwrap();
     let e = all.entry(tw.device.as_raw()).or_insert_with(|| {
         let path = cache_path(tw);
-        let data = path.as_ref().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
+        let data = path
+            .as_ref()
+            .and_then(|p| std::fs::read(p).ok())
+            .unwrap_or_default();
         let ci = vk::PipelineCacheCreateInfo::default().initial_data(&data);
         let mut pc = vk::PipelineCache::null();
-        if (tw.fns.vkCreatePipelineCache.unwrap())(tw.device, &ci, std::ptr::null(), &mut pc) == vk::Result::SUCCESS {
-            crate::log_line(format!("Twin pipeline cache: {} loaded ({:.1} MB)", path.as_ref().map(|p| p.display().to_string()).unwrap_or_default(), data.len() as f64 / 1e6));
+        if (tw.fns.vkCreatePipelineCache.unwrap())(tw.device, &ci, std::ptr::null(), &mut pc)
+            == vk::Result::SUCCESS
+        {
+            crate::log_line(format!(
+                "Twin pipeline cache: {} loaded ({:.1} MB)",
+                path.as_ref()
+                    .map(|p| p.display().to_string())
+                    .unwrap_or_default(),
+                data.len() as f64 / 1e6
+            ));
         }
-        Cache { cache: pc.as_raw(), path, saved: data.len(), last_save: std::time::Instant::now() }
+        Cache {
+            cache: pc.as_raw(),
+            path,
+            saved: data.len(),
+            last_save: std::time::Instant::now(),
+        }
     });
     vk::PipelineCache::from_raw(e.cache)
 }
@@ -2339,7 +2964,9 @@ pub unsafe fn cache_or(tw: &Twin, c: vk::PipelineCache) -> vk::PipelineCache {
 /// Write the twin's cache to disk when it grew (at most every 30 s).
 pub unsafe fn save_cache(tw: &Twin, force: bool) {
     let mut all = caches().lock().unwrap();
-    let Some(e) = all.get_mut(&tw.device.as_raw()) else { return };
+    let Some(e) = all.get_mut(&tw.device.as_raw()) else {
+        return;
+    };
     if e.cache == 0 || (!force && e.last_save.elapsed().as_secs() < 30) {
         return;
     }
@@ -2351,7 +2978,13 @@ pub unsafe fn save_cache(tw: &Twin, force: bool) {
         return;
     }
     let mut data = vec![0u8; size];
-    if (tw.fns.vkGetPipelineCacheData.unwrap())(tw.device, pc, &mut size, data.as_mut_ptr() as *mut c_void) != vk::Result::SUCCESS {
+    if (tw.fns.vkGetPipelineCacheData.unwrap())(
+        tw.device,
+        pc,
+        &mut size,
+        data.as_mut_ptr() as *mut c_void,
+    ) != vk::Result::SUCCESS
+    {
         return;
     }
     data.truncate(size);
@@ -2364,7 +2997,6 @@ pub unsafe fn save_cache(tw: &Twin, force: bool) {
     }
 }
 
-
 /// Pipeline creations on the twin (the bench uses it to tell loading apart
 /// from play: loading creates many).
 pub static PIPELINES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -2373,10 +3005,12 @@ pub static PIPELINES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU6
 struct Late(std::time::Instant);
 impl Drop for Late {
     fn drop(&mut self) {
-        crate::split::LATE_NS.fetch_add(self.0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+        crate::split::LATE_NS.fetch_add(
+            self.0.elapsed().as_nanos() as u64,
+            std::sync::atomic::Ordering::Relaxed,
+        );
     }
 }
-
 
 // ---- CPU cost of mirroring (reported in split-stats.json) -------------------
 
@@ -2395,13 +3029,21 @@ pub static DRV_NS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 pub static TIMERS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 #[inline]
 pub fn timer(acc: &'static std::sync::atomic::AtomicU64) -> Option<CpuTimer> {
-    TIMERS.load(std::sync::atomic::Ordering::Relaxed).then(|| CpuTimer(std::time::Instant::now(), acc))
+    TIMERS
+        .load(std::sync::atomic::Ordering::Relaxed)
+        .then(|| CpuTimer(std::time::Instant::now(), acc))
 }
 
-pub struct CpuTimer(pub std::time::Instant, pub &'static std::sync::atomic::AtomicU64);
+pub struct CpuTimer(
+    pub std::time::Instant,
+    pub &'static std::sync::atomic::AtomicU64,
+);
 impl Drop for CpuTimer {
     fn drop(&mut self) {
-        self.1.fetch_add(self.0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+        self.1.fetch_add(
+            self.0.elapsed().as_nanos() as u64,
+            std::sync::atomic::Ordering::Relaxed,
+        );
     }
 }
 
@@ -2423,7 +3065,6 @@ pub fn mapped_totals(tw: &Twin) -> (u64, u64, usize) {
     }
     (sh, other, n)
 }
-
 
 // ---- GPU results into shadowed memory -----------------------------------------
 //
@@ -2472,16 +3113,58 @@ fn block(f: vk::Format, aspect: vk::ImageAspectFlags) -> Option<(u64, u32)> {
     }
     Some(match f {
         F::R8_UNORM | F::R8_SNORM | F::R8_UINT | F::R8_SINT | F::S8_UINT => (1, 1),
-        F::R8G8_UNORM | F::R8G8_SNORM | F::R8G8_UINT | F::R16_UNORM | F::R16_SFLOAT | F::R16_UINT | F::R16_SINT | F::D16_UNORM | F::B5G6R5_UNORM_PACK16 => (2, 1),
+        F::R8G8_UNORM
+        | F::R8G8_SNORM
+        | F::R8G8_UINT
+        | F::R16_UNORM
+        | F::R16_SFLOAT
+        | F::R16_UINT
+        | F::R16_SINT
+        | F::D16_UNORM
+        | F::B5G6R5_UNORM_PACK16 => (2, 1),
         F::D16_UNORM_S8_UINT => (2, 1),
-        F::R8G8B8A8_UNORM | F::R8G8B8A8_SRGB | F::B8G8R8A8_UNORM | F::B8G8R8A8_SRGB | F::R8G8B8A8_SNORM | F::R8G8B8A8_UINT | F::A2B10G10R10_UNORM_PACK32
-        | F::A2R10G10B10_UNORM_PACK32 | F::B10G11R11_UFLOAT_PACK32 | F::E5B9G9R9_UFLOAT_PACK32 | F::R16G16_SFLOAT | F::R16G16_UNORM | F::R16G16_UINT
-        | F::R32_SFLOAT | F::R32_UINT | F::R32_SINT | F::D32_SFLOAT | F::X8_D24_UNORM_PACK32 | F::D24_UNORM_S8_UINT | F::D32_SFLOAT_S8_UINT => (4, 1),
-        F::R16G16B16A16_SFLOAT | F::R16G16B16A16_UNORM | F::R16G16B16A16_UINT | F::R32G32_SFLOAT | F::R32G32_UINT => (8, 1),
+        F::R8G8B8A8_UNORM
+        | F::R8G8B8A8_SRGB
+        | F::B8G8R8A8_UNORM
+        | F::B8G8R8A8_SRGB
+        | F::R8G8B8A8_SNORM
+        | F::R8G8B8A8_UINT
+        | F::A2B10G10R10_UNORM_PACK32
+        | F::A2R10G10B10_UNORM_PACK32
+        | F::B10G11R11_UFLOAT_PACK32
+        | F::E5B9G9R9_UFLOAT_PACK32
+        | F::R16G16_SFLOAT
+        | F::R16G16_UNORM
+        | F::R16G16_UINT
+        | F::R32_SFLOAT
+        | F::R32_UINT
+        | F::R32_SINT
+        | F::D32_SFLOAT
+        | F::X8_D24_UNORM_PACK32
+        | F::D24_UNORM_S8_UINT
+        | F::D32_SFLOAT_S8_UINT => (4, 1),
+        F::R16G16B16A16_SFLOAT
+        | F::R16G16B16A16_UNORM
+        | F::R16G16B16A16_UINT
+        | F::R32G32_SFLOAT
+        | F::R32G32_UINT => (8, 1),
         F::R32G32B32A32_SFLOAT | F::R32G32B32A32_UINT | F::R32G32B32A32_SINT => (16, 1),
-        F::BC1_RGB_UNORM_BLOCK | F::BC1_RGB_SRGB_BLOCK | F::BC1_RGBA_UNORM_BLOCK | F::BC1_RGBA_SRGB_BLOCK | F::BC4_UNORM_BLOCK | F::BC4_SNORM_BLOCK => (8, 4),
-        F::BC2_UNORM_BLOCK | F::BC2_SRGB_BLOCK | F::BC3_UNORM_BLOCK | F::BC3_SRGB_BLOCK | F::BC5_UNORM_BLOCK | F::BC5_SNORM_BLOCK | F::BC6H_UFLOAT_BLOCK
-        | F::BC6H_SFLOAT_BLOCK | F::BC7_UNORM_BLOCK | F::BC7_SRGB_BLOCK => (16, 4),
+        F::BC1_RGB_UNORM_BLOCK
+        | F::BC1_RGB_SRGB_BLOCK
+        | F::BC1_RGBA_UNORM_BLOCK
+        | F::BC1_RGBA_SRGB_BLOCK
+        | F::BC4_UNORM_BLOCK
+        | F::BC4_SNORM_BLOCK => (8, 4),
+        F::BC2_UNORM_BLOCK
+        | F::BC2_SRGB_BLOCK
+        | F::BC3_UNORM_BLOCK
+        | F::BC3_SRGB_BLOCK
+        | F::BC5_UNORM_BLOCK
+        | F::BC5_SNORM_BLOCK
+        | F::BC6H_UFLOAT_BLOCK
+        | F::BC6H_SFLOAT_BLOCK
+        | F::BC7_UNORM_BLOCK
+        | F::BC7_SRGB_BLOCK => (16, 4),
         _ => return None,
     })
 }
@@ -2491,8 +3174,16 @@ fn copy_extent(f: vk::Format, r: &vk::BufferImageCopy) -> Option<(u64, u64)> {
     let (bs, bw) = block(f, r.image_subresource.aspect_mask)?;
     let w = r.image_extent.width.div_ceil(bw) as u64;
     let h = r.image_extent.height.div_ceil(bw) as u64;
-    let row = if r.buffer_row_length == 0 { w } else { (r.buffer_row_length.div_ceil(bw)) as u64 };
-    let img_h = if r.buffer_image_height == 0 { h } else { (r.buffer_image_height.div_ceil(bw)) as u64 };
+    let row = if r.buffer_row_length == 0 {
+        w
+    } else {
+        (r.buffer_row_length.div_ceil(bw)) as u64
+    };
+    let img_h = if r.buffer_image_height == 0 {
+        h
+    } else {
+        (r.buffer_image_height.div_ceil(bw)) as u64
+    };
     let slices = r.image_extent.depth.max(1) as u64 * r.image_subresource.layer_count.max(1) as u64;
     if w == 0 || h == 0 {
         return Some((r.buffer_offset, r.buffer_offset));
@@ -2502,7 +3193,12 @@ fn copy_extent(f: vk::Format, r: &vk::BufferImageCopy) -> Option<(u64, u64)> {
 }
 
 /// Notes what an image-to-buffer copy writes (whole buffer if unknown).
-unsafe fn note_image_copy(cb: vk::CommandBuffer, img: vk::Image, dst: vk::Buffer, regions: &[vk::BufferImageCopy]) {
+unsafe fn note_image_copy(
+    cb: vk::CommandBuffer,
+    img: vk::Image,
+    dst: vk::Buffer,
+    regions: &[vk::BufferImageCopy],
+) {
     let f = image_formats().lock().unwrap().get(&img.as_raw()).copied();
     for r in regions {
         match f.and_then(|f| copy_extent(f, r)) {
@@ -2518,12 +3214,23 @@ fn note_gpu_write(cb: vk::CommandBuffer, buf: vk::Buffer) {
 
 /// GPU writes bytes [at, at + len) of a buffer (len WHOLE_SIZE: to its end).
 fn note_gpu_write_range(cb: vk::CommandBuffer, buf: vk::Buffer, at: u64, len: u64) {
-    let Some(&(mem, off, size)) = buffer_memory().lock().unwrap().get(&buf.as_raw()) else { return };
+    let Some(&(mem, off, size)) = buffer_memory().lock().unwrap().get(&buf.as_raw()) else {
+        return;
+    };
     if at >= size {
         return;
     }
-    let len = if len == vk::WHOLE_SIZE { size - at } else { len.min(size - at) };
-    gpu_writes().lock().unwrap().entry(cb.as_raw()).or_default().push((mem, off + at, len));
+    let len = if len == vk::WHOLE_SIZE {
+        size - at
+    } else {
+        len.min(size - at)
+    };
+    gpu_writes()
+        .lock()
+        .unwrap()
+        .entry(cb.as_raw())
+        .or_default()
+        .push((mem, off + at, len));
 }
 
 /// Copy finished GPU writes (submissions up to `upto`) into the shadows.
@@ -2540,7 +3247,9 @@ unsafe fn read_back(tw: &Twin, upto: u64) {
     let mems = state(tw).mems.lock().unwrap();
     for (_, mem, off, size) in done {
         let Some(m) = mems.get(&mem) else { continue };
-        let (Some(real), false) = (m.mapped, m.shadow.is_null()) else { continue };
+        let (Some(real), false) = (m.mapped, m.shadow.is_null()) else {
+            continue;
+        };
         let n = size.min(m.size.saturating_sub(off)) as usize;
         std::ptr::copy_nonoverlapping(real.add(off as usize), m.shadow.add(off as usize), n);
         // Not written by the game: whole pages inside the range stay clean
@@ -2562,11 +3271,22 @@ unsafe fn twin_skips(cb: vk::CommandBuffer, buf: vk::Buffer) -> Option<&'static 
     let (a, tw) = context(cb);
     let tw = tw?;
     let mem = buffer_memory().lock().unwrap().get(&buf.as_raw())?.0;
-    state(tw).mems.lock().unwrap().get(&mem).filter(|m| m.twin_mem.as_raw() != 0)?;
+    state(tw)
+        .mems
+        .lock()
+        .unwrap()
+        .get(&mem)
+        .filter(|m| m.twin_mem.as_raw() != 0)?;
     Some(a)
 }
 
-pub unsafe extern "system" fn cmd_copy_buffer(cb: vk::CommandBuffer, src: vk::Buffer, dst: vk::Buffer, n: u32, r: *const vk::BufferCopy) {
+pub unsafe extern "system" fn cmd_copy_buffer(
+    cb: vk::CommandBuffer,
+    src: vk::Buffer,
+    dst: vk::Buffer,
+    n: u32,
+    r: *const vk::BufferCopy,
+) {
     if let Some(a) = twin_skips(cb, dst) {
         (a.vkCmdCopyBuffer.unwrap())(cb, src, dst, n, r);
         for c in std::slice::from_raw_parts(r, n as usize) {
@@ -2580,7 +3300,10 @@ pub unsafe extern "system" fn cmd_copy_buffer(cb: vk::CommandBuffer, src: vk::Bu
     }
 }
 
-pub unsafe extern "system" fn cmd_copy_buffer2(cb: vk::CommandBuffer, info: *const vk::CopyBufferInfo2) {
+pub unsafe extern "system" fn cmd_copy_buffer2(
+    cb: vk::CommandBuffer,
+    info: *const vk::CopyBufferInfo2,
+) {
     if let Some(a) = twin_skips(cb, (*info).dst_buffer) {
         (a.vkCmdCopyBuffer2.unwrap())(cb, info);
         let i = &*info;
@@ -2596,7 +3319,14 @@ pub unsafe extern "system" fn cmd_copy_buffer2(cb: vk::CommandBuffer, info: *con
     }
 }
 
-pub unsafe extern "system" fn cmd_copy_image_to_buffer(cb: vk::CommandBuffer, img: vk::Image, layout: vk::ImageLayout, dst: vk::Buffer, n: u32, r: *const vk::BufferImageCopy) {
+pub unsafe extern "system" fn cmd_copy_image_to_buffer(
+    cb: vk::CommandBuffer,
+    img: vk::Image,
+    layout: vk::ImageLayout,
+    dst: vk::Buffer,
+    n: u32,
+    r: *const vk::BufferImageCopy,
+) {
     if let Some(a) = twin_skips(cb, dst) {
         (a.vkCmdCopyImageToBuffer.unwrap())(cb, img, layout, dst, n, r);
         note_image_copy(cb, img, dst, std::slice::from_raw_parts(r, n as usize));
@@ -2606,7 +3336,10 @@ pub unsafe extern "system" fn cmd_copy_image_to_buffer(cb: vk::CommandBuffer, im
     note_image_copy(cb, img, dst, std::slice::from_raw_parts(r, n as usize));
 }
 
-pub unsafe extern "system" fn cmd_copy_image_to_buffer2(cb: vk::CommandBuffer, info: *const vk::CopyImageToBufferInfo2) {
+pub unsafe extern "system" fn cmd_copy_image_to_buffer2(
+    cb: vk::CommandBuffer,
+    info: *const vk::CopyImageToBufferInfo2,
+) {
     if let Some(a) = twin_skips(cb, (*info).dst_buffer) {
         (a.vkCmdCopyImageToBuffer2.unwrap())(cb, info);
         note_gpu_write(cb, (*info).dst_buffer);
@@ -2631,11 +3364,19 @@ pub unsafe extern "system" fn cmd_copy_query_pool_results(
         note_gpu_write_range(cb, dst, off, stride * count as u64);
         return;
     }
-    crate::gen::hooks::hook_vkCmdCopyQueryPoolResults(cb, pool, first, count, dst, off, stride, flags);
+    crate::gen::hooks::hook_vkCmdCopyQueryPoolResults(
+        cb, pool, first, count, dst, off, stride, flags,
+    );
     note_gpu_write_range(cb, dst, off, stride * count as u64);
 }
 
-pub unsafe extern "system" fn cmd_fill_buffer(cb: vk::CommandBuffer, dst: vk::Buffer, off: vk::DeviceSize, size: vk::DeviceSize, data: u32) {
+pub unsafe extern "system" fn cmd_fill_buffer(
+    cb: vk::CommandBuffer,
+    dst: vk::Buffer,
+    off: vk::DeviceSize,
+    size: vk::DeviceSize,
+    data: u32,
+) {
     if let Some(a) = twin_skips(cb, dst) {
         (a.vkCmdFillBuffer.unwrap())(cb, dst, off, size, data);
         note_gpu_write_range(cb, dst, off, size);
@@ -2645,7 +3386,13 @@ pub unsafe extern "system" fn cmd_fill_buffer(cb: vk::CommandBuffer, dst: vk::Bu
     note_gpu_write_range(cb, dst, off, size);
 }
 
-pub unsafe extern "system" fn cmd_update_buffer(cb: vk::CommandBuffer, dst: vk::Buffer, off: vk::DeviceSize, size: vk::DeviceSize, data: *const c_void) {
+pub unsafe extern "system" fn cmd_update_buffer(
+    cb: vk::CommandBuffer,
+    dst: vk::Buffer,
+    off: vk::DeviceSize,
+    size: vk::DeviceSize,
+    data: *const c_void,
+) {
     if let Some(a) = twin_skips(cb, dst) {
         (a.vkCmdUpdateBuffer.unwrap())(cb, dst, off, size, data);
         note_gpu_write_range(cb, dst, off, size);
@@ -2657,7 +3404,6 @@ pub unsafe extern "system" fn cmd_update_buffer(cb: vk::CommandBuffer, dst: vk::
         scan_camera(data as *mut u8, 0, size);
     }
 }
-
 
 // ---- Camera search: where does the game keep its projection matrix? --------
 //
@@ -2704,7 +3450,11 @@ unsafe fn scan_camera(base: *mut u8, start: u64, end: u64) {
         if let Some(kind) = kind {
             let fov = 2.0 * (1.0 / b.abs()).atan() * 180.0 / std::f32::consts::PI;
             let m: Vec<String> = (0..16).map(|i| format!("{:.4}", f(i))).collect();
-            hits.push(format!("{kind} at {:#x} (+{o:#x}): FOV from [1][1] {fov:.1} deg; [{}]", base as usize, m.join(", ")));
+            hits.push(format!(
+                "{kind} at {:#x} (+{o:#x}): FOV from [1][1] {fov:.1} deg; [{}]",
+                base as usize,
+                m.join(", ")
+            ));
             if hits.len() >= 40 {
                 return;
             }
@@ -2716,12 +3466,14 @@ unsafe fn scan_camera(base: *mut u8, start: u64, end: u64) {
 /// Write what the scan found to layer.log (and reset it).
 pub fn camera_report() {
     let mut hits = camera_hits().lock().unwrap();
-    crate::log_line(format!("Camera search: {} candidate projection matrices", hits.len()));
+    crate::log_line(format!(
+        "Camera search: {} candidate projection matrices",
+        hits.len()
+    ));
     for h in hits.drain(..) {
         crate::log_line(format!("  {h}"));
     }
 }
-
 
 // ---- Reuse guard: never reset or begin what the twin still executes --------
 
@@ -2748,15 +3500,29 @@ fn pool_serials() -> &'static Mutex<HashMap<u64, u64>> {
 }
 
 fn cb_serial(cb: vk::CommandBuffer) -> u64 {
-    cb_serials().lock().unwrap().get(&cb.as_raw()).copied().unwrap_or(0)
+    cb_serials()
+        .lock()
+        .unwrap()
+        .get(&cb.as_raw())
+        .copied()
+        .unwrap_or(0)
 }
 
-pub unsafe extern "system" fn reset_command_pool(dev: vk::Device, pool: vk::CommandPool, flags: vk::CommandPoolResetFlags) -> vk::Result {
+pub unsafe extern "system" fn reset_command_pool(
+    dev: vk::Device,
+    pool: vk::CommandPool,
+    flags: vk::CommandPoolResetFlags,
+) -> vk::Result {
     let (a, tw) = ctx!(dev);
     if let Some(tw) = tw {
         // The twin's copies of the pool's command buffers must be done on
         // the twin's GPU (that also means submitted and recorded).
-        let s = pool_serials().lock().unwrap().get(&pool.as_raw()).copied().unwrap_or(0);
+        let s = pool_serials()
+            .lock()
+            .unwrap()
+            .get(&pool.as_raw())
+            .copied()
+            .unwrap_or(0);
         wait_serial(tw, s, "command pool reset");
         if crate::replay::deferring() && !crate::replay::pool_jobs() {
             crate::replay::drain_at("command pool reset");
@@ -2776,17 +3542,24 @@ pub unsafe extern "system" fn reset_command_pool(dev: vk::Device, pool: vk::Comm
     crate::gen::hooks::hook_vkResetCommandPool(dev, pool, flags)
 }
 
-pub unsafe extern "system" fn destroy_command_pool(dev: vk::Device, pool: vk::CommandPool, alloc: *const vk::AllocationCallbacks) {
+pub unsafe extern "system" fn destroy_command_pool(
+    dev: vk::Device,
+    pool: vk::CommandPool,
+    alloc: *const vk::AllocationCallbacks,
+) {
     let (_, tw) = ctx!(dev);
     if let Some(tw) = tw {
         crate::replay::drain_at("destroy command pool");
         crate::replay::invalidate_routes();
-        let s = pool_serials().lock().unwrap().remove(&pool.as_raw()).unwrap_or(0);
+        let s = pool_serials()
+            .lock()
+            .unwrap()
+            .remove(&pool.as_raw())
+            .unwrap_or(0);
         wait_serial(tw, s, "command pool destroyed");
     }
     crate::gen::hooks::hook_vkDestroyCommandPool(dev, pool, alloc)
 }
-
 
 // ---- What faulted (VK_EXT_device_fault) ------------------------------------
 
@@ -2798,7 +3571,15 @@ unsafe fn report_fault() {
     if dev == 0 {
         return;
     }
-    let Some(ctx) = contexts().read().unwrap().values().find(|c| c.twin.as_ref().is_some_and(|t| t.device.as_raw() == dev)).copied() else { return };
+    let Some(ctx) = contexts()
+        .read()
+        .unwrap()
+        .values()
+        .find(|c| c.twin.as_ref().is_some_and(|t| t.device.as_raw() == dev))
+        .copied()
+    else {
+        return;
+    };
     let tw = ctx.twin.as_ref().unwrap();
     let Some(f) = tw.fns.vkGetDeviceFaultInfoEXT else {
         crate::log_line("Fault report: not available".into());
@@ -2806,25 +3587,41 @@ unsafe fn report_fault() {
     };
     let mut counts = vk::DeviceFaultCountsEXT::default();
     let r = f(tw.device, &mut counts, std::ptr::null_mut());
-    crate::log_line(format!("Fault report: {r:?}, {} address records, {} vendor records", counts.address_info_count, counts.vendor_info_count));
-    let mut addrs = vec![vk::DeviceFaultAddressInfoEXT::default(); counts.address_info_count as usize];
-    let mut vends = vec![vk::DeviceFaultVendorInfoEXT::default(); counts.vendor_info_count as usize];
+    crate::log_line(format!(
+        "Fault report: {r:?}, {} address records, {} vendor records",
+        counts.address_info_count, counts.vendor_info_count
+    ));
+    let mut addrs =
+        vec![vk::DeviceFaultAddressInfoEXT::default(); counts.address_info_count as usize];
+    let mut vends =
+        vec![vk::DeviceFaultVendorInfoEXT::default(); counts.vendor_info_count as usize];
     counts.vendor_binary_size = 0;
     let mut info = vk::DeviceFaultInfoEXT::default();
     info.p_address_infos = addrs.as_mut_ptr();
     info.p_vendor_infos = vends.as_mut_ptr();
     let r = f(tw.device, &mut counts, &mut info);
-    let desc = info.description_as_c_str().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default();
+    let desc = info
+        .description_as_c_str()
+        .map(|c| c.to_string_lossy().into_owned())
+        .unwrap_or_default();
     crate::log_line(format!("Fault report: {r:?}: {desc}"));
     for a in &addrs[..counts.address_info_count as usize] {
-        crate::log_line(format!("  address {:#x} (precision {:#x}): {:?}", a.reported_address, a.address_precision, a.address_type));
+        crate::log_line(format!(
+            "  address {:#x} (precision {:#x}): {:?}",
+            a.reported_address, a.address_precision, a.address_type
+        ));
     }
     for v in &vends[..counts.vendor_info_count as usize] {
-        let d = v.description_as_c_str().map(|c| c.to_string_lossy().into_owned()).unwrap_or_default();
-        crate::log_line(format!("  vendor: {d} (code {:#x}, data {:#x})", v.vendor_fault_code, v.vendor_fault_data));
+        let d = v
+            .description_as_c_str()
+            .map(|c| c.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        crate::log_line(format!(
+            "  vendor: {d} (code {:#x}, data {:#x})",
+            v.vendor_fault_code, v.vendor_fault_data
+        ));
     }
 }
-
 
 /// A descriptor written as null on the twin because its handle has no twin
 /// copy (first 12 logged, all counted).

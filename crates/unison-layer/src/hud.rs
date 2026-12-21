@@ -89,7 +89,12 @@ pub fn render(lines: &[String], share: f32, bgr: bool) -> Vec<u8> {
                     if bits & (0x10 >> rx) != 0 {
                         for dy in 0..SCALE {
                             for dx in 0..SCALE {
-                                put(&mut px, x0 + rx * SCALE + dx, y0 + ry * SCALE + dy, [235, 238, 245]);
+                                put(
+                                    &mut px,
+                                    x0 + rx * SCALE + dx,
+                                    y0 + ry * SCALE + dy,
+                                    [235, 238, 245],
+                                );
                             }
                         }
                     }
@@ -102,7 +107,16 @@ pub fn render(lines: &[String], share: f32, bgr: bool) -> Vec<u8> {
     let split = bx + ((1.0 - share.clamp(0.0, 1.0)) * bw as f32) as usize;
     for y in by..by + bh {
         for x in bx..bx + bw {
-            put(&mut px, x, y, if x < split { [118, 185, 0] } else { [0, 200, 230] });
+            put(
+                &mut px,
+                x,
+                y,
+                if x < split {
+                    [118, 185, 0]
+                } else {
+                    [0, 200, 230]
+                },
+            );
         }
     }
     px

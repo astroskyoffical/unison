@@ -47,7 +47,12 @@ pub struct Estimate {
 
 pub fn estimate(trace: &Trace, inp: &Inputs) -> Estimate {
     let n = trace.frames.len().max(1) as f64;
-    let gpu_ms = trace.frames.iter().map(|f| f.passes.iter().map(|p| p.gpu_ms).sum::<f64>()).sum::<f64>() / n;
+    let gpu_ms = trace
+        .frames
+        .iter()
+        .map(|f| f.passes.iter().map(|p| p.gpu_ms).sum::<f64>())
+        .sum::<f64>()
+        / n;
     let passes_per_frame = trace.frames.iter().map(|f| f.passes.len()).sum::<usize>() as f64 / n;
     let frame_ms = 1000.0 / inp.fps.max(0.1);
     let gpu_busy = (gpu_ms / frame_ms).min(1.0);
@@ -62,10 +67,23 @@ pub fn estimate(trace: &Trace, inp: &Inputs) -> Estimate {
     };
 
     let classes = classify(trace);
-    let frame_local = classes.iter().filter(|c| c.class == Class::FrameLocal).count();
-    let carried: Vec<_> = classes.iter().filter(|c| c.class == Class::Temporal).collect();
-    let carried_bytes: u64 = carried.iter().filter_map(|c| trace.resource(c.resource)).map(|r| r.size_bytes()).sum();
-    let present_bytes = trace.presented().map(|r| r.size_bytes()).unwrap_or((trace.width as u64) * (trace.height as u64) * 4);
+    let frame_local = classes
+        .iter()
+        .filter(|c| c.class == Class::FrameLocal)
+        .count();
+    let carried: Vec<_> = classes
+        .iter()
+        .filter(|c| c.class == Class::Temporal)
+        .collect();
+    let carried_bytes: u64 = carried
+        .iter()
+        .filter_map(|c| trace.resource(c.resource))
+        .map(|r| r.size_bytes())
+        .sum();
+    let present_bytes = trace
+        .presented()
+        .map(|r| r.size_bytes())
+        .unwrap_or((trace.width as u64) * (trace.height as u64) * 4);
     let ms_for = |bytes: u64| bytes as f64 / (inp.link_gbps * 1e9) * 1e3;
 
     let s = inp.helper_speed.max(0.0);
@@ -74,15 +92,29 @@ pub fn estimate(trace: &Trace, inp: &Inputs) -> Estimate {
     let mut push = |mode: &str, gpu_frame_ms: f64, note: String| {
         let new_frame = cpu_ms.max(gpu_frame_ms);
         let fps = 1000.0 / new_frame.max(0.001);
-        modes.push(ModeEstimate { mode: mode.into(), fps, speedup: fps / inp.fps.max(0.1), note });
+        modes.push(ModeEstimate {
+            mode: mode.into(),
+            fps,
+            speedup: fps / inp.fps.max(0.1),
+            note,
+        });
     };
 
-    push("One GPU (today)", gpu_ms, format!("{gpu_ms:.2} ms of GPU work per {frame_ms:.2} ms frame"));
+    push(
+        "One GPU (today)",
+        gpu_ms,
+        format!("{gpu_ms:.2} ms of GPU work per {frame_ms:.2} ms frame"),
+    );
     // Split-frame: every pass divided by screen area (the lab workload scaled this way).
     push(
         "Split-frame",
-        gpu_ms / total_speed + inp.overhead_ms + ms_for((present_bytes as f64 * s / total_speed) as u64) * 0.0,
-        format!("helper draws {:.1} % of the screen", s / total_speed * 100.0),
+        gpu_ms / total_speed
+            + inp.overhead_ms
+            + ms_for((present_bytes as f64 * s / total_speed) as u64) * 0.0,
+        format!(
+            "helper draws {:.1} % of the screen",
+            s / total_speed * 100.0
+        ),
     );
     // AFR: whole frames by speed; carried-over data must follow every frame.
     let afr_link = ms_for(carried_bytes);
@@ -92,7 +124,11 @@ pub fn estimate(trace: &Trace, inp: &Inputs) -> Estimate {
         if carried.is_empty() {
             "nothing carries over between frames, so AFR needs no history copies".into()
         } else {
-            format!("{} carried-over images, {:.1} MB per frame to copy", carried.len(), carried_bytes as f64 / 1e6)
+            format!(
+                "{} carried-over images, {:.1} MB per frame to copy",
+                carried.len(),
+                carried_bytes as f64 / 1e6
+            )
         },
     );
 
@@ -110,11 +146,28 @@ pub fn estimate(trace: &Trace, inp: &Inputs) -> Estimate {
             s * 100.0
         )
     } else {
-        let best = modes.iter().skip(1).max_by(|a, b| a.fps.total_cmp(&b.fps)).unwrap();
-        format!("GPU-bound: {} is the best split, about x{:.2}.", best.mode, best.speedup)
+        let best = modes
+            .iter()
+            .skip(1)
+            .max_by(|a, b| a.fps.total_cmp(&b.fps))
+            .unwrap();
+        format!(
+            "GPU-bound: {} is the best split, about x{:.2}.",
+            best.mode, best.speedup
+        )
     };
 
-    Estimate { frame_ms, gpu_ms, gpu_busy, passes_per_frame, frame_local, carried_over: carried.len(), carried_bytes, modes, verdict }
+    Estimate {
+        frame_ms,
+        gpu_ms,
+        gpu_busy,
+        passes_per_frame,
+        frame_local,
+        carried_over: carried.len(),
+        carried_bytes,
+        modes,
+        verdict,
+    }
 }
 
 #[cfg(test)]
@@ -123,7 +176,13 @@ mod tests {
     use crate::synthetic;
 
     fn inputs(fps: f64, helper: f64) -> Inputs {
-        Inputs { fps, helper_speed: helper, link_gbps: 25.0, overhead_ms: 0.05, cpu_ms: None }
+        Inputs {
+            fps,
+            helper_speed: helper,
+            link_gbps: 25.0,
+            overhead_ms: 0.05,
+            cpu_ms: None,
+        }
     }
 
     #[test]

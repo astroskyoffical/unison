@@ -55,7 +55,8 @@ type Job = (&'static str, Box<dyn FnOnce() + Send>);
 /// When a worker started its current batch (µs since START + 1; 0 = idle).
 static BUSY_SINCE_US: [AtomicU64; WORKERS] = [const { AtomicU64::new(0) }; WORKERS];
 static PANICS: AtomicU64 = AtomicU64::new(0);
-static START: std::sync::LazyLock<std::time::Instant> = std::sync::LazyLock::new(std::time::Instant::now);
+static START: std::sync::LazyLock<std::time::Instant> =
+    std::sync::LazyLock::new(std::time::Instant::now);
 
 /// What a job is doing: 0 other, 1 waiting for the twin's map lock, 2 inside
 /// the twin's driver (for the watchdog; the last writer wins).
@@ -66,14 +67,20 @@ pub fn phase(p: u8) {
 }
 
 /// Name of the job each worker is running (for the watchdog), lock-free.
-static CURRENT_PTR: [std::sync::atomic::AtomicPtr<u8>; WORKERS] = [const { std::sync::atomic::AtomicPtr::new(std::ptr::null_mut()) }; WORKERS];
+static CURRENT_PTR: [std::sync::atomic::AtomicPtr<u8>; WORKERS] =
+    [const { std::sync::atomic::AtomicPtr::new(std::ptr::null_mut()) }; WORKERS];
 static CURRENT_LEN: [AtomicUsize; WORKERS] = [const { AtomicUsize::new(0) }; WORKERS];
 fn current(w: usize) -> &'static str {
     let p = CURRENT_PTR[w].load(Ordering::Relaxed);
     if p.is_null() {
         return "";
     }
-    unsafe { std::str::from_utf8_unchecked(std::slice::from_raw_parts(p, CURRENT_LEN[w].load(Ordering::Relaxed))) }
+    unsafe {
+        std::str::from_utf8_unchecked(std::slice::from_raw_parts(
+            p,
+            CURRENT_LEN[w].load(Ordering::Relaxed),
+        ))
+    }
 }
 
 /// Makes a closure that holds raw pointers sendable. Everything it points to
@@ -100,9 +107,15 @@ fn run_job(w: usize, name: &'static str, job: Box<dyn FnOnce() + Send>) {
     // A panicking job must not take its worker down (drain would wait
     // forever): log it and go on.
     if let Err(e) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)) {
-        let msg = e.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| e.downcast_ref::<String>().cloned()).unwrap_or_default();
+        let msg = e
+            .downcast_ref::<&str>()
+            .map(|s| s.to_string())
+            .or_else(|| e.downcast_ref::<String>().cloned())
+            .unwrap_or_default();
         PANICS.fetch_add(1, Ordering::Relaxed);
-        crate::log_line(format!("Async replay: a twin command panicked ({name}): {msg}"));
+        crate::log_line(format!(
+            "Async replay: a twin command panicked ({name}): {msg}"
+        ));
     }
 }
 
@@ -112,7 +125,11 @@ fn senders() -> &'static [Mutex<Sender<Vec<Job>>>; WORKERS] {
         std::array::from_fn(|w| {
             let (tx, rx) = channel::<Vec<Job>>();
             std::thread::Builder::new()
-                .name(if w == SUBMITTER { "unison-replay-submit".into() } else { format!("unison-replay-{w}") })
+                .name(if w == SUBMITTER {
+                    "unison-replay-submit".into()
+                } else {
+                    format!("unison-replay-{w}")
+                })
                 .spawn(move || loop {
                     // Spin a little before sleeping: a busy stream of batches
                     // then never pays for a wake-up.
@@ -141,7 +158,8 @@ fn senders() -> &'static [Mutex<Sender<Vec<Job>>>; WORKERS] {
                         },
                     };
                     let t0 = std::time::Instant::now();
-                    BUSY_SINCE_US[w].store(START.elapsed().as_micros() as u64 + 1, Ordering::Relaxed);
+                    BUSY_SINCE_US[w]
+                        .store(START.elapsed().as_micros() as u64 + 1, Ordering::Relaxed);
                     for (name, job) in batch {
                         run_job(w, name, job);
                         DONE[w].fetch_add(1, Ordering::Release);
@@ -238,7 +256,9 @@ pub fn forget(cb: u64) {
 fn enqueue<'a, F: FnOnce() + 'a>(w: usize, name: &'static str, f: F) {
     let a = AssertSend(f);
     let job: Box<dyn FnOnce() + Send + 'a> = Box::new(move || a.call());
-    let job: Box<dyn FnOnce() + Send> = unsafe { std::mem::transmute::<Box<dyn FnOnce() + Send + 'a>, Box<dyn FnOnce() + Send>>(job) };
+    let job: Box<dyn FnOnce() + Send> = unsafe {
+        std::mem::transmute::<Box<dyn FnOnce() + Send + 'a>, Box<dyn FnOnce() + Send>>(job)
+    };
     let full = LOCAL.with(|l| {
         let mut l = l.borrow_mut();
         l[w].push((name, job));
@@ -270,7 +290,10 @@ pub fn push_submit<'a, F: FnOnce() + 'a>(f: F) {
             while DONE[w].load(Ordering::Acquire) < n {
                 std::hint::spin_loop();
                 if t0.elapsed().as_secs_f32() > 2.0 {
-                    crate::log_line(format!("Async replay: submit waited 2 s for recorder {w} ({})", current(w)));
+                    crate::log_line(format!(
+                        "Async replay: submit waited 2 s for recorder {w} ({})",
+                        current(w)
+                    ));
                     break;
                 }
             }
@@ -305,7 +328,11 @@ static DRAINS: Mutex<Vec<(&'static str, u64, u64)>> = Mutex::new(Vec::new());
 
 pub fn drain_report() -> String {
     let mut d = DRAINS.lock().unwrap();
-    let s = d.iter().map(|(p, ns, n)| format!("{p}: {:.2} ms in {n}", *ns as f64 / 1e6)).collect::<Vec<_>>().join(", ");
+    let s = d
+        .iter()
+        .map(|(p, ns, n)| format!("{p}: {:.2} ms in {n}", *ns as f64 / 1e6))
+        .collect::<Vec<_>>()
+        .join(", ");
     d.clear();
     s
 }
@@ -334,9 +361,17 @@ pub fn drain_at(place: &'static str) {
                 let s = if busy == 0 {
                     "idle".to_string()
                 } else {
-                    format!("busy {:.1} s in {}", (START.elapsed().as_micros() as u64 + 1 - busy) as f64 / 1e6, current(w))
+                    format!(
+                        "busy {:.1} s in {}",
+                        (START.elapsed().as_micros() as u64 + 1 - busy) as f64 / 1e6,
+                        current(w)
+                    )
                 };
-                state += &format!(" [{w}: done {} of {}, {s}]", DONE[w].load(Ordering::Relaxed), target[w]);
+                state += &format!(
+                    " [{w}: done {} of {}, {s}]",
+                    DONE[w].load(Ordering::Relaxed),
+                    target[w]
+                );
             }
             crate::log_line(format!(
                 "Async replay: drain at {place} gave up after 2 s:{state}; phase {}; {} panics; waiting thread:\n{}",
@@ -381,6 +416,9 @@ pub fn set(on: bool, workers: usize) {
         ON.store(on, Ordering::Relaxed);
         ACTIVE.store(workers, Ordering::Relaxed);
         GEN.fetch_add(1, Ordering::Relaxed);
-        crate::log_line(format!("Async replay {} ({workers} recording workers)", if on { "on" } else { "off" }));
+        crate::log_line(format!(
+            "Async replay {} ({workers} recording workers)",
+            if on { "on" } else { "off" }
+        ));
     }
 }

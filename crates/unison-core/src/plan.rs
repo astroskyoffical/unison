@@ -42,8 +42,12 @@ pub enum SplitMode {
 }
 
 impl SplitMode {
-    pub const ALL: [SplitMode; 4] =
-        [SplitMode::AlternateFrame, SplitMode::SplitFrame, SplitMode::PassSplit, SplitMode::VrPerEye];
+    pub const ALL: [SplitMode; 4] = [
+        SplitMode::AlternateFrame,
+        SplitMode::SplitFrame,
+        SplitMode::PassSplit,
+        SplitMode::VrPerEye,
+    ];
     pub fn index(self) -> usize {
         Self::ALL.iter().position(|&m| m == self).unwrap()
     }
@@ -94,7 +98,12 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { mode: SplitMode::AlternateFrame, frame_warp: true, pacing: Pacing::DisplayTick, presented: None }
+        Settings {
+            mode: SplitMode::AlternateFrame,
+            frame_warp: true,
+            pacing: Pacing::DisplayTick,
+            presented: None,
+        }
     }
 }
 
@@ -136,7 +145,10 @@ impl Plan {
 /// First discrete GPU drives the display, other discrete GPUs render,
 /// integrated graphics help.
 pub fn default_roles(gpus: &[GpuInfo]) -> Vec<Role> {
-    let display = gpus.iter().position(|g| !g.is_integrated()).or(if gpus.is_empty() { None } else { Some(0) });
+    let display = gpus
+        .iter()
+        .position(|g| !g.is_integrated())
+        .or(if gpus.is_empty() { None } else { Some(0) });
     gpus.iter()
         .enumerate()
         .map(|(i, g)| {
@@ -154,12 +166,27 @@ pub fn default_roles(gpus: &[GpuInfo]) -> Vec<Role> {
 pub fn build(gpus: &[GpuInfo], roles: &[Role], settings: &Settings) -> Plan {
     let role = |i: usize| roles.get(i).copied().unwrap_or_default();
     let mut issues = Vec::new();
-    let blocker = |issues: &mut Vec<Issue>, text: String| issues.push(Issue { severity: Severity::Blocker, text });
-    let note = |issues: &mut Vec<Issue>, text: String| issues.push(Issue { severity: Severity::Note, text });
+    let blocker = |issues: &mut Vec<Issue>, text: String| {
+        issues.push(Issue {
+            severity: Severity::Blocker,
+            text,
+        })
+    };
+    let note = |issues: &mut Vec<Issue>, text: String| {
+        issues.push(Issue {
+            severity: Severity::Note,
+            text,
+        })
+    };
 
-    let displays: Vec<usize> = (0..gpus.len()).filter(|&i| role(i) == Role::Display).collect();
+    let displays: Vec<usize> = (0..gpus.len())
+        .filter(|&i| role(i) == Role::Display)
+        .collect();
     match displays.len() {
-        0 => blocker(&mut issues, "Choose one GPU as Display: the card your monitor is plugged into.".into()),
+        0 => blocker(
+            &mut issues,
+            "Choose one GPU as Display: the card your monitor is plugged into.".into(),
+        ),
         1 => {}
         _ => blocker(&mut issues, "Only one GPU can be Display.".into()),
     }
@@ -167,20 +194,27 @@ pub fn build(gpus: &[GpuInfo], roles: &[Role], settings: &Settings) -> Plan {
 
     let mut render: Vec<usize> = display.into_iter().collect();
     render.extend((0..gpus.len()).filter(|&i| role(i) == Role::Render));
-    let helpers: Vec<usize> = (0..gpus.len()).filter(|&i| role(i) == Role::Helper).collect();
+    let helpers: Vec<usize> = (0..gpus.len())
+        .filter(|&i| role(i) == Role::Helper)
+        .collect();
 
     let mode = settings.mode;
     match mode {
         SplitMode::AlternateFrame | SplitMode::SplitFrame if render.len() < 2 => blocker(
             &mut issues,
-            format!("{} needs at least two rendering GPUs. The Display GPU counts as one.", mode.label()),
+            format!(
+                "{} needs at least two rendering GPUs. The Display GPU counts as one.",
+                mode.label()
+            ),
         ),
-        SplitMode::PassSplit if render.len() + helpers.len() < 2 => {
-            blocker(&mut issues, "Pass Split needs a second GPU, as Render or Helper.".into())
-        }
-        SplitMode::VrPerEye if render.len() != 2 => {
-            blocker(&mut issues, "VR Per-Eye needs exactly two rendering GPUs, one for each eye.".into())
-        }
+        SplitMode::PassSplit if render.len() + helpers.len() < 2 => blocker(
+            &mut issues,
+            "Pass Split needs a second GPU, as Render or Helper.".into(),
+        ),
+        SplitMode::VrPerEye if render.len() != 2 => blocker(
+            &mut issues,
+            "VR Per-Eye needs exactly two rendering GPUs, one for each eye.".into(),
+        ),
         _ => {}
     }
 
@@ -197,9 +231,16 @@ pub fn build(gpus: &[GpuInfo], roles: &[Role], settings: &Settings) -> Plan {
         None => display,
     };
 
-    let reported_vram = render.iter().map(|&i| gpus[i].dedicated_vram).min().unwrap_or(0);
+    let reported_vram = render
+        .iter()
+        .map(|&i| gpus[i].dedicated_vram)
+        .min()
+        .unwrap_or(0);
     if let Some(&smallest) = render.iter().min_by_key(|&&i| gpus[i].dedicated_vram) {
-        if render.iter().any(|&i| gpus[i].dedicated_vram != reported_vram) {
+        if render
+            .iter()
+            .any(|&i| gpus[i].dedicated_vram != reported_vram)
+        {
             note(
                 &mut issues,
                 format!(
@@ -213,9 +254,16 @@ pub fn build(gpus: &[GpuInfo], roles: &[Role], settings: &Settings) -> Plan {
 
     if let Some(p) = presented {
         if gpus[p].vendor_id == VENDOR_NVIDIA
-            && render.iter().chain(helpers.iter()).any(|&i| gpus[i].vendor_id != VENDOR_NVIDIA)
+            && render
+                .iter()
+                .chain(helpers.iter())
+                .any(|&i| gpus[i].vendor_id != VENDOR_NVIDIA)
         {
-            note(&mut issues, "The game sees an NVIDIA GPU, so DLSS and Reflex calls run on NVIDIA members only.".into());
+            note(
+                &mut issues,
+                "The game sees an NVIDIA GPU, so DLSS and Reflex calls run on NVIDIA members only."
+                    .into(),
+            );
         }
     }
 
@@ -228,7 +276,14 @@ pub fn build(gpus: &[GpuInfo], roles: &[Role], settings: &Settings) -> Plan {
         }
     }
 
-    Plan { presented, display, render, helpers, reported_vram, issues }
+    Plan {
+        presented,
+        display,
+        render,
+        helpers,
+        reported_vram,
+        issues,
+    }
 }
 
 #[cfg(test)]
@@ -239,7 +294,16 @@ mod tests {
     const GIB: u64 = 1 << 30;
 
     fn gpu(name: &str, vendor: u32, vram: u64) -> GpuInfo {
-        GpuInfo { name: name.into(), vendor_id: vendor, device_id: 1, luid: 0, dedicated_vram: vram, shared_memory: 0, pci: None, kmt_type: 0 }
+        GpuInfo {
+            name: name.into(),
+            vendor_id: vendor,
+            device_id: 1,
+            luid: 0,
+            dedicated_vram: vram,
+            shared_memory: 0,
+            pci: None,
+            kmt_type: 0,
+        }
     }
 
     fn rig() -> Vec<GpuInfo> {
@@ -251,12 +315,18 @@ mod tests {
     }
 
     fn blockers(p: &Plan) -> usize {
-        p.issues.iter().filter(|i| i.severity == Severity::Blocker).count()
+        p.issues
+            .iter()
+            .filter(|i| i.severity == Severity::Blocker)
+            .count()
     }
 
     #[test]
     fn default_roles_for_two_cards_and_igpu() {
-        assert_eq!(default_roles(&rig()), vec![Role::Display, Role::Render, Role::Helper]);
+        assert_eq!(
+            default_roles(&rig()),
+            vec![Role::Display, Role::Render, Role::Helper]
+        );
     }
 
     #[test]
@@ -268,8 +338,14 @@ mod tests {
         assert_eq!(p.render, vec![0, 1]);
         assert_eq!(p.helpers, vec![2]);
         assert_eq!(p.reported_vram, 12 * GIB);
-        assert!(p.issues.iter().any(|i| i.text.starts_with("Games will see 12 GB")));
-        assert!(p.issues.iter().any(|i| i.text.contains("NVIDIA members only")));
+        assert!(p
+            .issues
+            .iter()
+            .any(|i| i.text.starts_with("Games will see 12 GB")));
+        assert!(p
+            .issues
+            .iter()
+            .any(|i| i.text.contains("NVIDIA members only")));
     }
 
     #[test]
@@ -280,7 +356,14 @@ mod tests {
         let afr = build(&g, &roles, &Settings::default());
         assert!(!afr.ready());
         assert_eq!(blockers(&afr), 1);
-        let pass = build(&g, &roles, &Settings { mode: SplitMode::PassSplit, ..Settings::default() });
+        let pass = build(
+            &g,
+            &roles,
+            &Settings {
+                mode: SplitMode::PassSplit,
+                ..Settings::default()
+            },
+        );
         assert!(pass.ready());
         assert_eq!(pass.reported_vram, 16 * GIB);
     }
@@ -288,15 +371,25 @@ mod tests {
     #[test]
     fn two_displays_is_a_blocker() {
         let g = rig();
-        let p = build(&g, &[Role::Display, Role::Display, Role::Off], &Settings::default());
+        let p = build(
+            &g,
+            &[Role::Display, Role::Display, Role::Off],
+            &Settings::default(),
+        );
         assert!(!p.ready());
-        assert!(p.issues.iter().any(|i| i.text == "Only one GPU can be Display."));
+        assert!(p
+            .issues
+            .iter()
+            .any(|i| i.text == "Only one GPU can be Display."));
     }
 
     #[test]
     fn vr_needs_exactly_two() {
         let g = rig();
-        let s = Settings { mode: SplitMode::VrPerEye, ..Settings::default() };
+        let s = Settings {
+            mode: SplitMode::VrPerEye,
+            ..Settings::default()
+        };
         assert!(!build(&g, &[Role::Display, Role::Render, Role::Render], &s).ready());
         assert!(build(&g, &[Role::Display, Role::Render, Role::Off], &s).ready());
     }
@@ -304,19 +397,36 @@ mod tests {
     #[test]
     fn chosen_identity_is_used_when_it_renders() {
         let g = rig();
-        let s = Settings { presented: Some(g[1].key()), ..Settings::default() };
+        let s = Settings {
+            presented: Some(g[1].key()),
+            ..Settings::default()
+        };
         let p = build(&g, &default_roles(&g), &s);
         assert_eq!(p.presented, Some(1));
-        let p = build(&g, &[Role::Display, Role::Off, Role::Helper], &Settings { mode: SplitMode::PassSplit, ..s });
+        let p = build(
+            &g,
+            &[Role::Display, Role::Off, Role::Helper],
+            &Settings {
+                mode: SplitMode::PassSplit,
+                ..s
+            },
+        );
         assert_eq!(p.presented, Some(0));
     }
 
     #[test]
     fn igpu_rendering_whole_frames_gets_a_note() {
         let g = rig();
-        let p = build(&g, &[Role::Display, Role::Off, Role::Render], &Settings::default());
+        let p = build(
+            &g,
+            &[Role::Display, Role::Off, Role::Render],
+            &Settings::default(),
+        );
         assert!(p.ready());
         assert_eq!(p.reported_vram, 512 << 20);
-        assert!(p.issues.iter().any(|i| i.text.starts_with("AMD Radeon(TM) Graphics is integrated")));
+        assert!(p
+            .issues
+            .iter()
+            .any(|i| i.text.starts_with("AMD Radeon(TM) Graphics is integrated")));
     }
 }
