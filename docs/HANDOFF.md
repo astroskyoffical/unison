@@ -443,3 +443,28 @@ Result (twin on the 5080, 720p windowed, clipped 25 %):
 async off 272-277 fps, async on 3 workers 272 (lag1 280), 1 worker 281;
 drain 0.26-0.38 ms/frame. Async replay is now even with inline; kept off by
 default. 5080 alone: 326 fps.
+
+## Paused for the RTX 5070 install (2026-12-20)
+
+Owner is shutting the PC down to fit the RTX 5070 as the second GPU. Repo
+moved to GitHub the same day (private, PR-only, see CLAUDE.md and
+docs/COLLAB_CONTEXT.md). Nothing is running and no work is half done.
+
+When the PC is back, in this order:
+
+1. Check the card is seen: `nvidia-smi` should list both GPUs, and
+   `tools/pcie-links.ps1` should show each one's PCIe gen and width (the 5070
+   in slot 2 may run x8 or x4, so note what it actually gets).
+2. Run the Unison app once and check GPU discovery lists the 5080, the 5070
+   and the iGPU (the virtual-monitor fake "RTX 5080" is still filtered).
+3. Overhead first: twin mirroring with the twin on the 5070, Metro Last
+   Light Redux windowed, against 5080 alone (last numbers: 275 vs 326 fps
+   with the twin on the 5080 itself).
+4. Then band split with the fps-seeking balancer, then AFR, both in Metro
+   GPU-max (`tools/bench/metro-config.ps1 -Mode gpu-max`, 101 fps on the 5080
+   alone). Forecast is about 1.3 to 1.4x. Image check against the single-GPU
+   frame stays the bar.
+5. Put the results here and in docs/SPLIT_LAB.md, and open issues for
+   whatever breaks.
+
+Open: issue #1 (clippy burn-down).
