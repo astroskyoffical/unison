@@ -1,0 +1,16 @@
+{
+  "enabledMcpjsonServers": ["agent-review"],
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/agent-review-mcp/stop_hook.py\"",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
+  }
+}

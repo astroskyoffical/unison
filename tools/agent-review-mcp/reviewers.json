@@ -1,0 +1,6 @@
+{
+  "agy": {
+    "about": "Antigravity CLI, print mode, plan mode so it cannot edit files",
+    "argv": ["agy", "-p", "{instruction}", "--mode", "plan", "--print-timeout", "840s"]
+  }
+}

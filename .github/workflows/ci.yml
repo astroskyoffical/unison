@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # unison-lab compiles its compute shaders with the Vulkan SDK's glslc at build
+  # time, and the hosted runner has no Vulkan SDK. It is checked locally instead
+  # (cargo test -p unison-lab). Everything else is built, linted and tested here.
+  SKIP_CRATES: --exclude unison-lab
+
+jobs:
+  rust:
+    # The layer and app use Win32 / DXGI, so this has to be a Windows runner.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install stable --profile minimal -c rustfmt,clippy
+          rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Lint
+        # Reports warnings without failing for now: ~245 pre-existing ones are being
+        # burned down in their own issue. Flip to `-- -D warnings` once that lands.
+        run: cargo clippy --workspace ${{ env.SKIP_CRATES }} --all-targets
+      - name: Test
+        run: cargo test --workspace ${{ env.SKIP_CRATES }}
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Syntax check every script
+        run: python -m compileall -q tools
+      - name: Review bridge smoke test
+        run: |
+          printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}' \
+                        '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+                        '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+            | python tools/agent-review-mcp/server.py > out.jsonl
+          python -c "import json; r=[json.loads(l) for l in open('out.jsonl')]; n=[t['name'] for t in r[1]['result']['tools']]; print(n); assert len(n)==4"

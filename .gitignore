@@ -3,3 +3,8 @@
 /unison.toml
 /shots
 /games
+__pycache__/
+*.pyc
+.claude/.review_state.json
+.claude/.review_prompt.tmp
+.claude/settings.local.json
